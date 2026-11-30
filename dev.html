@@ -215,7 +215,7 @@
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
 <script src="provinces.js?v=1"></script>
-<script src="eco.js?v=10"></script>
+<script src="eco.js?v=11"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=1"></script>
 <script src="save.js?v=4"></script>
@@ -441,7 +441,7 @@ function sidePower(armies,gens,mode,prov,enemyDivs){
   if(!armies.length&&!gens.length) return 0;
   const owner=(armies[0]||gens[0]).owner; const hasAT=enemyDivs.some(d=>d.t==='at'); const blitzG=gens.some(g=>g.trait==='blitz');
   let s=0;
-  for(const a of armies) for(const d of a.divs){ let v=UNITS[d.t][mode]*vet(d)[mode]*(d.hp/maxHpD(d))*(a.org/100)*(1+a.xp*0.05);
+  for(const a of armies) for(const d of a.divs){ let v=UNITS[d.t][mode]*ECO.ulMul(owner,d.t)*vet(d)[mode]*(d.hp/maxHpD(d))*(a.org/100)*(1+a.xp*0.05);
     if(mode==='atk'&&d.t==='tank') v*=hasAT?0.7:1.15;
     if(mode==='atk'&&blitzG&&(d.t==='tank'||d.t==='mot')) v*=1.25;
     s+=v; }
@@ -628,6 +628,7 @@ function aiTurn(t){
     if(spot) ECO.startBuild(t,spot.id,kind); else break;
   }
   aiNavy(t);
+  if(c.money>=450&&Math.random()<.12){ const k=['tank','inf','art','at','mot'].sort((a,b)=>ECO.unitLvl(t,a)-ECO.unitLvl(t,b)||Math.random()-.5).find(x=>ECO.canUpg(t,x)); if(k) ECO.upgrade(t,k); } // IA moderniza tropas
   if(c.money>=300&&Math.random()<.1){ const k=['ins','dep','air'][Math.floor(Math.random()*3)], q=owned(t).filter(x=>ECO.canFac(t,x.id,k)).sort((a,b)=>b.pop-a.pop)[0]; if(q) ECO.startFac(t,q.id,k); } // IA investe em instalações
   if(c.money>=260&&Math.random()<.12){ const fr=q=>q.nb.filter(j=>atWar(t,P[j].owner)).length; // IA liga a rede de estradas a partir da capital, priorizando a frente
     const sp=owned(t).filter(q=>ECO.canInfra(t,q.id)&&ECO.infraLvl(q)<(c.money>1200?5:3)&&(q.cap||q.nb.some(j=>P[j].owner===t&&ECO.infraLvl(P[j])>=1))).sort((a,b)=>fr(b)-fr(a)||b.pop-a.pop)[0]; if(sp) ECO.startInfra(t,sp.id); }
@@ -1010,6 +1011,7 @@ function buildPort(id){ const n=ECO.portLvl(P[id])+1; if(ECO.startPort(S.me,id))
 function buildShip(id,k){ if(ECO.startShip(S.me,id,k)){ log(`${ECO.SHIPS[k].n} em construção em ${P[id].name}.`); render(); } }
 function fleetCards(){ const mine=S.fleets.filter(f=>f.owner===S.me&&f.ships.length); if(!mine.length) return '';
   return '<h3>Frotas</h3>'+mine.map(f=>`<div class="row clk" onclick="selFleet=${f.id};sel=null;render()" style="${f.id===selFleet?'background:#ffffff10':''}">${flag(f.owner,22,14)}<div class="nm"><b>${NZ[f.z].n}</b><br><small>${f.ships.map(s=>ECO.SHIPS[s.t].s).join(' · ')} · vida ${Math.round(fleetHp(f)*100)}% · mov ${f.mp}${f.id===selFleet?'<br>Clique numa zona de mar destacada para mover; vermelho = frota inimiga adjacente.':''}</small></div></div>`).join(''); }
+function upgUnit(k){ if(ECO.upgrade(S.me,k)){ log(`${UNITS[k].n} modernizados para o nível ${ECO.unitLvl(S.me,k)}.`); render(); } }
 function buildFac(id,k){ if(ECO.startFac(S.me,id,k)){ log(`${ECO.FAC[k].n} em obras em ${P[id].name}.`); render(); } }
 function buildInfra(id){ const n=ECO.infraLvl(P[id])+1; if(ECO.startInfra(S.me,id)){ log(`Infraestrutura nível ${n} em obras em ${P[id].name}.`); render(); } }
 const factRow=p=>`<div class="sl2">${slotsHtml(p)}<span class="bb">${buildBtns(p)}</span></div>`;
@@ -1050,6 +1052,8 @@ function renderPanel(){
     if(!spots.find(p=>p.id===prodProv)) prodProv=spots.length?spots[0].id:null;
     const pp=prodProv===null?null:P[prodProv];
     h=`<div class="row"><span class="nm">Tropas<br><small>limite: ${ECO.TROOP_CAP} no país · ${ECO.PROV_CAP} por província</small></span><b>${ECO.troopTotal(me)}/${ECO.TROOP_CAP}</b></div>`+'<h3>Recrutar em</h3>'+(pp?`<select onchange="prodProv=+this.value;render()" style="width:100%;margin-bottom:4px">${spots.map(p=>`<option value="${p.id}"${p.id===prodProv?' selected':''}>${p.cap?'★ ':''}${p.name} · ${fmtPop(p.pop)} · ${ECO.milOf(p)} mil.</option>`).join('')}</select><small>Ficam prontas na cidade escolhida e gastam homens dela. Cada fábrica militar ali: −10% de custo (até −40%), 2+ fábricas: −1 mês, 3+: tropa já sai Regular, 5+: Veterana, e cura mais rápido as tropas. Só cidades com fábrica militar aparecem.</small>`:'<small>Nenhuma cidade com fábrica militar.</small>');
+    h+='<h3>Modernização</h3>'+Object.entries(UNITS).map(([k,u])=>{ const l=ECO.unitLvl(me,k), nx=l+1, can=ECO.canUpg(me,k), need=ECO.ulNeed(nx);
+      return `<div class="row"><span class="nm"><b>${u.n} · nível ${l}/${ECO.UL_MAX}</b><br><small>+${(l-1)*12}% ataque e defesa${nx<=ECO.UL_MAX?` · próximo nível exige pesquisa ${need} (você: ${ECO.techLvl(me)})`:' · máximo'}</small></span>${nx<=ECO.UL_MAX?`<button onclick="upgUnit('${k}')" ${can?'':'disabled'}>Nível ${nx} $${ECO.ulCost(k,nx)}</button>`:''}</div>`; }).join('')+'<small>A pesquisa vem dos Institutos (aba Província, em cidades).</small>';
     h+='<h3>Divisões</h3>'+Object.entries(UNITS).map(([k,u])=>{ const tm=pp?ECO.recruitTime(pp.id,k):u.time; return `<div class="row"><span class="nm"><b>${u.n}</b><br><small>ataque ${u.atk} · defesa ${u.def} · vida ${u.hp} · velocidade ${u.spd} · ${tm} ${tm>1?'meses':'mês'} · ${ECO.menCost(k)} mil homens${ECO.REQ[k]>1?' · exige '+ECO.REQ[k]+' fábricas militares':''}${k==='at'?'<br>Reduz 30% o ataque de blindados inimigos':''}</small></span><button onclick="build('${k}',${prodProv})" ${pp&&ECO.canRecruit(me,pp.id,k)?'':'disabled'}>$${pp?ECO.unitCost(pp.id,k):u.cost}</button></div>`; }).join('');
     const q=S.queue.filter(x=>x.t===me);
     h+='<h3>Em produção</h3>'+(q.length?q.map(x=>`<div class="row"><span class="nm">${(UNITS[x.u]||ECO.SHIPS[x.u]).n}<br><small>${x.prov!==undefined?P[x.prov].name:''}</small></span><small>${x.left} ${x.left>1?'meses':'mês'}</small></div>`).join(''):'<small>Nada.</small>');
@@ -1301,9 +1305,9 @@ function auraRT(u){ const gs=T.us.filter(g=>g.t==='gen'&&g.side===u.side&&uAlive
   if(gs.length){ const g=gs.reduce((a,b)=>a.g.lvl>=b.g.lvl?a:b).g; m=1.08+.05*g.lvl; if(g.trait==='ofensiva') m+=.15; if(g.trait==='blitz'&&(u.t==='tank'||u.t==='mot')) m+=.2; }
   if(T.insp[u.side]>T.t) m*=1.3; return m; }
 function shoot(u,v){
-  let A=(u.t==='gen'?u.g.atk:UNITS[u.t].atk*vet(u.div).atk)*(.4+.6*hpOf(u)/maxOf(u))*auraRT(u)*(T.mor[u.side]<=0?.6:1);
+  let A=(u.t==='gen'?u.g.atk:UNITS[u.t].atk*ECO.ulMul(u.side==='a'?T.o:T.def,u.t)*vet(u.div).atk)*(.4+.6*hpOf(u)/maxOf(u))*auraRT(u)*(T.mor[u.side]<=0?.6:1);
   if(u.t==='tank'&&v.t==='at') A*=.6; if(u.t==='at'&&(v.t==='tank'||v.t==='mot')) A*=2.3; if(u.t==='art'&&dst(u,v)<90) A*=.5;
-  const D=(v.t==='gen'?v.g.def:UNITS[v.t].def*vet(v.div).def)*TDEF[terAt(v.x,v.y)]*(v.side==='d'?1.1:1);
+  const D=(v.t==='gen'?v.g.def:UNITS[v.t].def*ECO.ulMul(v.side==='a'?T.o:T.def,v.t)*vet(v.div).def)*TDEF[terAt(v.x,v.y)]*(v.side==='d'?1.1:1);
   // flanco e retaguarda: compara a direção do tiro com para onde o alvo está virado
   const hitAng=Math.abs(angDiff(v.face||0,Math.atan2(u.y-v.y,u.x-v.x))), side=v.t==='gen'?1:hitAng>2.1?1.5:hitAng>1.05?1.25:1;
   if(side>1&&u.side===T.me&&!T.flankMsg||side>1&&performance.now()-(T.flankMsg||0)>6000&&u.side===T.me){ T.flankMsg=performance.now(); note(side>1.3?'Ataque pelas costas! +50% de dano':'Ataque pelo flanco! +25% de dano'); }

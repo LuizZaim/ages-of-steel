@@ -77,6 +77,11 @@ const menCost=u=>Math.ceil(UNITS[u].cost/4);
 const REQ={inf:1,at:1,art:1,mot:1,tank:2};
 const unitCost=(provId,u)=>Math.ceil(UNITS[u].cost*(1-.1*Math.min(4,milOf(P[provId]))));
 const recruitTime=(provId,u)=>Math.max(1,UNITS[u].time-(milOf(P[provId])>=2?1:0)-((P[provId].infra||0)>=3?1:0));
+// Modernização de tropas: nível 1-3 por tipo (ex.: Blindados nível 2). Cada nível: +12% de ataque e defesa em todas as divisões do tipo. Exige pesquisa (Instituto).
+const UL_MAX=3, ulCost=(k,l)=>UNITS[k].cost*3*(l-1), ulNeed=l=>l<=2?1:3;
+const unitLvl=(t,k)=>(S.ctry[t]&&S.ctry[t].ul&&S.ctry[t].ul[k])||1, ulMul=(t,k)=>1+.12*(unitLvl(t,k)-1);
+function canUpg(t,k){ const l=unitLvl(t,k)+1; return l<=UL_MAX&&S.ctry[t].money>=ulCost(k,l)&&techLvl(t)>=ulNeed(l); }
+function upgrade(t,k){ if(!canUpg(t,k)) return false; const l=unitLvl(t,k)+1; S.ctry[t].money-=ulCost(k,l); (S.ctry[t].ul=S.ctry[t].ul||{})[k]=l; return true; }
 // Limites de tropas: 130 divisões por país (contando as em produção) e 30 por província
 const TROOP_CAP=130, PROV_CAP=30;
 const troopTotal=t=>S.armies.filter(a=>a.owner===t).reduce((n,a)=>n+a.divs.length,0)+S.queue.filter(q=>q.t===t&&!q.ship).length;
@@ -87,5 +92,5 @@ function canRecruit(t,provId,u){ const p=P[provId];
 function recruit(t,provId,u){ if(!canRecruit(t,provId,u)) return false;
   S.ctry[t].money-=unitCost(provId,u); P[provId].pop-=menCost(u);
   S.queue.push({t,u,left:recruitTime(provId,u),prov:provId}); return true; }
-globalThis.ECO={TROOP_CAP,PROV_CAP,troopTotal,provTroops,SHIPS,PORT_COST,PORT_MAX,portLvl,canPort,startPort,shipCost,canShip,startShip,FAC,facMax,facLvl,facCost,canFac,startFac,techLvl,techTick,KEY,COST,initProvinces,milOf,growMonth,canBuild,startBuild,tickBuilds,ecoIncome,onConquer,menCost,recruitTime,canRecruit,recruit,REQ,unitCost,startXp,INFRA_COST,INFRA_NAME,INFRA_MAX,infraLvl,canInfra,startInfra,moveCost};
+globalThis.ECO={UL_MAX,ulCost,ulNeed,unitLvl,ulMul,canUpg,upgrade,TROOP_CAP,PROV_CAP,troopTotal,provTroops,SHIPS,PORT_COST,PORT_MAX,portLvl,canPort,startPort,shipCost,canShip,startShip,FAC,facMax,facLvl,facCost,canFac,startFac,techLvl,techTick,KEY,COST,initProvinces,milOf,growMonth,canBuild,startBuild,tickBuilds,ecoIncome,onConquer,menCost,recruitTime,canRecruit,recruit,REQ,unitCost,startXp,INFRA_COST,INFRA_NAME,INFRA_MAX,infraLvl,canInfra,startInfra,moveCost};
 })();
