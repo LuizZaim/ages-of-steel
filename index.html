@@ -173,6 +173,7 @@
     <span>🎖 <b id="divs"></b> divisões</span>
     <span>⭐ <b id="gens"></b> generais</span>
     <span>⚖ <b id="stab"></b></span>
+    <span title="Países que ainda faltam conquistar para zerar o jogo">🌍 <b id="left"></b></span>
     <span class="sp"></span>
     <button onclick="sndInit();bMusic();this.textContent=SND.music?'🎵 Música':'🔇 Música'" title="Ligar/desligar música">🎵 Música</button>
     <button id="logBtn" onclick="document.getElementById('log').classList.toggle('open')" title="Diário de guerra">📜 Diário</button>
@@ -752,7 +753,9 @@ function renderHeader(){ const me=S.me,c=S.ctry[me];
   document.getElementById('income').textContent=`(+${income(me)}/mês)`;
   document.getElementById('divs').textContent=S.armies.filter(a=>a.owner===me).reduce((s,a)=>s+a.divs.length,0);
   document.getElementById('gens').textContent=S.gens.filter(g=>g.owner===me).length;
-  document.getElementById('stab').textContent='Estab. '+Math.round(c.stab)+'%'; }
+  document.getElementById('stab').textContent='Estab. '+Math.round(c.stab)+'%';
+  const tot=Object.keys(C).length-1, left=Object.keys(C).filter(t=>t!==me&&alive(t)).length;
+  document.getElementById('left').textContent=`${tot-left}/${tot} conquistados · faltam ${left}`; }
 
 function clickUnit(e,k,id){ e.stopPropagation(); if(svg.dataset.jd) return;
   const u=k==='a'?S.armies.find(x=>x.id===id):S.gens.find(x=>x.id===id);
