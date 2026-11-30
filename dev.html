@@ -53,8 +53,9 @@
   .war{background:#8a2a2a}.peace{background:#4a4a3d}.ally{background:#2d4a6d}.gold{background:#6d5a2a}
   .bar{height:6px;background:#111;border-radius:3px;overflow:hidden;margin-top:2px}.bar i{display:block;height:100%;background:var(--gold)}
   .bar.hp i{background:#4a9a4a}
+  .div.on{border-color:var(--gold);background:#4a4128;color:var(--gold)}
   .divs{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
-  .div{width:34px;font-size:10px;text-align:center;background:#1f1e1a;border:1px solid #444;border-radius:2px;padding:1px}
+  .div{cursor:pointer;width:34px;font-size:10px;text-align:center;background:#1f1e1a;border:1px solid #444;border-radius:2px;padding:1px}
   .abil{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
   .abil button{text-align:left;padding:6px}
   .abil small{display:block;font-size:10px}
@@ -303,7 +304,7 @@ function components(){ const seen=new Set(),out=[]; for(const p of P){ if(seen.h
   while(st.length){const i=st.pop();c.push(i);for(const j of P[i].nb) if(!seen.has(j)){seen.add(j);st.push(j);}} out.push(c);} return out; }
 
 // =================== ESTADO ===================
-let S, sel=null, tab='prov', selProv=null, nextId=1, prodProv=null;
+let S, sel=null, tab='prov', selProv=null, nextId=1, prodProv=null, divSel=new Set(), divSelArmy=null;
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)];
 const key=(a,b)=>[a,b].sort().join('|');
 const atWar=(a,b)=>a!==b&&S.wars.has(key(a,b));
@@ -769,7 +770,10 @@ function clickProv(id){ if(svg.dataset.jd) return;
   if(u&&id!==u.prov&&P[u.prov].nb.includes(id)){
     if(!canEnter(u.owner,P[id])) log(`Você não está em guerra com ${C[P[id].owner].n}. Declare guerra na aba Diplomacia.`);
     else if(u.mp<=0) log('Esta unidade não tem mais movimento neste turno.');
-    else { move(u,id); if(!findU(sel)||u.mp<=0) sel=null; selProv=u.prov; checkWin(); }
+    else if(u.divs&&divSelArmy===u.id&&divSel.size>0&&divSel.size<u.divs.length){ // move só as divisões escolhidas
+      const n=splitDivs(u,[...divSel]); divSel.clear();
+      if(!move(n,id)) mergeInto(u,n); selProv=u.prov; checkWin(); }
+    else { move(u,id); if(!findU(sel)||u.mp<=0) sel=null; divSel.clear(); selProv=u.prov; checkWin(); }
     render(); return; }
   sel=null; selProv=id; tab='prov'; render(); }
 
@@ -781,7 +785,7 @@ function armyCard(a){ const me=S.me, g=S.gens.find(x=>x.attach===a.id);
     <b>Exército</b> ${g?`<span class="tag gold">★ ${g.name}</span>`:''}${a.xp>=1?`<span class="tag ally">veterano ${Math.floor(a.xp)}</span>`:''}<br>
     <small>ataque ${sidePower([a],g?[g]:[],'atk',a.prov,[]).toFixed(0)} · defesa ${sidePower([a],g?[g]:[],'def',a.prov,[]).toFixed(0)} · movimento ${a.mp}/${speed(a)}</small>
     <div class="bar" title="Organização"><i style="width:${a.org}%"></i></div>
-    <div class="divs">${a.divs.map(d=>`<div class="div" title="${UNITS[d.t].n}: ${Math.ceil(d.hp)}/${UNITS[d.t].hp} vida">${UNITS[d.t].s}<div class="bar hp"><i style="width:${d.hp/UNITS[d.t].hp*100}%"></i></div></div>`).join('')}</div></div></div>`; }
+    <div class="divs">${a.divs.map((d,i)=>`<div class="div${a.owner===me&&divSelArmy===a.id&&divSel.has(i)?' on':''}"${a.owner===me?` onclick="event.stopPropagation();toggleDiv(${a.id},${i})"`:''} title="${UNITS[d.t].n}: ${Math.ceil(d.hp)}/${UNITS[d.t].hp} vida">${UNITS[d.t].s}<div class="bar hp"><i style="width:${d.hp/UNITS[d.t].hp*100}%"></i></div></div>`).join('')}</div></div></div>`; }
 function genCard(g){ const me=S.me, s=sel&&sel.k==='g'&&sel.id===g.id; const a=S.armies.find(x=>x.id===g.attach);
   let h=`<div class="row clk" onclick="sel=${g.owner===me?`{k:'g',id:${g.id}}`:'null'};render()" style="${s?'background:#ffffff10':''}">
     <svg width="44" height="44" viewBox="-15 -15 30 30" style="flex:none"><defs><clipPath id="pcp${g.id}"><circle r="14"/></clipPath></defs>${portrait(g,'pcp'+g.id)}<circle r="14" fill="none" stroke="#d8b45a" stroke-width="1.2"/></svg>
@@ -816,7 +820,7 @@ function renderPanel(){
       const mine=as.filter(a=>a.owner===me);
       if(mine.length>1) h+=`<p><button onclick="mergeHere(${p.id})">Fundir exércitos aqui</button></p>`;
       const sa=findU(sel); if(sa&&sa.divs&&sa.divs.length>1&&sa.prov===p.id) h+=`<p><button onclick="splitArmy(${sa.id})">Dividir exército selecionado</button></p>`;
-      if(sel) h+='<p><small>Clique numa província vizinha: branco = mover, vermelho = atacar. Generais junto de um exército o acompanham e lutam com ele.</small></p>';
+      if(sel) h+='<p><small>Clique numa província vizinha: branco = mover, vermelho = atacar. Para mover só parte do exército, toque nas divisões (ficam douradas) e depois na província. Generais junto de um exército o acompanham e lutam com ele.</small></p>';
     }
   }
   if(tab==='eco'){
@@ -865,6 +869,12 @@ function hireGen(){ const me=S.me,n=freeGen(me); if(!n) return; S.ctry[me].money
 function mergeHere(id){ const as=armiesAt(id).filter(a=>a.owner===S.me); const m=as[0];
   for(const a of as.slice(1)){ m.divs.push(...a.divs); m.org=Math.min(m.org,a.org); m.mp=Math.min(m.mp,a.mp); S.armies=S.armies.filter(x=>x!==a); }
   autoAttach(); sel={k:'a',id:m.id}; render(); }
+function splitDivs(a,idx){ idx=[...idx].sort((x,y)=>y-x); const out=idx.map(i=>a.divs.splice(i,1)[0]).reverse();
+  const n=addArmy(a.owner,a.prov,[]); n.divs=out; n.org=a.org; n.xp=a.xp; n.mp=Math.min(a.mp,speed(n)); return n; }
+function mergeInto(a,n){ a.divs.push(...n.divs); S.armies.splice(S.armies.indexOf(n),1); }
+function toggleDiv(aid,i){ const a=S.armies.find(x=>x.id===aid); if(!a||a.owner!==S.me) return;
+  if(divSelArmy!==aid){ divSel.clear(); divSelArmy=aid; }
+  sel={k:'a',id:aid}; selProv=a.prov; divSel.has(i)?divSel.delete(i):divSel.add(i); render(); }
 function splitArmy(id){ const a=S.armies.find(x=>x.id===id); const half=a.divs.splice(Math.floor(a.divs.length/2));
   const n=addArmy(a.owner,a.prov,[]); n.divs=half; n.org=a.org; n.mp=Math.min(a.mp,speed(n)); render(); }
 function askWar(t){

@@ -23,6 +23,15 @@ const {chromium}=require('playwright'), path=require('path');
   const w=await p.evaluate(()=>{ initWorld(); newGame('GER'); closeModal&&closeModal();
     const others=Object.keys(C).filter(k=>k!=='GER'&&alive(k)); declareWar('GER','POL'); capitulate('POL','GER'); checkWin(); const afterOne=!!S.won;
     others.forEach(k=>{ if(alive(k)) S.dead.add(k); }); checkWin(); return {afterOne,final:!!S.won,left:others.length}; });
+  const sp=await p.evaluate(()=>{ initWorld(); newGame('GER'); S.wars.clear();
+    const a=S.armies.find(x=>x.owner==='GER'&&x.divs.length>=3); const from=a.prov;
+    const nbs=P[from].nb.filter(j=>P[j].owner==='GER'); if(nbs.length<2) return {skip:true};
+    a.mp=3; const before=a.divs.length;
+    sel={k:'a',id:a.id}; toggleDiv(a.id,0); clickProv(nbs[0]);
+    const inA=S.armies.filter(x=>x.owner==='GER'&&x.prov===nbs[0]&&x.divs.length===1).length>=1;
+    const left=a.divs.length; clickProv(nbs[1]);
+    return {inA,left,before,movedRest:a.prov===nbs[1]}; });
+  console.log(JSON.stringify(sp)); if(!sp.skip&&(!sp.inA||sp.left!==sp.before-1||!sp.movedRest)){console.log('FAIL split',sp);process.exit(1);}
   console.log(JSON.stringify(w)); if(w.afterOne||!w.final){console.log('FAIL vitória',w);process.exit(1);}
   console.log(JSON.stringify(r)); 
   await p.evaluate(()=>{tab='eco';render();}); await p.screenshot({path:process.env.SHOT||'/tmp/smoke.png'});
