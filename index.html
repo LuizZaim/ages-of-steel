@@ -989,7 +989,7 @@ function startTactical(A,G,from,to,done){
   T.terrain=makeTerrain(p);
   deployRT('a',A,G); deployRT('d',dA,dG);
   const el=document.getElementById('tac'); el.hidden=false; el.innerHTML=tacHTML();
-  loadSoldier(); if(window.THREE){ try{ init3D(); }catch(e){ console.warn('3D indisponível',e); T.g3=null; } }
+  if(window.THREE){ try{ init3D(); }catch(e){ console.warn('3D indisponível',e); T.g3=null; } }
   const cv=document.getElementById('bcv'); T.cv=cv; T.ctx=cv.getContext('2d'); fitCv();
   cv.onmousedown=bDown; cv.onmousemove=bMove; cv.onmouseup=bUp; cv.oncontextmenu=e=>e.preventDefault();
   window.addEventListener('resize',fitCv);
@@ -1103,6 +1103,9 @@ function aiThink(u){
   // ferido e com aliados ainda lutando: recua para salvar a tropa
   const allies=T.us.filter(v=>v.side===u.side&&uAlive(v)&&v.t!=='gen');
   if(u.ambush){ const c=fs.filter(v=>d(v)<R*.85); if(!c.length){ u.tgt=null; u.tx=u.x; u.ty=u.y; u.moveOnly=true; return; } u.tgt=best(c); u.moveOnly=false; return; }
+  if(!u.ambush&&u.t!=='art'&&u.t!=='gen'){ // abrigado e ainda não visto: espera o inimigo chegar (vale para os dois lados)
+    const ter=terAt(u.x,u.y), cov=ter==='forest'||ter==='city'||ter==='hill', es=u.side==='a'?'d':'a';
+    if(cov&&!T.vis[es].has(u.id)&&d(near)>R*.9&&d(near)<R*3.2){ u.ambush=true; u.wasAmbush=true; u.tgt=null; u.tx=u.x; u.ty=u.y; u.moveOnly=true; return; } }
   if(u.t!=='gen'&&hpOf(u)/maxOf(u)<.22&&allies.length>1&&power(u.side)<power(u.side==='a'?'d':'a')*.9){ return orderRetreat(u); }
   if(u.t==='art'){ // fica atrás e atira no alvo mais valioso ao alcance
     if(d(near)<130){ u.tgt=null; u.tx=u.x-dir*90; u.ty=u.y; u.moveOnly=true; return; }
@@ -1126,7 +1129,8 @@ function aiIdle(u){ // nada à vista
   if(u.side==='d'){ // defensor: procura cobertura e fica emboscado
     if(!u.cover){ u.cover=1; const tr=T.terrain, spots=[...tr.forest,...(tr.city?[tr.city]:[]),...tr.hill].filter(f=>Math.hypot(f.x-u.x,f.y-u.y)<300&&u.t!=='art');
       if(spots.length){ const f=spots.reduce((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)<Math.hypot(b.x-u.x,b.y-u.y)?a:b); u.tx=f.x+rnd2(-f.r*.5,f.r*.5); u.ty=f.y+rnd2(-f.r*.5,f.r*.5); u.moveOnly=true; } }
-    if(u.t!=='art') u.ambush=true; return; }
+    if(u.t!=='art'){ u.ambush=true; u.wasAmbush=true; } return; }
+  if(T.cdS[u.side]<=T.t&&T.t>25){ T.scoutUntil[u.side]=T.t+8; T.cdS[u.side]=T.t+40; updateVis(); } // IA também faz reconhecimento
   u.tx=Math.max(20,Math.min(BW-20,u.x+dir*140)); u.ty=u.y; u.moveOnly=false; // atacante: avança até achar o inimigo
 }
 function orderRetreat(u){ u.retreat=true; u.tgt=null; u.charge=false; u.moveOnly=true; u.order=true;u.ambush=false; u.tx=u.side==='a'?16:BW-16; u.ty=u.y; }
@@ -1523,16 +1527,16 @@ function makeVis(u){
   const addMuzzle=(parent,x,y)=>{ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex('fire'),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true})); s.scale.setScalar(9); s.position.set(x,y,0); s.visible=false; parent.add(s); o.muzzle.push(s); };
   if(u.t==='tank'){ for(let i=0;i<4;i++){ const t=vehicle('tank',own); const fl=new THREE.Mesh(new THREE.PlaneGeometry(5,3.3),new THREE.MeshBasicMaterial({map:flagTex(own),side:THREE.DoubleSide})); fl.position.set(-8,13,-3); t.add(fl); addMuzzle(t,25,10.9); t.scale.setScalar(.9); t.position.set(((i>>1)-.5)*-32,0,((i&1)-.5)*25); body.add(t); o.tanks.push(t); } }
   else if(u.t==='art'){ for(let i=0;i<3;i++){ const t=vehicle('gun',own);
-      for(const s of [-1,1]){ const c=humanSoldier(own,.9)||soldier(uni,dark,col,.9); c.position.set(-12,0,s*7); t.add(c); }
+      for(const s of [-1,1]){ const c=wwSoldier(own,.9); c.position.set(-12,0,s*7); t.add(c); }
       addMuzzle(t,24,11); t.position.set(0,0,(i-1)*20); body.add(t); o.guns.push(t); } }
-  else if(u.t==='gen'){ const m=humanSoldier(own,1.35)||soldier(uni,dark,col,1.45); body.add(m); o.genMan=m;
+  else if(u.t==='gen'){ const m=wwSoldier(own,1.3,true); body.add(m); o.genMan=m;
     const img=gImg(u.g), pt=texCanvas(96,96,x=>{ x.beginPath(); x.arc(48,48,44,0,7); x.closePath(); x.save(); x.clip(); if(img) x.drawImage(img,4,0,88,110); else { x.fillStyle=col; x.fillRect(0,0,96,96); x.fillStyle='#ffe27a'; x.font='bold 50px Georgia'; x.textAlign='center'; x.fillText('★',48,66); } x.restore(); x.lineWidth=6; x.strokeStyle='#d8b45a'; x.stroke(); });
     const ph=new THREE.Sprite(new THREE.SpriteMaterial({map:pt,depthWrite:false})); ph.scale.setScalar(22); ph.position.y=32; root.add(ph); o.photo=ph;
     const aura=new THREE.Mesh(new THREE.RingGeometry(156,160,64).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:.5,depthWrite:false})); aura.position.y=1.5; aura.visible=false; root.add(aura); o.aura=aura; }
   else { // infantaria / motorizada / antitanque
     if(u.t==='mot'){ const tr=vehicle('truck',own); tr.position.set(-38,0,0); body.add(tr); }
     if(u.t==='at'){ const t=vehicle('atgun',own); t.position.set(16,0,0); body.add(t); addMuzzle(t,20,7); }
-    for(let i=0,N=SOLDIER&&SOLDIER.scene?9:14;i<N;i++){ const c=i%5, r=Math.floor(i/5), m=humanSoldier(own)||soldier(uni,dark,col); m.position.set(-r*10+(c&1)*3,0,(c-2)*10); body.add(m); o.men.push(m); if(i%3===0&&!m.userData.human) addMuzzle(m,8,7.5); } }
+    for(let i=0,N=10;i<N;i++){ const c=i%5, r=Math.floor(i/5), m=wwSoldier(own); m.position.set(-r*10+(c&1)*3,0,(c-2)*10); body.add(m); o.men.push(m); if(i%3===0) addMuzzle(m,10.5,6.7); } }
   if(u.t!=='gen'){ const pole=new THREE.Mesh(G.pole,mat('#4a3826')), fl=new THREE.Mesh(G.flag,new THREE.MeshLambertMaterial({map:flagTex(own),side:THREE.DoubleSide})); pole.castShadow=fl.castShadow=true; const fg=new THREE.Group(); fg.add(pole,fl); fg.position.set(-22,0,-16); root.add(fg); o.flag=fl; }
   o.tex=overlayTex(u); const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:o.tex,depthTest:false,transparent:true})); lab.scale.set(58,21.5,1); lab.position.y=u.t==='gen'?52:u.t==='tank'?36:34; lab.renderOrder=10; root.add(lab); o.lab=lab;
   body.scale.setScalar(1.45); g3.S3.add(root); g3.vis.set(u.id,o); return o; }
@@ -1566,8 +1570,8 @@ function draw3D(){
     o.root.visible=on&&shown(u); if(!o.root.visible) continue;
     const hp=hpOf(u)/maxOf(u), [X,Y,Z]=V3(u.x,u.y), moving=!!u.moving;
     o.root.position.set(X,Y,Z); o.body.rotation.y=-u.face; o.ring.visible=T.sel.has(u.id);
-    if(o.men.length){ const n=Math.max(1,Math.ceil(hp*o.men.length)); o.men.forEach((m,i)=>{ m.visible=i<n; if(m.userData.human){ const run=u.retreat||u.spd>32; setAnim(m,moving?(run?'Run':'Walk'):'Idle'); m.userData.mix.timeScale=moving?Math.max(.6,Math.min(1.6,u.spd/(run?40:22))):1; if(m.visible){ const aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1, fire=aim&&u.flash>0&&(i+Math.floor(T.t*9))%3===0; poseSoldier(m,aim,aim?Math.max(0,1-ph*6)*(u.flash>0?1:.0):0,fire); } } else { const b=m.userData.body, bob=moving?Math.abs(Math.sin(T.t*9+i))*1.2:0; for(const p of b) p.position.y=bob; } }); }
-    if(o.genMan&&o.genMan.userData.human) setAnim(o.genMan,moving?'Walk':'Idle');
+    if(o.men.length){ const n=Math.max(1,Math.ceil(hp*o.men.length)); o.men.forEach((m,i)=>{ m.visible=i<n; if(m.userData.ww){ const run=u.retreat||u.spd>32, aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1; wwAnim(m,T.t,moving,i,aim,aim&&u.flash>0?Math.max(0,1-ph*6):0,run); } else if(m.userData.human){ const run=u.retreat||u.spd>32; setAnim(m,moving?(run?'Run':'Walk'):'Idle'); m.userData.mix.timeScale=moving?Math.max(.6,Math.min(1.6,u.spd/(run?40:22))):1; if(m.visible){ const aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1, fire=aim&&u.flash>0&&(i+Math.floor(T.t*9))%3===0; poseSoldier(m,aim,aim?Math.max(0,1-ph*6)*(u.flash>0?1:.0):0,fire); } } else { const b=m.userData.body, bob=moving?Math.abs(Math.sin(T.t*9+i))*1.2:0; for(const p of b) p.position.y=bob; } }); }
+    if(o.genMan&&o.genMan.userData.ww) wwAnim(o.genMan,T.t,moving,0,false); else if(o.genMan&&o.genMan.userData.human) setAnim(o.genMan,moving?'Walk':'Idle');
     if(o.tanks.length){ const n=Math.max(1,Math.ceil(hp*4)); o.tanks.forEach((t,i)=>{ t.visible=i<n; t.position.y=moving?Math.sin(T.t*14+i)*.3:0; }); }
     if(o.guns.length){ const n=Math.max(1,Math.ceil(hp*3)); o.guns.forEach((t,i)=>t.visible=i<n); }
     for(const m of o.muzzle) m.visible=u.flash>0&&Math.random()<.8;
@@ -1639,6 +1643,74 @@ function gear(b,own,uni){ const H=SOLDIER.h, key=own; if(!b.Head||!b.Spine2) ret
   b.Head.add(helm);
   const pk=new THREE.Mesh(new THREE.BoxGeometry(H*.11,H*.12,H*.06),M.pack); pk.position.set(0,H*.0,-H*.065); pk.castShadow=true; b.Spine2.add(pk);
   const bt=new THREE.Mesh(new THREE.CylinderGeometry(H*.075,H*.075,H*.022,12),M.belt); bt.position.set(0,-H*.07,0); if(b.Spine) b.Spine.add(bt); }
+
+// =================== SOLDADOS DA 2ª GUERRA (procedurais, por nação) ===================
+// frente = +X, cima = +Y, lados = ±Z. Altura ~13 unidades (antes de body.scale).
+const WWNAT={ // túnica, calça, capacete, tipo de capacete, equipamento
+ GER:{tu:'#5b6350',tr:'#4c5344',he:'#454b41',k:'stahl',gear:'#2b241c',bag:'#6b6a52',pack:'#4a3d2a'},
+ UK:{tu:'#7b6e49',tr:'#756a47',he:'#59603f',k:'brodie',gear:'#8a8767',bag:'#6e6a4a',pack:'#6b6444'},
+ FRA:{tu:'#6b7d92',tr:'#66788d',he:'#667384',k:'adrian',gear:'#3a2e20',bag:'#6f6a50',pack:'#4d4130'},
+ ITA:{tu:'#7a785a',tr:'#6e6c50',he:'#5a5d49',k:'stahl',gear:'#3a2f22',bag:'#6e6a4e',pack:'#4d4231'},
+ URS:{tu:'#70693f',tr:'#4d4a3a',he:'#4a5238',k:'ssh',gear:'#3a2c1e',bag:'#6a6444',pack:'#5a4a30'},
+ POL:{tu:'#6f7453',tr:'#6a6f50',he:'#4d5340',k:'adrian',gear:'#3a2e20',bag:'#6e6a4e',pack:'#55482f'},
+ FIN:{tu:'#868b7e',tr:'#7e8376',he:'#5b6150',k:'stahl',gear:'#33291d',bag:'#6e6a4e',pack:'#4d4231'},
+ ROM:{tu:'#7e7a52',tr:'#77734d',he:'#58604a',k:'adrian',gear:'#3a2e20',bag:'#6e6a4e',pack:'#4d4231'},
+ HUN:{tu:'#7a7650',tr:'#726e4a',he:'#545a44',k:'stahl',gear:'#3a2e20',bag:'#6e6a4e',pack:'#4d4231'}};
+for(const k in WWNAT){ WWNAT[k].tu=shade(WWNAT[k].tu,.82); WWNAT[k].tr=shade(WWNAT[k].tr,.82); } // a luz do campo clareia: escurece os uniformes
+const WWM={}, WWG={};
+function wwPal(own){ const n=WWNAT[own]; if(n) return n; const b=BUNIF[own]||shade(C[own]?C[own].col:'#7a7a5a',.7);
+  return {tu:b,tr:shade(b,.92),he:shade(b,.7),k:'stahl',gear:'#33291d',bag:'#6e6a4e',pack:'#4d4231'}; }
+function wwMat(hex,r=.9,m=0){ const k=hex+r; return WWM[k]||(WWM[k]=new THREE.MeshStandardMaterial({color:new THREE.Color(hex),roughness:r,metalness:m})); }
+function wwGeo(){ if(WWG.leg) return WWG;
+  const B=(w,h,d,x=0,y=0,z=0)=>new THREE.BoxGeometry(w,h,d).translate(x,y,z);
+  WWG.leg=B(1.5,5.4,1.7,0,-2.7,0); WWG.boot=B(2.5,1.3,1.8,.5,-5.8,0); WWG.torso=B(2.3,4.3,3.6,0,2.15,0); WWG.belt=B(2.5,.55,3.8,0,.2,0);
+  WWG.arm=B(1.1,3.9,1.2,0,-1.9,0); WWG.hand=B(1.0,.9,1.0,0,-4.1,0); WWG.head=new THREE.SphereGeometry(1.05,10,8); WWG.pack=B(1.7,3,3.2,-2,1.9,0); WWG.bag=B(1.2,1.8,1.6,-.5,.1,2.2);
+  WWG.strap=B(2.4,4,.4,0,2.1,0); WWG.can=new THREE.CylinderGeometry(.5,.5,1.4,8).translate(-1,-.4,-2.1);
+  // fuzil: coronha + cano ao longo de +X
+  WWG.stock=B(3.2,.7,.55,-1.4,0,0); WWG.barrel=new THREE.CylinderGeometry(.14,.16,5.6,6).rotateZ(Math.PI/2).translate(3.2,.15,0); WWG.bolt=B(.5,.35,.3,.3,.45,.3);
+  // capacetes
+  const dome=(r,sx,sy,sz)=>new THREE.SphereGeometry(r,12,8,0,Math.PI*2,0,Math.PI*.55).scale(sx,sy,sz);
+  WWG.stahl=dome(1.32,1.05,.9,1.15).translate(0,.25,0); WWG.stahlSkirt=new THREE.CylinderGeometry(1.45,1.62,.5,12,1,true).scale(1.05,1,1.18).translate(-.15,-.35,0);
+  WWG.brodie=dome(1.35,1.25,.62,1.25).translate(0,.3,0); WWG.brodieBrim=new THREE.CylinderGeometry(1.95,2.05,.18,16).translate(0,-.2,0);
+  WWG.adrian=dome(1.3,1.0,.95,1.05).translate(0,.3,0); WWG.adrianComb=B(2.1,.35,.35,0,1.35,0); WWG.adrianVisor=B(.9,.14,1.8,1.35,-.15,0);
+  WWG.ssh=dome(1.28,1.0,1.0,1.0).translate(0,.3,0); WWG.sshBrim=new THREE.CylinderGeometry(1.45,1.5,.14,16).translate(0,-.12,0);
+  WWG.cap=new THREE.CylinderGeometry(1.2,1.35,.8,12).translate(0,.7,0); WWG.capTop=new THREE.CylinderGeometry(1.5,1.2,.35,12).translate(0,1.25,0); WWG.capVisor=B(1,.1,1.9,1.2,.35,0);
+  return WWG; }
+function wwSoldier(own,scale=1,officer=false){
+  const G=wwGeo(), p=wwPal(own), g=new THREE.Group(), M=(h,r,m)=>wwMat(h,r,m);
+  const mesh=(geo,mat,parent)=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=true; parent.add(m); return m; };
+  const hips=new THREE.Group(); hips.position.y=6; g.add(hips);
+  const legL=new THREE.Group(), legR=new THREE.Group(); legL.position.z=-.9; legR.position.z=.9; hips.add(legL,legR);
+  for(const l of [legL,legR]){ mesh(G.leg,M(p.tr),l); mesh(G.boot,M('#1d1814',.7),l); }
+  const torso=new THREE.Group(); hips.add(torso);
+  mesh(G.torso,M(p.tu),torso); mesh(G.belt,M(p.gear,.6),torso);
+  if(!officer){ mesh(G.strap,M(p.gear,.7),torso).position.z=-.6; mesh(G.strap,M(p.gear,.7),torso).position.z=.6; mesh(G.pack,M(p.pack),torso); mesh(G.bag,M(p.bag),torso); mesh(G.can,M(p.bag,.5,.3),torso); }
+  else { for(const z of [-1.2,1.2]) mesh(new THREE.BoxGeometry(.2,.3,.9).translate(1.1,4.1,z),M('#d4b04a',.4,.6),torso); mesh(new THREE.BoxGeometry(.4,.5,.4).translate(1.2,.2,-1.6),M('#2a1d12'),torso); }
+  const armL=new THREE.Group(), armR=new THREE.Group(); armL.position.set(0,4.1,-2.15); armR.position.set(0,4.1,2.15); torso.add(armL,armR);
+  for(const a of [armL,armR]){ mesh(G.arm,M(p.tu),a); mesh(G.hand,M('#d9b08c',.8),a); }
+  const head=new THREE.Group(); head.position.y=5.3; torso.add(head); mesh(G.head,M('#d9b08c',.8),head);
+  if(officer){ mesh(G.cap,M(p.he,.7),head); mesh(G.capTop,M(p.he,.7),head); mesh(G.capVisor,M('#17120c',.4),head); mesh(new THREE.BoxGeometry(.3,.35,.1).translate(1.2,.7,0),M('#d4b04a',.4,.6),head); }
+  else if(p.k==='brodie'){ mesh(G.brodie,M(p.he,.55,.2),head); mesh(G.brodieBrim,M(p.he,.55,.2),head); }
+  else if(p.k==='adrian'){ mesh(G.adrian,M(p.he,.5,.25),head); mesh(G.adrianComb,M(p.he,.5,.25),head); mesh(G.adrianVisor,M(p.he,.5,.25),head); }
+  else if(p.k==='ssh'){ mesh(G.ssh,M(p.he,.5,.25),head); mesh(G.sshBrim,M(p.he,.5,.25),head); }
+  else { mesh(G.stahl,M(p.he,.5,.25),head); mesh(G.stahlSkirt,M(p.he,.5,.25),head); }
+  let rifle=null;
+  if(!officer){ rifle=new THREE.Group(); mesh(G.stock,M('#3a2410',.8),rifle); mesh(G.barrel,M('#232325',.35,.7),rifle); mesh(G.bolt,M('#232325',.35,.7),rifle); torso.add(rifle); }
+  g.scale.setScalar(scale); g.userData={ww:true,parts:{hips,legL,legR,torso,armL,armR,head,rifle},ph:Math.random()*6.28,officer};
+  wwAnim(g,0,false,0,false); return g; }
+// pose/animação: ph=fase, moving=andando, aim=mirando, recoil 0..1
+function wwAnim(g,t,moving,i,aim,recoil=0,run=false){ const d=g.userData, P=d.parts, ph=t*(run?11:7)+d.ph+i;
+  const sw=moving?Math.sin(ph)*(run?.9:.6):0;
+  P.legL.rotation.z=sw; P.legR.rotation.z=-sw; P.hips.position.y=6+(moving?Math.abs(Math.cos(ph))*.35:0);
+  P.torso.rotation.z=moving?.05:0;
+  if(d.officer||!P.rifle){ P.armL.rotation.z=-sw*.8; P.armR.rotation.z=sw*.8; return; }
+  if(aim){ // mira: braços à frente, fuzil na horizontal
+    P.armR.rotation.z=1.35; P.armL.rotation.z=1.5; P.torso.rotation.z=-.08;
+    P.rifle.position.set(1.2-recoil*.5,3.7,.5); P.rifle.rotation.set(0,0,-recoil*.12); }
+  else if(moving){ P.armL.rotation.z=-sw; P.armR.rotation.z=.9+sw*.3; // fuzil em diagonal no peito
+    P.rifle.position.set(1.2,2.6,.5); P.rifle.rotation.set(0,0,.55); }
+  else { P.armL.rotation.z=.15; P.armR.rotation.z=.85; P.rifle.position.set(1.0,2.4,.6); P.rifle.rotation.set(0,0,.9); } }
+
 // fuzil (Mauser/Lee-Enfield genérico) em metros; cano ao longo de -Z (frente do modelo)
 let RIFLE=null;
 function rifle(){ if(!RIFLE){ const w=new THREE.MeshStandardMaterial({color:0x2f1d0e,roughness:.75}), st=new THREE.MeshStandardMaterial({color:0x2a2a28,roughness:.4,metalness:.7}), r=new THREE.Group();
@@ -1883,7 +1955,7 @@ function cineBuild(){
   // coluna de tanques na estrada + infantaria ao lado
   const tanks=[], men=[];
   for(let i=0;i<6;i++){ const t=vehicle('tank','GER'); t.position.set(-80-i*55,0,(i%2)*14-6); t.scale.setScalar(1.5); S.add(t); tanks.push(t); }
-  for(let i=0;i<18;i++){ const m=humanSoldier('GER',1.3)||soldier('#5d6152','#3a3d32','#c00'); m.position.set(-60-i*22,0,38+(i%3)*10); if(m.userData.human) setAnim(m,'Walk'); S.add(m); men.push(m); }
+  for(let i=0;i<18;i++){ const m=wwSoldier('GER',1.3); m.position.set(-60-i*22,0,38+(i%3)*10); S.add(m); men.push(m); }
   // destroços em chamas
   const wrecks=[]; for(const [x,z] of [[90,-40],[-30,-70],[200,60]]){ const w=vehicle('tank','POL'); w.position.set(x,0,z); w.rotation.set(.08,Math.random()*6,.1); w.scale.setScalar(1.4); w.traverse(o=>{ if(o.isMesh){ o.material=mat('#1d1a16'); } }); S.add(w); wrecks.push(w); }
   // aviões (bombardeiros) em formação
@@ -1912,7 +1984,7 @@ function cineLoop(now){ if(!CINE.on||!CINE.R) return; requestAnimationFrame(cine
   // tanques e infantaria avançam
   for(const tk of C3.tanks){ tk.position.x+=dt*14; if(tk.position.x>420) tk.position.x-=760; tk.position.y=Math.sin(now/90+tk.position.x)*.15;
     if(Math.random()<dt*2.5){ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:noiseTex('smoke'),transparent:true,depthWrite:false})); s.material.color.setRGB(.5,.42,.3); s.position.set(tk.position.x-20,3,tk.position.z); C3.ps.push({obj:s,t:0,life:2.5,k:'smoke',s0:10,s1:40,vy:5,vx:-4,a:.45}); C3.S.add(s); } }
-  for(const m of C3.men){ m.position.x+=dt*11; if(m.position.x>420) m.position.x-=760; if(m.userData.mix) m.userData.mix.update(dt); }
+  for(const m of C3.men){ m.position.x+=dt*11; if(m.position.x>420) m.position.x-=760; if(m.userData.ww) wwAnim(m,now/1000,true,0,false); else if(m.userData.mix) m.userData.mix.update(dt); }
   // aviões passam por cima entre 12 e 20 s (e em loop no menu)
   const pt=CINE.menu?((now-CINE.mt0)/1000%18)-3:t-12;
   for(const p of C3.planes){ const [ox,oy,oz]=p.userData.off; p.position.set(-700+pt*110+ox,150+oy,-40+oz); p.rotation.z=Math.sin(now/700)*.03; }

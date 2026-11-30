@@ -52,8 +52,8 @@ const {chromium}=require('playwright'), path=require('path');
     me0.x=Math.max(20,v.x-100); me0.y=v.y; updateVis(); const hid100=!seen(T.me,v);
     me0.x=Math.max(20,v.x-30); updateVis(); const seen30=seen(T.me,v);
     const foesHid=(()=>{ me0.x=Math.max(20,v.x-100); updateVis(); return foes(me0).includes(v); })();
-    bAuto(); return {fogStart,hudHidden,hid100,seen30,foesHid,over:!!T.over}; });
-  console.log(JSON.stringify(bt)); if(bt.err||!bt.fogStart||!bt.hudHidden||!bt.hid100||!bt.seen30||bt.foesHid||!bt.over){console.log('FAIL batalha',bt);process.exit(1);}
+    bAuto(); return {fogStart,hudHidden,hid100,seen30,foesHid,over:!!T.over,ambushIA:T.us.some(u=>u.wasAmbush)}; });
+  console.log(JSON.stringify(bt)); if(bt.err||!bt.fogStart||!bt.hudHidden||!bt.hid100||!bt.seen30||bt.foesHid||!bt.over||!bt.ambushIA){console.log('FAIL batalha',bt);process.exit(1);}
   await p.reload(); await p.waitForTimeout(1500);
   const ai=await p.evaluate(()=>{ initWorld(); newGame('SUI'); let decl=0; const d0=declareWar; window.declareWar=function(a,b){ const had=atWar(a,b); d0(a,b); if(!had&&atWar(a,b)) decl++; };
     let zero=0; for(let i=0;i<48;i++){ for(const k in C) if(k!==S.me&&alive(k)) aiTurn(k); endTurnRest(); if(S.wars.size===0) zero++; }
