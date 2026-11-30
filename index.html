@@ -1014,8 +1014,10 @@ function pickEnv(p){
   const ll=p.ll||[15,50], lon=ll[0], lat=ll[1], m=S.month||0, winter=m===11||m<=1;
   let h=(p.id*7351+(S.turn||0)*131+(S.year||1939)*17)%233280; const rr=()=>{h=(h*9301+49297)%233280;return h/233280;};
   const bio=(lat>=60||(winter&&lat>=44))?'snow':lat<41?'dry':(lon>24&&lat>44&&lat<53)?'steppe':'temperate', q=rr();
-  let wx='clear'; if(q<.14) wx='night'; else if(q<.30) wx=bio==='snow'?'snow':'rain'; else if(q<.42) wx='fog'; else if(bio==='snow'&&q<.6) wx='snow';
+  let wx='clear'; if(q<.14) wx='night'; else if(q<.30) wx=bio==='snow'?'snow':'rain'; else if(q<.37) wx='fog'; else if(bio==='snow'&&q<.6) wx='snow';
   const f=WXF[wx]; return {bio,wx,wn:f.n,bn:BIO[bio].n,sight:f.sight,spd:f.spd*(bio==='snow'?.92:1)}; }
+// neblina é passageira: começa fechada e some em ~90 s
+const envSight=()=>T.env.wx==='fog'?Math.min(1,.55+.45*T.t/90):T.env.sight;
 function pickObj(){ const tr=T.terrain, opts=['hold','kill']; if(tr.city) opts.push('city','city'); if(tr.bridge) opts.push('bridge','bridge');
   let h=(T.p.id*4513+(S.turn||0)*29+11)%233280; h=(h*9301+49297)%233280; h=(h*9301+49297)%233280; const t=opts[Math.floor(h/233280*opts.length)];
   if(t==='city') return {type:'city',x:tr.city.x,y:tr.city.y,r:tr.city.r*.75,need:40,prog:0,occ:{a:0,d:0}};
@@ -1108,7 +1110,7 @@ const uAlive=u=>hpOf(u)>0&&!u.fled, seen=(side,v)=>v.side===side||T.vis[side].ha
 const NAMEU={tank:'Blindados',mot:'Motorizada',inf:'Infantaria',at:'Antitanque',art:'Artilharia',gen:'General'};
 // recalcula quem cada lado enxerga (a cada 0,2 s)
 function updateVis(first){
-  for(const s of ['a','d']){ const set=new Set(), sc=(T.scoutUntil[s]>T.t?2:1)*T.env.sight, vs=T.us.filter(u=>u.side===s&&uAlive(u));
+  for(const s of ['a','d']){ const set=new Set(), sc=(T.scoutUntil[s]>T.t?2:1)*envSight(), vs=T.us.filter(u=>u.side===s&&uAlive(u));
     for(const v of T.us){ if(v.side===s||!uAlive(v)) continue; const ter=terAt(v.x,v.y);
       if(vs.some(u=>VIS.detects(u,v,{ter,t:T.t,scout:sc}))){ set.add(v.id);
         if(s===T.me&&!v.spotted&&!first){ v.spotted=1; note(`Inimigo avistado: ${NAMEU[v.t]}!`); } } }
@@ -1138,19 +1140,30 @@ function shoot(u,v){
     for(let k=0;k<8;k++) T.fx.push({x:v.x+rnd2(-20,20),y:v.y+rnd2(-15,15),t:-k*.05,big:k<2});
     note(`${v.t==='gen'?'General '+v.g.name+' caiu':UNITS[v.t].n+' '+(v.side===T.me?'aliada':'inimiga')+' destruída'}!`); }
 }
+// ---------- tipos de emboscada ----------
+// std: abre fogo quando o inimigo chega perto · rear: deixa o inimigo passar e atira pelas costas · coord: ninguém atira até o grupo todo poder (ou alguém ser atacado) · pincer (IA): grupos escondidos nos dois flancos
+const AMB={std:'Emboscada',rear:'Retaguarda',coord:'Coordenada'};
+function ambCap(side){ if(side==='a'&&T.me==='d'&&!T.auto) return false; const c=T.cmd&&T.cmd[side], frac=(!c||c.doctrine==='open')?.1:.35, all=T.us.filter(v=>v.side===side&&uAlive(v)&&v.t!=='gen'&&v.t!=='art'); return all.filter(v=>v.ambush).length<Math.ceil(frac*all.length); }
+// só vira emboscada com chance p e dentro do limite do lado (a maioria das tropas luta aberta); devolve se aceitou
+function aiAmb(u,p=1,force=false){ if(!force&&(Math.random()>p||!ambCap(u.side))) return false; u.ambush=true;u.wasAmbush=true; const dc=(T.cmd&&T.cmd[u.side]&&T.cmd[u.side].doctrine)||'std'; if(!u.amode||u.amode==='std'){ u.amode=dc==='rear'?'rear':dc==='coord'?'coord':'std'; if(u.amode==='coord') u.agrp=u.side; } return true; }
+function ambTargets(u,fs){ const R=RT[u.t].r, inR=fs.filter(v=>dst(u,v)<R*.85); if(!inR.length) return []; const m=u.amode||'std';
+  if(m==='rear'){ const passed=v=>u.side==='a'?v.x<u.x-18:v.x>u.x+18; return inR.filter(v=>passed(v)||dst(u,v)<R*.3||u.hit>0); }
+  if(m==='coord'){ const g=u.agrp||u.side, tr=T.trig=T.trig||{}; if(!tr[g]){ const grp=T.us.filter(w=>w.agrp===g&&uAlive(w)&&w.ambush); if(grp.some(w=>w.hit>0)||inR.some(v=>dst(u,v)<R*.5)||(grp.length&&grp.filter(w=>fs.some(v=>dst(w,v)<RT[w.t].r*.85)).length>=Math.ceil(grp.length*.6))) tr[g]=T.t+.001; } return tr[g]?inR:[]; }
+  return inR; }
 // ---------- IA de batalha em dois níveis: o comandante do lado decide postura, alvo prioritário, emboscadas e isca; cada unidade executa ----------
 const COVER=['forest','city','hill'];
 function coverSpots(){ const tr=T.terrain; return [...tr.forest,...(tr.city?[tr.city]:[]),...tr.hill]; }
 // melhor abrigo perto de (x,y) que fique na direção do objetivo (gx,gy)
-function coverToward(u,gx,gy,rad){ let best=null,bs=1e9; for(const f of coverSpots()){ const dd=Math.hypot(f.x-u.x,f.y-u.y); if(dd>rad) continue; const dg=Math.hypot(f.x-gx,f.y-gy), du=Math.hypot(u.x-gx,u.y-gy); if(dg>du+40) continue; const sc=dg+dd*.6+(u.id*13%7)*6; if(sc<bs){ bs=sc; best=f; } } return best; }
+function coverToward(u,gx,gy,rad){ let best=null,bs=1e9; for(const f of coverSpots()){ const dd=Math.hypot(f.x-u.x,f.y-u.y); if(dd>rad) continue; const dg=Math.hypot(f.x-gx,f.y-gy), du=Math.hypot(u.x-gx,u.y-gy); if(dg>du+40) continue; const dc=T.cmd&&T.cmd[u.side]&&T.cmd[u.side].doctrine, sc=dg+dd*.6+(u.id*13%7)*6-(dc==='pincer'&&(f.y-BH/2)*(u.id%2?1:-1)>40?140:0); if(sc<bs){ bs=sc; best=f; } } return best; }
 // perigo e apoio em um ponto: soma do poder de fogo (ponderado pela vida) de quem alcança o ponto
 const dangerAt=(side,x,y)=>T.us.filter(v=>v.side!==side&&uAlive(v)&&v.t!=='gen'&&seen(side,v)&&Math.hypot(v.x-x,v.y-y)<RT[v.t].r*1.15).reduce((s,v)=>s+hpOf(v)/maxOf(v)*(UNITS[v.t].atk||1),0);
 const supportAt=(side,x,y,ex)=>T.us.filter(v=>v.side===side&&uAlive(v)&&v.id!==ex&&v.t!=='gen'&&Math.hypot(v.x-x,v.y-y)<RT[v.t].r*1.25).reduce((s,v)=>s+hpOf(v)/maxOf(v)*(UNITS[v.t].atk||1),0);
-function aiHold(u,es){ u.tgt=null; u.tx=u.x; u.ty=u.y; u.moveOnly=true; if(u.t!=='art'&&!u.ambush&&!T.vis[es].has(u.id)&&COVER.includes(terAt(u.x,u.y))){ u.ambush=true; u.wasAmbush=true; } }
+function aiHold(u,es){ u.tgt=null; if(dst(u,{x:u.tx,y:u.ty})>8){ u.tx=u.x; u.ty=u.y; } u.moveOnly=true; if(u.t!=='art'&&!u.ambush&&!T.vis[es].has(u.id)&&COVER.includes(terAt(u.x,u.y))){ aiAmb(u,.5); } }
 function aiCommand(s){
-  const es=s==='a'?'d':'a', cm=T.cmd=T.cmd||{}, c=cm[s]=cm[s]||{stance:'balanced',focus:null,amb:new Set(),bait:null,nextBait:12,nextWd:30,stat:{bait:0,wd:0}};
+  const es=s==='a'?'d':'a', cm=T.cmd=T.cmd||{}, c=cm[s]=cm[s]||{doctrine:['open','open','open','std','rear','coord','pincer'][Math.floor(Math.random()*7)],stance:'balanced',focus:null,amb:new Set(),bait:null,nextBait:12,nextWd:30,stat:{bait:0,wd:0}};
   const mine=T.us.filter(u=>u.side===s&&uAlive(u)&&u.t!=='gen'), vis=T.us.filter(u=>u.side===es&&uAlive(u)&&seen(s,u)), pm=power(s), pe=Math.max(1,power(es)), ratio=pm/pe;
   c.ratio=ratio; c.stance=ratio>1.3?'attack':ratio<.8?'defend':'balanced';
+  if(s==='a'&&T.me==='d'&&!T.auto){ c.stance='attack'; c.doctrine='open'; c.bait=null; } // IA atacando o jogador: avança de verdade, sem esperar/emboscar
   // alvo prioritário: o inimigo avistado que mais aliados alcançam e que está mais ferido (ou é valioso)
   let bf=null,bs=-1; for(const v of vis){ const n=mine.filter(u=>dst(u,v)<RT[u.t].r*1.1).length, sc=(n+.2)*(1.6-hpOf(v)/maxOf(v))*(v.t==='art'||v.t==='gen'?1.4:1)*(v.t==='tank'?1.15:1); if(sc>bs){ bs=sc; bf=v; } }
   c.focus=bf?bf.id:null;
@@ -1173,7 +1186,7 @@ function aiBait(u,cmd){ const es=u.side==='a'?'d':'a', amb=T.us.filter(v=>cmd.am
   const hunted=T.us.some(v=>v.side===es&&uAlive(v)&&v.t!=='gen'&&dst(u,v)<RT[v.t].r*1.8);
   u.tgt=null; u.moveOnly=true; u.ambush=false; u.charge=false;
   if(u.baitPhase===1){ const t=foes(u)[0]; u.tx=t?t.x:(es==='d'?BW-260:260); u.ty=t?t.y:BH/2+rnd2(-70,70); if(hunted||T.t-u.baitT>50) u.baitPhase=2; return true; }
-  u.tx=cx; u.ty=cy; if(Math.hypot(u.x-cx,u.y-cy)<90){ cmd.bait=null; cmd.nextBait=T.t+45; u.baitPhase=0; u.baitT=0; u.ambush=true; u.wasAmbush=true; u.tx=u.x; u.ty=u.y; } return true; }
+  u.tx=cx; u.ty=cy; if(Math.hypot(u.x-cx,u.y-cy)<90){ cmd.bait=null; cmd.nextBait=T.t+45; u.baitPhase=0; u.baitT=0; aiAmb(u,1,true); u.tx=u.x; u.ty=u.y; } return true; }
 // IA de batalha: foco no mais fraco, contra-unidades, cobertura, flanco e recuo de feridos
 function aiThink(u){
   if(u.retreat) return;
@@ -1182,13 +1195,13 @@ function aiThink(u){
   const fs=foes(u); if(!fs.length) return aiIdle(u,cmd);
   const dir=u.side==='a'?1:-1, es=u.side==='a'?'d':'a', d=v=>dst(u,v), near=fs.reduce((a,b)=>d(a)<d(b)?a:b), R=RT[u.t].r;
   const score=v=>d(v)/R + hpOf(v)/maxOf(v)*1.5 + (v.retreat?3:0) - (v.t==='art'?.8:0) - (v.t==='gen'?.5:0) - (v.id===cmd.focus?1.3:0) - (u.t==='art'?Math.min(1.2,fs.filter(w=>dst(w,v)<70).length*.35):0);
-  const best=list=>list.length?list.reduce((a,b)=>score(a)<score(b)?a:b):null;
+  const best=list=>{ if(!list.length) return null; const c=list.reduce((a,b)=>score(a)<score(b)?a:b); if(u.tgt&&u.tgt!==c&&list.includes(u.tgt)&&uAlive(u.tgt)&&score(u.tgt)-score(c)<.9) return u.tgt; return c; };
   // ferido e com aliados ainda lutando: recua para salvar a tropa
   const allies=T.us.filter(v=>v.side===u.side&&uAlive(v)&&v.t!=='gen');
-  if(u.ambush){ const c=fs.filter(v=>d(v)<R*.85); if(!c.length){ u.tgt=null; u.tx=u.x; u.ty=u.y; u.moveOnly=true; return; } u.tgt=best(c); u.moveOnly=false; return; }
+  if(u.ambush){ const c=ambTargets(u,fs); if(!c.length){ u.tgt=null; u.tx=u.x; u.ty=u.y; u.moveOnly=true; return; } u.tgt=best(c); u.moveOnly=false; return; }
   if(!u.ambush&&u.t!=='art'&&u.t!=='gen'){ // abrigado e ainda não visto: espera o inimigo chegar (vale para os dois lados)
     const ter=terAt(u.x,u.y), cov=ter==='forest'||ter==='city'||ter==='hill', es=u.side==='a'?'d':'a';
-    if(cov&&!T.vis[es].has(u.id)&&d(near)>R*.9&&d(near)<R*3.2){ u.ambush=true; u.wasAmbush=true; u.tgt=null; u.tx=u.x; u.ty=u.y; u.moveOnly=true; return; } }
+    if(cov&&!T.vis[es].has(u.id)&&d(near)>R*.9&&d(near)<R*3.2&&aiAmb(u,.4)){ u.tgt=null; u.tx=u.x; u.ty=u.y; u.moveOnly=true; return; } }
   if(u.t!=='gen'&&hpOf(u)/maxOf(u)<.22&&allies.length>1&&power(u.side)<power(u.side==='a'?'d':'a')*.9){ return orderRetreat(u); }
   if(u.t!=='gen'&&u.t!=='art'&&hpOf(u)/maxOf(u)<.45&&allies.length>3&&d(near)<R*1.6&&!u.rot){ u.rot=T.t+25; const cv=coverToward(u,u.side==='a'?0:BW,u.y,230); u.tgt=null; u.moveOnly=true; u.tx=cv?cv.x+rnd2(-cv.r*.4,cv.r*.4):Math.max(20,Math.min(BW-20,u.x-dir*110)); u.ty=cv?cv.y:u.y; u.ambush=false; return; }
   if(u.rot&&T.t<u.rot&&d(near)>R*.8){ return; } // ferido: continua recuando/abrigado até se recompor
@@ -1210,7 +1223,7 @@ function aiThink(u){
   if(u.t==='tank'||u.t==='mot'){ // blindados caçam artilharia e unidades fracas, evitando antitanque
     const soft=fs.filter(v=>v.t!=='at'); const t=best(soft.length?soft:fs);
     if(t&&d(t)>R*1.5&&!u.flankDone){ if(!u.waitT) u.waitT=T.t;
-      const opts=[1,-1].map(sd=>({x:t.x-dir*40,y:Math.max(30,Math.min(BH-30,t.y+sd*140))})).map(o=>({...o,dg:dangerAt(u.side,o.x,o.y)})).sort((a,b)=>a.dg-b.dg), o0=opts[0];
+      const opts=[1,-1].map(sd=>({sd,x:t.x-dir*40,y:Math.max(30,Math.min(BH-30,t.y+sd*140))})).map(o=>({...o,dg:dangerAt(u.side,o.x,o.y)})).sort((a,b)=>a.dg-b.dg); if(u.flankSd===undefined) u.flankSd=opts[0].sd; const o0=opts.find(o=>o.sd===u.flankSd)||opts[0];
       if(o0.dg>supportAt(u.side,o0.x,o0.y,u.id)+4&&cmd.stance!=='attack'&&T.t-u.waitT<30){ aiHold(u,es); return; } // flanco guardado demais: espera ou escolhe outro momento
       u.tgt=null; u.tx=o0.x; u.ty=o0.y; u.moveOnly=true; if(Math.hypot(u.tx-u.x,u.ty-u.y)<30) u.flankDone=true; return; }
     if(t&&d(t)>R*2&&dangerAt(u.side,u.x+(t.x-u.x)*.4,u.y+(t.y-u.y)*.4)>supportAt(u.side,u.x,u.y,u.id)+4&&cmd.stance!=='attack'){ aiHold(u,es); return; }
@@ -1235,17 +1248,17 @@ function aiIdle(u,cmd){ // nada à vista
   const ob=T.obj, zone=ob&&ob.x!==undefined?ob:null;
   if(u.side==='d'&&zone&&u.t!=='art'&&u.id%2===0){ // metade dos defensores segura a zona do objetivo
     if(!u.zp) u.zp={x:zone.x+rnd2(-zone.r*.6,zone.r*.6),y:zone.y+rnd2(-zone.r*.6,zone.r*.6)};
-    if(dst(u,u.zp)>14){ u.tx=u.zp.x; u.ty=u.zp.y; u.moveOnly=true; } else if(!u.ambush){ u.ambush=true; u.wasAmbush=true; } return; }
+    if(dst(u,u.zp)>14){ u.tx=u.zp.x; u.ty=u.zp.y; u.moveOnly=true; } else if(!u.ambush){ aiAmb(u,.7); } return; }
   if(u.side==='a'&&zone&&u.t!=='art'){ // atacante avança sobre a zona do objetivo
     if(!u.zp) u.zp={x:zone.x+rnd2(-zone.r*.6,zone.r*.6),y:zone.y+rnd2(-zone.r*.6,zone.r*.6)};
     if(dst(u,u.zp)>14){ u.tx=u.zp.x; u.ty=u.zp.y; u.moveOnly=false; } return; }
   if(u.side==='d'){ // defensor: procura cobertura e fica emboscado
     if(!u.cover){ u.cover=1; const tr=T.terrain, spots=[...tr.forest,...(tr.city?[tr.city]:[]),...tr.hill].filter(f=>Math.hypot(f.x-u.x,f.y-u.y)<300&&u.t!=='art');
-      if(spots.length){ const f=spots.reduce((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)<Math.hypot(b.x-u.x,b.y-u.y)?a:b); u.tx=f.x+rnd2(-f.r*.5,f.r*.5); u.ty=f.y+rnd2(-f.r*.5,f.r*.5); u.moveOnly=true; } }
-    if(u.t!=='art'){ u.ambush=true; u.wasAmbush=true; } return; }
+      if(spots.length){ const pin=T.cmd&&T.cmd[u.side]&&T.cmd[u.side].doctrine==='pincer', fl=pin?spots.filter(q=>(q.y-BH/2)*(u.id%2?1:-1)>40):[], pool=fl.length?fl:spots, f=pool.reduce((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)<Math.hypot(b.x-u.x,b.y-u.y)?a:b); u.tx=f.x+rnd2(-f.r*.5,f.r*.5); u.ty=f.y+rnd2(-f.r*.5,f.r*.5); u.moveOnly=true; } }
+    if(u.t!=='art'){ const dcx=T.cmd&&T.cmd[u.side]&&T.cmd[u.side].doctrine; aiAmb(u,dcx&&dcx!=='open'?.8:.15); } return; }
   if(cmd.stance==='defend'&&!zone&&T.t<110&&u.t!=='art'){ // atacante em desvantagem: arma emboscada em vez de avançar
     if(!u.cover){ u.cover=1; const cv=coverToward(u,u.side==='a'?BW:0,u.y,320); if(cv){ u.tx=cv.x+rnd2(-cv.r*.5,cv.r*.5); u.ty=cv.y+rnd2(-cv.r*.5,cv.r*.5); u.moveOnly=true; } }
-    else if(dst(u,{x:u.tx,y:u.ty})<20){ u.ambush=true; u.wasAmbush=true; } return; }
+    else if(dst(u,{x:u.tx,y:u.ty})<20){ aiAmb(u,.6); } return; }
   if(T.cdS[u.side]<=T.t&&T.t>12){ T.scoutUntil[u.side]=T.t+8; T.cdS[u.side]=T.t+40; updateVis(); } // IA também faz reconhecimento
   u.tx=Math.max(20,Math.min(BW-20,u.x+dir*140)); u.ty=u.y; u.moveOnly=false; // atacante: avança até achar o inimigo
 }
@@ -1256,12 +1269,12 @@ const angDiff=(a,b)=>{ let d=b-a; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.P
 function loop(now){
   if(!T) return; const dt=Math.min(.05,(now-T.last)/1000)*(T.paused||T.over?0:T.speed); T.last=now;
   if(dt>0){ T.t+=dt; T.aiT=(T.aiT||0)-dt; T.visT=(T.visT||0)-dt; if(T.visT<=0){ T.visT=.2; updateVis(); }
-    if(T.aiT<=0){ T.aiT=.5; for(const sd of ['a','d']) if(sd!==T.me||T.auto) aiCommand(sd); for(const u of T.us) if(uAlive(u)&&(u.side!==T.me||T.auto||(!u.order&&!u.tgt))) { if(u.side!==T.me||T.auto) aiThink(u); else { const fs=foes(u); const n=fs.find(v=>dst(u,v)<(u.ambush?RT[u.t].r*.85:RT[u.t].r+50)); if(n) u.tgt=n; } } }
+    if(T.aiT<=0){ T.aiT=.5; for(const sd of ['a','d']) if(sd!==T.me||T.auto) aiCommand(sd); for(const bu of T.us) if(bu.pbait&&uAlive(bu)){ const bc=T.cmd&&T.cmd[T.me]; if(bc&&bc.bait===bu.id&&aiBait(bu,bc)) {} else bu.pbait=false; } for(const u of T.us) if(uAlive(u)&&(u.side!==T.me||T.auto||(!u.order&&!u.tgt))) { if(u.side!==T.me||T.auto) aiThink(u); else { const fs=foes(u); const n=u.ambush?ambTargets(u,fs)[0]:fs.find(v=>dst(u,v)<RT[u.t].r+50); if(n) u.tgt=n; } } }
     for(const u of T.us){ if(!uAlive(u)) continue; u.cd-=dt; u.flash=Math.max(0,u.flash-dt); u.hit=Math.max(0,(u.hit||0)-dt);
       if(u.tgt&&!uAlive(u.tgt)){ u.tgt=null; u.tx=u.x; u.ty=u.y; } // alvo morreu: fica onde está
       else if(u.tgt&&!seen(u.side,u.tgt)){ u.tx=u.tgt.x; u.ty=u.tgt.y; u.tgt=null; u.moveOnly=true; } // perdeu de vista: vai até onde viu por último
       if(!u.tgt&&u.charge){ const f=foes(u); if(f.length) u.tgt=f.reduce((a,b)=>dst(u,a)<dst(u,b)?a:b); }
-      if(!u.tgt&&!u.retreat){ const n=foes(u).find(v=>dst(u,v)<RT[u.t].r*(u.ambush?.85:1)); if(n&&(!u.moveOnly||u.ambush)) u.tgt=n; }
+      if(!u.tgt&&!u.retreat){ const n=u.ambush?ambTargets(u,foes(u))[0]:foes(u).find(v=>dst(u,v)<RT[u.t].r); if(n&&(!u.moveOnly||u.ambush)) u.tgt=n; }
       // física: velocidade com aceleração, chegada suave, separação como força e giro limitado
       let gx=u.tx,gy=u.ty, aim=null;
       if(u.tgt){ const d=dst(u,u.tgt); if(d>RT[u.t].r*.9){ gx=u.tgt.x; gy=u.tgt.y; } else { gx=u.x; gy=u.y; aim=Math.atan2(u.tgt.y-u.y,u.tgt.x-u.x); if(u.cd<=0&&Math.abs(angDiff(u.face,aim))<.5){ shoot(u,u.tgt); u.cd=RT[u.t].cd*rnd2(.85,1.15); } } }
@@ -1275,14 +1288,17 @@ function loop(now){
       const want=Math.hypot(u.dvx,u.dvy);
       if(veh){ // veículo: só anda para onde o casco aponta, gira no lugar se preciso
         const tr=(u.t==='tank'?1.6:u.t==='mot'?2.2:1.2)*dt;
-        let head=aim!=null&&want<4?aim:(want>4?Math.atan2(u.dvy,u.dvx):null);
-        if(head!=null){ const df=angDiff(u.face,head); if(Math.abs(df)>.03) u.face+=Math.max(-tr,Math.min(tr,df*Math.min(1,dt*3))); }
+        const idleV=d<=6&&!u.tgt; // sem destino: só é empurrado pelos vizinhos, sem girar o casco
+        let head=aim!=null&&want<4?aim:(want>4&&!idleV?Math.atan2(u.dvy,u.dvx):null);
+        if(head!=null){ const df=angDiff(u.face,head); if(Math.abs(df)>.06) u.face+=Math.max(-tr,Math.min(tr,df*Math.min(1,dt*3))); }
+        if(idleV){ u.sp=(u.sp||0)*Math.max(0,1-dt*5); if(want>1){ u.x+=u.dvx*dt*.45; u.y+=u.dvy*dt*.45; } u.vx=0; u.vy=0; u.spd=0; }
+        else {
         const al=want>4?Math.cos(angDiff(u.face,Math.atan2(u.dvy,u.dvx))):0;
         u.stuck=want>4&&(u.sp||0)<vmax*.15?(u.stuck||0)+dt:0; // anti-travamento: depois de 1,2 s parado, anda mesmo desalinhado
         const tgtS=Math.max(u.stuck>1.2?.5:0,al)*Math.min(vmax,want);
         u.sp=(u.sp||0)+(tgtS-(u.sp||0))*Math.min(1,dt*(tgtS>(u.sp||0)?1.2:3));
         if(u.sp<.5&&want<4) u.sp=0;
-        u.vx=Math.cos(u.face)*u.sp; u.vy=Math.sin(u.face)*u.sp; u.spd=u.sp; u.x+=u.vx*dt; u.y+=u.vy*dt; }
+        u.vx=Math.cos(u.face)*u.sp; u.vy=Math.sin(u.face)*u.sp; u.spd=u.sp; u.x+=u.vx*dt; u.y+=u.vy*dt; } }
       else { // infantaria: anda em qualquer direção, com aceleração e giro suave
         u.vx=(u.vx||0)+(u.dvx-(u.vx||0))*Math.min(1,dt*4); u.vy=(u.vy||0)+(u.dvy-(u.vy||0))*Math.min(1,dt*4);
         u.spd=Math.hypot(u.vx,u.vy); if(u.spd<1.5&&d<=2){ u.vx=u.vy=0; u.spd=0; }
@@ -1476,8 +1492,15 @@ function bCharge(){ mine().forEach(u=>{u.retreat=false;u.order=true;u.ambush=fal
 function bHold(){ mine().filter(u=>T.sel.size?T.sel.has(u.id):true).forEach(u=>{u.tgt=null;u.tx=u.x;u.ty=u.y;u.moveOnly=false;u.order=false;u.charge=false;}); note('Segurar posição.'); }
 function bInsp(){ const s=T.me; if(T.cdI[s]>T.t) return; if(!T.us.some(u=>u.side===s&&u.t==='gen'&&uAlive(u))) return note('Sem general no campo.');
   T.insp[s]=T.t+10; T.cdI[s]=T.t+40; note('Tropas inspiradas! +30% de ataque por 10s.'); hud(); }
-function bAmbush(){ const sel=mine().filter(u=>u.t!=='gen'&&u.t!=='art'&&(T.sel.size?T.sel.has(u.id):true)); sel.forEach(u=>{ u.ambush=true; u.tgt=null; u.tx=u.x; u.ty=u.y; u.moveOnly=true; u.order=true; u.charge=false; });
-  note(sel.length?`${sel.length} unidade(s) em emboscada: só abrem fogo quando o inimigo chegar bem perto.`:'Nada para emboscar.'); hud(); }
+function bAmbush(mode){ mode=mode||'std'; const sel=mine().filter(u=>u.t!=='gen'&&u.t!=='art'&&(T.sel.size?T.sel.has(u.id):true)); const gid='p'+(T.agN=(T.agN||0)+1);
+  sel.forEach(u=>{ u.ambush=true; u.amode=mode; u.agrp=mode==='coord'?gid:null; u.tgt=null; u.tx=u.x; u.ty=u.y; u.moveOnly=true; u.order=true; u.charge=false; });
+  const txt={std:'só abrem fogo quando o inimigo chegar bem perto.',rear:'deixam o inimigo passar e atiram pelas costas.',coord:'ninguém atira até o grupo poder atirar junto (ou alguém ser atacado).'}[mode];
+  note(sel.length?`${sel.length} unidade(s) em emboscada ${AMB[mode].toLowerCase()}: ${txt}`:'Nada para emboscar.'); hud(); }
+// isca: a unidade selecionada provoca o inimigo e foge para o grupo emboscado
+function bBait(){ const b=mine().find(u=>T.sel.has(u.id)&&u.t!=='gen'&&u.t!=='art'); if(!b) return note('Selecione uma unidade (de preferência rápida) para ser a isca.');
+  const amb=mine().filter(u=>u.ambush&&u.id!==b.id); if(!amb.length) return note('Coloque outras unidades em emboscada antes de usar a isca.');
+  const cm=T.cmd=T.cmd||{}, c=cm[T.me]=cm[T.me]||{stance:'balanced',focus:null,amb:new Set(),bait:null,nextBait:0,stat:{bait:0,wd:0}};
+  c.amb=new Set(amb.map(u=>u.id)); c.bait=b.id; b.pbait=true; b.baitPhase=1; b.baitT=T.t; b.ambush=false; b.order=true; b.charge=false; note('Isca avançando: ela provoca o inimigo e volta para a emboscada.'); hud(); }
 function bScout(){ const s=T.me; if(T.cdS[s]>T.t) return; T.scoutUntil[s]=T.t+8; T.cdS[s]=T.t+40; updateVis(); note('Reconhecimento: visão dobrada por 8s.'); hud(); }
 function bStart(){ sndInit(); T.started=true; T.paused=false; note('Fogo à vontade!'); hud(); }
 function bPause(){ T.paused=!T.paused; hud(); }
@@ -1523,7 +1546,7 @@ function hud(){
   document.getElementById('bhelp').textContent=T.started?'Arraste p/ selecionar · clique no chão: move o grupo na mesma forma · botão direito arrastado: desenha a linha · clique no inimigo avistado: ataca · inimigos fora da visão ficam escondidos (🌲 emboscada, 🔭 reconhecer)':'Selecione (arraste) · botão direito arrastado desenha a linha · formações na barra · clique na zona azul move o grupo · depois ⚔ Começar'; { const bh=document.getElementById('bhelp'); bh.textContent+=bh.dataset.extra||''; };
   const fb=Object.entries(FORMS).map(([k,v])=>`<button onclick="bForm('${k}')" style="${(T.form||'dupla')===k?'border-color:#ffe27a;color:#ffe27a':''}">${v}</button>`).join('')+'<span class="sep"></span>';
   document.getElementById('bbar').innerHTML=T.over?'':!T.started?fb+`<button onclick="bAll()">Selecionar todos</button><button onclick="bClear()" title="Esc ou Ctrl+clique no chão">✕ Desmarcar</button>${grpBar()}<button class="go" onclick="bStart()">⚔ Começar batalha</button><button onclick="bAuto()">Resolver automático</button>`
-    :`<button onclick="bAll()">Selecionar todos</button><button onclick="bClear()" title="Esc ou Ctrl+clique no chão">✕ Desmarcar</button>${grpBar()}<button onclick="bCharge()">⚔ Carga geral</button><button onclick="bHold()">🛡 Segurar</button><button onclick="bRetreat()" title="Selecionadas (ou todas) saem pela sua borda e sobrevivem">🏳 Recuar</button><button onclick="bInsp()" ${cd?'disabled':''}>★ Inspirar${cd?' ('+Math.ceil(cd)+'s)':''}</button><button onclick="bAmbush()" title="Selecionadas (ou todas) ficam escondidas e só atiram quando o inimigo chega perto: +50% no primeiro tiro">🌲 Emboscada</button><button onclick="bScout()" ${cs?'disabled':''} title="Dobra a visão por 8s">🔭 Reconhecer${cs?' ('+Math.ceil(cs)+'s)':''}</button>
+    :`<button onclick="bAll()">Selecionar todos</button><button onclick="bClear()" title="Esc ou Ctrl+clique no chão">✕ Desmarcar</button>${grpBar()}<button onclick="bCharge()">⚔ Carga geral</button><button onclick="bHold()">🛡 Segurar</button><button onclick="bRetreat()" title="Selecionadas (ou todas) saem pela sua borda e sobrevivem">🏳 Recuar</button><button onclick="bInsp()" ${cd?'disabled':''}>★ Inspirar${cd?' ('+Math.ceil(cd)+'s)':''}</button><button onclick="bAmbush()" title="Selecionadas (ou todas) ficam escondidas e só atiram quando o inimigo chega perto: +50% no primeiro tiro">🌲 Emboscada</button><button onclick="bAmbush('rear')" title="Emboscada de retaguarda: deixa o inimigo passar e atira pelas costas (+50% de dano)">🪤 Retaguarda</button><button onclick="bAmbush('coord')" title="Emboscada coordenada: ninguém atira até o grupo todo poder atirar junto">🎯 Coordenada</button><button onclick="bBait()" title="A unidade selecionada provoca o inimigo e foge para o grupo emboscado">🎣 Isca</button><button onclick="bScout()" ${cs?'disabled':''} title="Dobra a visão por 8s">🔭 Reconhecer${cs?' ('+Math.ceil(cs)+'s)':''}</button>
       <span class="sep"></span>${fb}<button onclick="bPause()">${T.paused?'▶ Continuar':'❚❚ Pausar'}</button><button onclick="bSound()" title="Som">${SND.on?'🔊':'🔇'}</button><button onclick="bMusic()" title="Música">${SND.music?'🎵':'🎵̸'}</button><button onclick="bSpeed()">⏩ ${T.speed}x</button><button onclick="bAuto()">Resolver</button>`;
 }
 function power(s){ return T.us.filter(u=>u.side===s&&uAlive(u)).reduce((t,u)=>t+hpOf(u),0)*(1+Math.max(0,T.mor[s])/200); }
@@ -1711,6 +1734,7 @@ function draw3D(){
   g3.S3.traverseVisible?0:0; for(const [,o] of g3.vis) if(o.root.visible) o.root.traverse(c=>{ if(c.userData.mix) c.userData.mix.update(sdt); });
   for(const f of T.fx) if(!f.seen&&f.t>=0){ f.seen=1; spawnBoom(f); sfx(f.big?'boom':'small',f.x,f.y); }
   stepParticles(sdt); stepWx(g3,rdt); objFX(g3);
+  if(T.env.wx==='fog'&&g3.S3.fog){ const f=Math.min(1,T.t/90); g3.S3.fog.near=330+f*900; g3.S3.fog.far=1350+f*1500; }
   if(now-(g3.treeT||0)>200){ g3.treeT=now; const live=T.us.filter(u=>uAlive(u)&&shown(u)), Z0=new THREE.Matrix4().makeScale(0,0,0);
     for(const im of g3.S3.userData.treeIM||[]){ const L=im.userData.list; let ch=false; im.userData.hid=im.userData.hid||new Uint8Array(L.length);
       for(let i=0;i<L.length;i++){ const t=L[i], h=live.some(u=>Math.abs(u.x-t.x)<34&&Math.abs(u.y-t.y)<34&&Math.hypot(u.x-t.x,u.y-t.y)<(u.t==='tank'||u.t==='mot'?40:32))?1:0;
@@ -1823,13 +1847,16 @@ function loadWehr(){ if(!window.THREE||!THREE.GLTFLoader||WEHR) return; WEHR={lo
           const tg=top?hel:rest; for(const a of ks){ const at=ng.attributes[a], n=at.itemSize; for(let j=0;j<3;j++) for(let c=0;c<n;c++) tg[a].push(at.array[(t+j)*n+c]); } }
         const mk=d=>{ const G=new THREE.BufferGeometry(); for(const a of ks) G.setAttribute(a,new THREE.Float32BufferAttribute(d[a],ng.attributes[a].itemSize)); return G; };
         o.geometry=mk(rest); const hm=new THREE.Mesh(mk(hel),o.material); hm.name='wHelmet'; hm.castShadow=true; hm.frustumCulled=false; hm.position.copy(o.position); hm.quaternion.copy(o.quaternion); hm.scale.copy(o.scale); o.parent.add(hm); }
-      WEHR={scene:g.scene,k:13/h,minY:box.min.y,cx:c.x,cz:c.z}; },e=>{ console.warn('soldado real não carregou',e); WEHR=null; }); };
+      let leg=null; g.scene.traverse(o=>{ if(o.isMesh&&o.material&&o.material.name==='Wermarcht'&&!leg){ const pa=o.geometry.attributes.position, YH=-.08, idx=[], w=[], sd=[]; // pernas = vértices abaixo do quadril
+          for(let i=0;i<pa.count;i++){ const y=pa.getY(i), x=pa.getX(i); if(y<YH&&Math.abs(x)<.3){ idx.push(i); w.push(Math.min(1,(YH-y)/.14)); sd.push(Math.max(-1,Math.min(1,x/.07))); } }
+          o.name='wLegs'; leg={idx:Uint32Array.from(idx),w:Float32Array.from(w),sd:Float32Array.from(sd),base:Float32Array.from(pa.array),YH}; } });
+      WEHR={scene:g.scene,leg,k:13/h,minY:box.min.y,cx:c.x,cz:c.z}; },e=>{ console.warn('soldado real não carregou',e); WEHR=null; }); };
   if(window.WEHR_B64) return go(); const sc=document.createElement('script'); sc.src='models/wehrmacht-model.js?v=1'; sc.onload=go; sc.onerror=()=>WEHR=null; document.head.appendChild(sc); }
 const REALMAT={};
 function realSoldier(own,scale=1){
   if(!WEHR||!WEHR.scene) return null;
   if(!(own in REALN)){ const c=new THREE.Color(wwPal(own).tu), g=new THREE.Color(wwPal('GER').tu), r=REALN.GER; REALN[own]=[Math.min(2.4,r[0]*c.r/g.r),Math.min(2.4,r[1]*c.g/g.g),Math.min(2.4,r[2]*c.b/g.b)]; }
-  const m=WEHR.scene.clone(true), tint=REALN[own];
+  const m=WEHR.scene.clone(true), tint=REALN[own]; let legsMesh=null; m.traverse(o=>{ if(o.name==='wLegs'){ o.geometry=o.geometry.clone(); legsMesh=o; } });
   if(tint) m.traverse(o=>{ if(o.isMesh){ const k=own+o.material.uuid; if(!REALMAT[k]){ const mm=o.material.clone(); mm.color.setRGB(tint[0],tint[1],tint[2]); REALMAT[k]=mm; } o.material=REALMAT[k]; } });
   const k=WEHR.k;
   m.scale.setScalar(k); m.position.set(-WEHR.cx*k,-WEHR.minY*k,-WEHR.cz*k);
@@ -1842,10 +1869,9 @@ function realSoldier(own,scale=1){
   if(Math.random()<.3) hb(.07,.012,.03,0,.715,.118,wwMat(rnd(['#17120d','#2b1d12','#3d2a18']),.95)); // bigode
   { const sx=1+(Math.random()-.5)*.08, sy=1+(Math.random()-.5)*.1; m.scale.set(k*sx,k*sy,k*sx); m.position.y=-WEHR.minY*k*sy; } // porte e altura
   const pivot=new THREE.Group(); pivot.add(m); pivot.rotation.y=WFRONT*Math.PI/2;
-  const G=wwGeo(), rf=new THREE.Group(); // fuzil nas mãos (o modelo original vem sem arma)
-  for(const [geo,col,met] of [[G.stock,'#3a2410',0],[G.barrel,'#232325',.7],[G.bolt,'#232325',.7]]){ const me=new THREE.Mesh(geo,wwMat(col,.6,met)); me.castShadow=true; rf.add(me); }
+  const rf=rifleGroup(own); // fuzil nas mãos (o modelo original vem sem arma): modelo 3D por nação
   rf.position.set(1.3,6.4,.5); rf.rotation.z=.35;
-  const g=new THREE.Group(); g.add(pivot,rf); g.scale.setScalar(scale); g.userData={real:true,pivot,rf,ph:Math.random()*6.28}; return g; }
+  const g=new THREE.Group(); g.add(pivot,rf); g.scale.setScalar(scale); g.userData={real:true,pivot,rf,legs:legsMesh,legAmp:0,ph:Math.random()*6.28}; return g; }
 // general: mesmo corpo e capacete do soldado, mais platinas douradas, golas de oficial e medalhas
 function realGeneral(own,scale=1.2){
   const g=realSoldier(own,scale); if(!g) return null;
@@ -1857,7 +1883,13 @@ function realGeneral(own,scale=1.2){
   box(.07,.045,.012,-.09,.5,.115,gold); box(.05,.035,.012,-.09,.46,.115,wwMat('#9a2a22',.5)); // medalhas
   return g; }
 // sem esqueleto: balanço e passo simulados no corpo inteiro
+function realLegs(d,ph,amp){ const L=WEHR&&WEHR.leg; if(!L||!d.legs) return; const pa=d.legs.geometry.attributes.position, a=pa.array, b=L.base, YH=L.YH;
+  if(Math.abs(amp)<.01){ if(d.legOn){ a.set(b); pa.needsUpdate=true; d.legOn=false; } return; }
+  const sn=Math.sin(ph), idx=L.idx, w=L.w, sd=L.sd; d.legOn=true;
+  for(let k=0;k<idx.length;k++){ const i=idx[k]*3, f=sn*amp*sd[k]*w[k], c=Math.cos(f), s=Math.sin(f), y=b[i+1]-YH, z=b[i+2]; a[i]=b[i]; a[i+1]=YH+y*c-z*s; a[i+2]=z*c+y*s; }
+  pa.needsUpdate=true; }
 function realAnim(g,t,moving,i,aim){ const d=g.userData, ph=t*(moving?8:1.4)+d.ph+i;
+  d.legAmp+=((moving?.55:0)-d.legAmp)*.2; realLegs(d,ph,d.legAmp);
   const by=moving?Math.abs(Math.sin(ph))*.5:Math.sin(ph)*.05; d.pivot.position.y=by; d.rf.position.y=6.4+by;
   d.rf.rotation.z=aim?0:.35; if(aim) d.rf.position.y=7.4+by;
   d.pivot.rotation.z=moving?Math.sin(ph)*.07:0; d.pivot.rotation.x=moving?.05:0; }
@@ -1900,6 +1932,23 @@ function wwGeo(){ if(WWG.leg) return WWG;
   WWG.jap=dome(1.28,1.0,.9,1.0).translate(0,.28,0); WWG.japVisor=B(.6,.1,1.7,1.2,.1,0); WWG.japFlap=B(.15,.9,2.3,-1.15,-.3,0); WWG.japStar=B(.12,.35,.35,1.2,.55,0); // Japão tipo 90 (aba na nuca)
   WWG.cap=new THREE.CylinderGeometry(1.2,1.35,.8,12).translate(0,.7,0); WWG.capTop=new THREE.CylinderGeometry(1.5,1.2,.35,12).translate(0,1.25,0); WWG.capVisor=B(1,.1,1.9,1.2,.35,0);
   return WWG; }
+const MX=(x,y,z,rx=0,ry=0,rz=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(1,1,1));
+function mergeParts(parts){ const pos=[],nor=[]; for(const q of parts){ const g=q.geo.index?q.geo.toNonIndexed():q.geo.clone(); g.applyMatrix4(q.m); const a=g.attributes.position.array, n=g.attributes.normal.array; for(let i=0;i<a.length;i++){ pos.push(a[i]); nor.push(n[i]); } g.dispose(); }
+  const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); return G; }
+const RIFLES={}, RIFLE_KIND={GER:'k98',URS:'mosin',UK:'lee',USA:'garand',JAP:'ari',FRA:'lebel',ITA:'carc',POL:'k98',FIN:'mosin',HUN:'k98',ROM:'k98'}, RIFLE_WOOD={k98:'#38220f',mosin:'#5a3a1c',lee:'#42291a',garand:'#6a4626',ari:'#4e331a',lebel:'#4e331a',carc:'#42291a'};
+function buildRifle(kind){ const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d), Cy=(r,l,sg=8)=>new THREE.CylinderGeometry(r,r,l,sg), W=[], M=[], wood=(g,...a)=>W.push({geo:g,m:MX(...a)}), met=(g,...a)=>M.push({geo:g,m:MX(...a)}), Z=Math.PI/2;
+  const garand=kind==='garand', lee=kind==='lee', bayo=kind==='mosin'||kind==='lebel'||kind==='ari';
+  wood(B(1.6,.95,.34),-2.25,-.15,0); wood(B(1.7,.6,.3),-.7,.05,0); wood(B(.5,.8,.3),-.1,-.42,0,0,0,-.3); // coronha, pescoço, pistola
+  wood(B(lee?3.7:2.8,.42,.3),lee?2.15:1.9,.12,0); if(!lee) wood(B(1.5,.2,.26),2.7,.4,0); // guarda-mão
+  met(B(.95,.46,.34),.15,.38,0); met(Cy(.1,5.3),3.35,.36,0,0,0,Z); // caixa da culatra e cano
+  met(Cy(.16,.12),2.0,.36,0,0,0,Z); met(Cy(.16,.12),3.5,.36,0,0,0,Z); met(Cy(.13,.3),5.9,.36,0,0,0,Z); met(B(.1,.26,.06),5.75,.58,0); // abraçadeiras, bocal, massa de mira
+  met(B(.7,.38,.28),.3,-.02,0); met(B(.8,.05,.2),-.15,-.3,0); met(B(.05,.2,.05),-.25,-.18,0); // carregador, guarda-mato, gatilho
+  if(garand){ met(Cy(.07,2.2),3.0,.62,0,0,0,Z); met(B(.5,.3,.3),-.5,.5,0); } // tubo de gás
+  else { met(Cy(.035,.6),-.15,.46,.45,Z,0,0); met(new THREE.SphereGeometry(.09,6,5),-.15,.46,.78); } // ferrolho e manete
+  if(bayo){ met(Cy(.15,.4),6.15,.36,0,0,0,Z); met(B(2.0,.1,.05),7.1,.2,0); } // baioneta
+  return {wood:mergeParts(W),metal:mergeParts(M),wc:RIFLE_WOOD[kind]||'#4a2f18'}; }
+function rifleGroup(own){ const kind=RIFLE_KIND[own]||'k98'; if(!RIFLES[kind]) RIFLES[kind]=buildRifle(kind); const R=RIFLES[kind], g=new THREE.Group();
+  const w=new THREE.Mesh(R.wood,wwMat(R.wc,.7,0)), m=new THREE.Mesh(R.metal,wwMat('#26262a',.35,.75)); w.castShadow=true; m.castShadow=true; g.add(w,m); return g; }
 function wwHelmet(kind,he,head){ const G=wwGeo(), M=wwMat(he,.5,.25), add=(geo,mat=M)=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=true; head.add(m); return m; };
   if(kind==='brodie'){ add(G.brodie); add(G.brodieBrim); }
   else if(kind==='adrian'){ add(G.adrian); add(G.adrianComb); add(G.adrianVisor); }
@@ -1924,7 +1973,7 @@ function wwSoldier(own,scale=1,officer=false){
   if(officer){ mesh(G.cap,M(p.he,.7),head); mesh(G.capTop,M(p.he,.7),head); mesh(G.capVisor,M('#17120c',.4),head); mesh(new THREE.BoxGeometry(.3,.35,.1).translate(1.2,.7,0),M('#d4b04a',.4,.6),head); }
   else wwHelmet(p.k,p.he,head);
   let rifle=null;
-  if(!officer){ rifle=new THREE.Group(); mesh(G.stock,M('#3a2410',.8),rifle); mesh(G.barrel,M('#232325',.35,.7),rifle); mesh(G.bolt,M('#232325',.35,.7),rifle); torso.add(rifle); }
+  if(!officer){ rifle=rifleGroup(own); torso.add(rifle); }
   g.scale.setScalar(scale); g.userData={ww:true,parts:{hips,legL,legR,torso,armL,armR,head,rifle},ph:Math.random()*6.28,officer};
   wwAnim(g,0,false,0,false); return g; }
 // pose/animação: ph=fase, moving=andando, aim=mirando, recoil 0..1
