@@ -111,6 +111,7 @@
 
 - [ ] **Step 1: Aba Economia** conforme `docs/mockups/menu-economia.png`: seção "Resumo" (dinheiro, renda, população total, fábricas civ/mil) e "Cidades industriais" (provinciais próprias com `slots>1` ou `civ+mil>0`, ordenadas por pop, cada uma com nome em serifa, pop, barra, ícones de espaços e botão "Construir $120/150" — abre menu com as duas opções; "Sem espaço" desabilitado quando cheia). Clicar no nome seleciona a província (`selProv`, `tab='prov'`).
 - [ ] **Step 2: Painel de província:** mostrar pop, `popCap`, fábricas e os mesmos botões de construir quando a província é minha.
+- [ ] **Step 2b: Reorganizar menus:** mover "Propaganda" (`prop()`) para a aba Política, na seção do apoio à guerra, e "Academia militar" (`hireGen()`) para a seção "Alto comando" da Política. A aba Economia fica só com dinheiro, população, fábricas e cidades.
 - [ ] **Step 3: Aba Produção:** menu `<select>` "Recrutar em:" com as províncias minhas onde `canRecruit` seria possível (nome + pop); cada botão de unidade mostra `$custo · N mil homens` e usa `ECO.canRecruit`; texto "Ficam prontas na capital" vira "Ficam prontas na cidade escolhida".
 - [ ] **Step 4: Mapa:** ícone pequeno (chaminé) sobre `p.xy` para cidades-chave minhas com `civ+mil>0`, só em zoom onde os nomes aparecem (`z<0.45`, mesmo critério da l.673).
 - [ ] **Step 5:** Smoke Playwright: iniciar partida, abrir aba Economia, tirar print 340px de largura em `/tmp`, conferir sem `pageerror`; olhar o print comparando com o mockup.

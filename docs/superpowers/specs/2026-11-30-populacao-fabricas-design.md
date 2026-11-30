@@ -37,3 +37,10 @@ Sem servidor, caminhos relativos, versionar `provinces.js` se mexer nele (`?v=N`
 
 ## Fica para quem constrói
 Valores exatos de balanceamento, nomes da tabela de cidades-chave (conferir contra `provinces.js`), visual dos ícones.
+
+## Organização dos menus (pedido do Stéfano: cada coisa no seu menu)
+- **Economia:** só o que é econômico: dinheiro, renda, população, fábricas e a lista de cidades com construção.
+- **Produção:** recrutar (com a cidade de origem) e fila de produção.
+- **Política:** estabilidade, apoio à guerra, **Propaganda** (sai da Economia) e Alto comando com **Academia militar** (sai da Economia).
+- **Província:** dados da província selecionada, incluindo população e fábricas.
+- **Diplomacia:** sem mudança.
