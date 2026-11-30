@@ -1671,7 +1671,7 @@ function realSoldier(own,scale=1){
   const k=WEHR.k;
   m.scale.setScalar(k); m.position.set(-WEHR.cx*k,-WEHR.minY*k,-WEHR.cz*k);
   if(own!=='GER'){ const p=wwPal(own); m.traverse(o=>{ if(o.name==='wHelmet') o.visible=false; }); // capacete próprio de cada nação
-    const hg=new THREE.Group(); hg.position.set(0,.79,-.02); hg.rotation.y=-WFRONT*Math.PI/2; hg.scale.set(.76/WEHR.k,1.2*.76/WEHR.k,.76/WEHR.k); wwHelmet(p.k,p.he,hg); m.add(hg); }
+    const hg=new THREE.Group(); hg.position.set(0,.78,-.012); hg.rotation.y=-WFRONT*Math.PI/2; hg.scale.set(.86/WEHR.k,1.05/WEHR.k,.74/WEHR.k); wwHelmet(p.k,p.he,hg); m.add(hg); }
   const pivot=new THREE.Group(); pivot.add(m); pivot.rotation.y=WFRONT*Math.PI/2;
   const G=wwGeo(), rf=new THREE.Group(); // fuzil nas mãos (o modelo original vem sem arma)
   for(const [geo,col,met] of [[G.stock,'#3a2410',0],[G.barrel,'#232325',.7],[G.bolt,'#232325',.7]]){ const me=new THREE.Mesh(geo,wwMat(col,.6,met)); me.castShadow=true; rf.add(me); }
