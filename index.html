@@ -214,7 +214,7 @@
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
 <script src="provinces.js?v=1"></script>
-<script src="eco.js?v=6"></script>
+<script src="eco.js?v=7"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=1"></script>
 <script src="save.js?v=2"></script>
@@ -896,7 +896,7 @@ function slotsHtml(p){ const pend=S.builds.filter(b=>b.prov===p.id&&b.kind!=='in
 function buildBtns(p){ const free=p.civ+p.mil+S.builds.filter(b=>b.prov===p.id&&b.kind!=='infra').length<p.slots;
   if(!free) return '<button disabled>Sem espaço</button>';
   return `<button onclick="buildFab(${p.id},'civ')" ${ECO.canBuild(S.me,p.id,'civ')?'':'disabled'}>Civil $${ECO.COST.civ}</button><button onclick="buildFab(${p.id},'mil')" ${ECO.canBuild(S.me,p.id,'mil')?'':'disabled'}>Militar $${ECO.COST.mil}</button>`; }
-function infraRow(p){ const l=ECO.infraLvl(p), obra=S.builds.some(b=>b.prov===p.id&&b.kind==='infra'), inc=Math.round(l*(1.2+p.pop/500)), ef=[`renda +${inc}/mês`,`homens +${l*8}% teto, +${l*12}% crescimento`,l>=1?'movimento ½ entre vizinhas amigas':'',l>=3?'ferrovia: movimento ¼ · recrutamento −1 mês':''].filter(Boolean).join(' · ');
+function infraRow(p){ const l=ECO.infraLvl(p), obra=S.builds.some(b=>b.prov===p.id&&b.kind==='infra'), inc=Math.round(l*(1.2+p.pop/500)), ef=[`renda +${inc}/mês`,`homens +${l*8}% teto, +${l*12}% crescimento`,l>=1?'movimento ⅓ entre vizinhas amigas':'',l>=3?'ferrovia: movimento quase grátis · recrutamento −1 mês':''].filter(Boolean).join(' · ');
   return `<div class="row"><span class="nm">Infraestrutura · nível ${l}/${ECO.INFRA_MAX}<br><small>${ECO.INFRA_NAME[l]}${obra?' · em obras':''}${ef?' — '+ef:''}. Vale o nível mais baixo dos dois lados da rota.</small></span>${p.owner===S.me&&l<ECO.INFRA_MAX?`<button onclick="buildInfra(${p.id})" ${ECO.canInfra(S.me,p.id)?'':'disabled'}>Nível ${l+1} $${ECO.INFRA_COST[l+1]}</button>`:''}</div>`; }
 function buildInfra(id){ const n=ECO.infraLvl(P[id])+1; if(ECO.startInfra(S.me,id)){ log(`Infraestrutura nível ${n} em obras em ${P[id].name}.`); render(); } }
 const factRow=p=>`<div class="sl2">${slotsHtml(p)}<span class="bb">${buildBtns(p)}</span></div>`;

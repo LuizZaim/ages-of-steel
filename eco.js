@@ -38,7 +38,7 @@ function startBuild(t,provId,kind){ if(!canBuild(t,provId,kind)) return false;
 // Infraestrutura: nível 1 = estrada (custo de movimento 0,5), nível 2 = ferrovia (0,25). Vale entre duas províncias vizinhas amigas.
 // Infraestrutura por cidade, nível 0 a 5 (estilo World Conqueror): renda, crescimento de homens, recrutamento e movimento
 const INFRA_MAX=5, INFRA_COST=[0,90,140,200,280,380], INFRA_TIME=[0,2,2,3,3,4], INFRA_NAME=['Sem infraestrutura','Estradas de terra','Estradas pavimentadas','Ferrovia','Ferrovia dupla','Complexo logístico'];
-const moveStep=l=>l>=3?.25:l>=1?.5:1; // nível 1+: estrada (½) · nível 3+: ferrovia (¼)
+const moveStep=l=>l>=3?.05:l>=1?.34:1; // nível 1+: estrada (⅓: 3 saltos por turno) · nível 3+: ferrovia (quase grátis)
 const infraLvl=p=>p.infra||0;
 const pendingInfra=provId=>S.builds.some(b=>b.prov===provId&&b.kind==='infra');
 function canInfra(t,provId){ const p=P[provId]; return !!p&&p.owner===t&&infraLvl(p)<INFRA_MAX&&!pendingInfra(provId)&&S.ctry[t].money>=INFRA_COST[infraLvl(p)+1]; }
