@@ -196,10 +196,10 @@
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
 <script src="provinces.js?v=1"></script>
-<script src="eco.js?v=2"></script>
+<script src="eco.js?v=3"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=1"></script>
-<script src="save.js?v=1"></script>
+<script src="save.js?v=2"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -323,7 +323,14 @@ const income=t=>Math.round(C[t].ic*S.ctry[t].ind+owned(t).length*0.6+(owned(t).l
 const fx=(prov,type,t)=>S.fx.some(e=>e.prov===prov&&e.type===type&&e.owner===t&&e.until>=S.turn);
 const findU=s=>s&&(s.k==='a'?S.armies.find(x=>x.id===s.id):S.gens.find(x=>x.id===s.id));
 
-function newDiv(t){ return {t,hp:UNITS[t].hp}; }
+// Experiência das divisões: quem luta muito sobe de patente (mais vida, ataque e defesa)
+const VET=[{n:'Recruta',s:'',xp:0,atk:1,def:1,hp:1},{n:'Regular',s:'▲',xp:2,atk:1.06,def:1.06,hp:1.1},{n:'Veterana',s:'▲▲',xp:5,atk:1.12,def:1.12,hp:1.2},{n:'Elite',s:'★',xp:10,atk:1.2,def:1.2,hp:1.35}];
+const vetLvl=d=>{ let l=0; for(let i=1;i<VET.length;i++) if((d.xp||0)>=VET[i].xp) l=i; return l; };
+const vet=d=>VET[vetLvl(d)], maxHpD=d=>UNITS[d.t].hp*vet(d).hp;
+function gainXp(d,amt,owner){ const before=vetLvl(d); d.xp=(d.xp||0)+amt+.3*(d.k||0); d.k=0; const after=vetLvl(d);
+  if(after>before){ d.hp=Math.min(maxHpD(d),d.hp+UNITS[d.t].hp*(VET[after].hp-VET[before].hp)); if(owner===S.me&&typeof log==='function') log(`${UNITS[d.t].n} promovida a ${VET[after].n} ${VET[after].s}`); } }
+function gainXpArmies(list,won){ for(const a of list) for(const d of a.divs) if(d.hp>0) gainXp(d,1+(won?.5:0),a.owner); }
+function newDiv(t){ return {t,hp:UNITS[t].hp,xp:0}; }
 function addArmy(owner,prov,types){ const a={id:nextId++,owner,prov,divs:types.map(newDiv),org:100,mp:0,xp:0}; a.mp=speed(a); S.armies.push(a); return a; }
 function addGen(owner,name,prov){ const tr=GTRAIT[name]||null;
   S.gens.push({id:nextId++,owner,name,prov,hp:30,maxHp:30,atk:8,def:6,lvl:1,xp:0,trait:tr,cd:{},mp:2+(tr==='raposa'?1:0)}); }
@@ -403,7 +410,7 @@ function sidePower(armies,gens,mode,prov,enemyDivs){
   if(!armies.length&&!gens.length) return 0;
   const owner=(armies[0]||gens[0]).owner; const hasAT=enemyDivs.some(d=>d.t==='at'); const blitzG=gens.some(g=>g.trait==='blitz');
   let s=0;
-  for(const a of armies) for(const d of a.divs){ let v=UNITS[d.t][mode]*(d.hp/UNITS[d.t].hp)*(a.org/100)*(1+a.xp*0.05);
+  for(const a of armies) for(const d of a.divs){ let v=UNITS[d.t][mode]*vet(d)[mode]*(d.hp/maxHpD(d))*(a.org/100)*(1+a.xp*0.05);
     if(mode==='atk'&&d.t==='tank') v*=hasAT?0.7:1.15;
     if(mode==='atk'&&blitzG&&(d.t==='tank'||d.t==='mot')) v*=1.25;
     s+=v; }
@@ -426,6 +433,7 @@ function attack(armies,gens,from,to){
     def:{t:(dA[0]||dG[0]).owner,gens:dG.map(g=>g.name),divs:count(allD),p:Math.round(dp)}};
   damage(armies,gens,dp*(win?0.6:1.0)); damage(dA,dG,ap*(win?1.1:0.6));
   [...armies,...dA].forEach(a=>a.org=Math.max(0,a.org-(a.owner===o?(win?15:35):(win?40:15))));
+  gainXpArmies(armies,win); gainXpArmies(dA,!win);
   [...armies,...gens].forEach(u=>u.xp=(u.xp||0)+(win?.4:.2)); gens.concat(dG).forEach(levelUp);
   cleanup();
   if(win){ for(const u of [...dA.filter(a=>S.armies.includes(a)),...dG.filter(g=>S.gens.includes(g))]){
@@ -470,7 +478,7 @@ function move(u,to){
     if(u.owner===S.me){ startTactical(A,G,from,to,win=>{ advance(u,escort,to,win); if(win&&!isArmy) A.forEach(a=>{ if(S.armies.includes(a)) a.prov=to; }); sel=null; render(); checkWin(); }); return true; }
     advance(u,escort,to,attack(A,G,from,to)); return true;
   }
-  u.mp--; escort.forEach(g=>g.mp=Math.max(0,g.mp-1));
+  const mc=ECO.moveCost(u.owner,from,to); u.mp=Math.max(0,u.mp-mc); escort.forEach(g=>g.mp=Math.max(0,g.mp-mc));
   advance(u,escort,to,true); return true;
 }
 function advance(u,escort,to,win){
@@ -499,7 +507,7 @@ function useAbility(g,k){
     ps.forEach(prov=>{ S.fx.push({prov,type:'inspirar',owner:g.owner,until:S.turn}); armiesAt(prov).filter(a=>a.owner===g.owner).forEach(a=>a.org=Math.min(100,a.org+30)); }); }
   if(k==='entrinch') S.fx.push({prov:g.prov,type:'entrinch',owner:g.owner,until:S.turn+1});
   if(k==='blitz'){ S.fx.push({prov:g.prov,type:'blitz',owner:g.owner,until:S.turn}); armiesAt(g.prov).filter(a=>a.owner===g.owner).forEach(a=>a.mp++); g.mp++; }
-  if(k==='reagrupar') armiesAt(g.prov).filter(a=>a.owner===g.owner).forEach(a=>a.divs.forEach(d=>d.hp=Math.min(UNITS[d.t].hp,d.hp+UNITS[d.t].hp*.4)));
+  if(k==='reagrupar') armiesAt(g.prov).filter(a=>a.owner===g.owner).forEach(a=>a.divs.forEach(d=>d.hp=Math.min(maxHpD(d),d.hp+UNITS[d.t].hp*.4)));
   if(g.owner===S.me) log(`${A.icon} General ${g.name}: ${A.n} em ${P[g.prov].name}.`);
 }
 
@@ -542,6 +550,8 @@ function aiTurn(t){
     const spot=mine.filter(p=>ECO.canBuild(t,p.id,kind)).sort((a,b)=>(b.slots-b.civ-b.mil)-(a.slots-a.civ-a.mil)||b.pop-a.pop)[0];
     if(spot) ECO.startBuild(t,spot.id,kind);
   }
+  if(c.money>=260&&Math.random()<.12){ const fr=q=>q.nb.filter(j=>atWar(t,P[j].owner)).length; // IA liga a rede de estradas a partir da capital, priorizando a frente
+    const sp=owned(t).filter(q=>ECO.canInfra(t,q.id)&&(q.cap||q.nb.some(j=>P[j].owner===t&&ECO.infraLvl(P[j])>=1))).sort((a,b)=>fr(b)-fr(a)||b.pop-a.pop)[0]; if(sp) ECO.startInfra(t,sp.id); }
   while(c.money>=UNITS.inf.cost&&(war||S.armies.filter(a=>a.owner===t).length<C[t].arm+1)){
     const r=Math.random(), u=C[t].ic>=25&&c.money>=120&&r<.25?'tank':c.money>=70&&r<.4?'mot':c.money>=60&&r<.6?'art':r<.75?'at':'inf';
     const from=owned(t).filter(p=>ECO.canRecruit(t,p.id,u)).sort((a,b)=>b.pop-a.pop)[0];
@@ -552,7 +562,7 @@ function aiTurn(t){
   for(const g of S.gens.filter(g=>g.owner===t)){
     const front=P[g.prov].nb.some(j=>atWar(t,P[j].owner));
     const myA=armiesAt(g.prov).filter(a=>a.owner===t);
-    if(front&&myA.length){ const weak=myA.some(a=>a.divs.some(d=>d.hp<UNITS[d.t].hp*.5));
+    if(front&&myA.length){ const weak=myA.some(a=>a.divs.some(d=>d.hp<maxHpD(d)*.5));
       if(weak&&!g.cd.reagrupar) useAbility(g,'reagrupar');
       else if(!g.cd.inspirar) useAbility(g,'inspirar');
       else if(P[g.prov].nb.some(j=>threat(j,t)>myA.reduce((s,a)=>s+a.divs.length,0))&&!g.cd.entrinch) useAbility(g,'entrinch'); }
@@ -605,7 +615,7 @@ function endTurnRest(){
   for(const a of S.armies){ const home=P[a.prov].owner===a.owner||allied(a.owner,P[a.prov].owner);
     const log2=S.gens.some(g=>g.attach===a.id&&g.trait==='logistico')?2:1;
     a.org=Math.min(100,a.org+(home?12:5)*log2);
-    if(home) a.divs.forEach(d=>d.hp=Math.min(UNITS[d.t].hp,d.hp+UNITS[d.t].hp*0.08));
+    if(home) a.divs.forEach(d=>d.hp=Math.min(maxHpD(d),d.hp+UNITS[d.t].hp*0.08));
     a.mp=speed(a); }
   for(const g of S.gens){ g.mp=2+(g.trait==='raposa'?1:0); g.hp=Math.min(g.maxHp,g.hp+2); for(const k in g.cd) if(g.cd[k]>0) g.cd[k]--; }
   S.fx=S.fx.filter(e=>e.until>=S.turn);
@@ -646,6 +656,9 @@ function setupMap(){
     <g filter="url(#landshadow)"><g id="provs" filter="url(#paper)">${P.map(p=>`<path class="prov" id="p${p.id}" d="${p.d}" onclick="clickProv(${p.id})"/>`).join('')}</g></g>
     <path id="borders" fill="none" stroke="#2a251c" stroke-width="1.5" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
     <path id="front" fill="none" stroke="#b3261e" stroke-width="2.4" stroke-dasharray="3 3" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
+    <path id="roads" fill="none" stroke="#6e4f2c" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
+    <path id="rails" fill="none" stroke="#1d1b17" stroke-width="3.4" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
+    <path id="railsd" fill="none" stroke="#e8e0c0" stroke-width="1.3" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" pointer-events="none"/>
     <g id="hl"></g>
     <g id="seas" font-family="Georgia" font-style="italic" fill="#e9f1ee" fill-opacity=".55" text-anchor="middle" pointer-events="none">${SEAS.map(([n,lo,la,s])=>{const [x,y]=proj([lo,la]);return `<text x="${x}" y="${y}" font-size="${s}" letter-spacing="${s*.35}">${n}</text>`;}).join('')}</g>
     <g id="labels"></g><g id="units"></g>
@@ -693,6 +706,8 @@ function renderMapLayers(){
   for(const k in BORD){ const [i,j]=k.split('-').map(Number); const oi=P[i].owner,oj=P[j].owner;
     if(oi!==oj){ if((oi===me&&atWar(me,oj))||(oj===me&&atWar(me,oi))) fr+=BORD[k]; else b+=BORD[k]; } }
   document.getElementById('borders').setAttribute('d',b); document.getElementById('front').setAttribute('d',fr);
+  { let rd='',rl=''; for(const q of P){ const a=ECO.infraLvl(q); if(!a) continue; for(const j of q.nb){ if(j<q.id) continue; const l=Math.min(a,ECO.infraLvl(P[j])); if(!l) continue; const seg=`M${q.xy[0]},${q.xy[1]}L${P[j].xy[0]},${P[j].xy[1]}`; if(l>=2) rl+=seg; else rd+=seg; } }
+    document.getElementById('roads').setAttribute('d',rd); document.getElementById('rails').setAttribute('d',rl); document.getElementById('railsd').setAttribute('d',rl); }
   const tg=u&&u.mp>0?P[u.prov].nb.filter(j=>canEnter(u.owner,P[j])):[];
   document.getElementById('hl').innerHTML=tg.map(j=>`<path class="${atWar(me,P[j].owner)||armiesAt(j).some(x=>atWar(x.owner,me))?'atk':'tgt'}" d="${P[j].d}"/>`).join('');
   const z=VB.w/1000, us=Math.max(3.2,9*z);
@@ -726,7 +741,7 @@ function renderMapLayers(){
       :main==='tank'?`<rect x="${bx+bw*.1}" y="${oy+hh*.3}" width="${bw*.8}" height="${hh*.4}" rx="${hh*.2}" fill="none" stroke="#111" stroke-width="${sw}"/>`
       :main==='mot'?`<path d="M${bx} ${oy+hh*.1}L${bx+bw} ${oy+hh*.9}M${bx+bw} ${oy+hh*.1}L${bx} ${oy+hh*.9}" stroke="#111" stroke-width="${sw}"/><path d="M${bx+bw/2} ${oy+hh*.1}V${oy+hh*.9}" stroke="#111" stroke-width="${sw}"/>`
       :`<circle cx="${bx+bw/2}" cy="${oy+hh/2}" r="${hh*.17}" fill="#111"/>`;
-    const hp=x.divs.reduce((s,d)=>s+d.hp,0)/x.divs.reduce((s,d)=>s+UNITS[d.t].hp,0);
+    const hp=x.divs.reduce((s,d)=>s+d.hp,0)/x.divs.reduce((s,d)=>s+maxHpD(d),0);
     h+=`<g class="unit${sel&&sel.k==='a'&&sel.id===x.id?' sel':''}" onclick="clickUnit(event,'a',${x.id})" opacity="${x.owner===me&&x.mp<=0?.6:1}">
       <rect x="${ox+us*.12}" y="${oy+us*.12}" width="${w}" height="${hh}" fill="#0006" rx="${us*.1}"/>
       <rect class="b" x="${ox}" y="${oy}" width="${w}" height="${hh}" fill="${C[x.owner].col}" stroke="#111" stroke-width="${us*.08}" rx="${us*.1}"/>
@@ -807,14 +822,14 @@ function armyCard(a){ const me=S.me, g=S.gens.find(x=>x.attach===a.id);
   const s=sel&&sel.k==='a'&&sel.id===a.id;
   return `<div class="row clk" onclick="sel=${a.owner===me?`{k:'a',id:${a.id}}`:'null'};render()" style="${s?'background:#ffffff10':''}">${flag(a.owner,22,14)}<div class="nm">
     <b>Exército</b> ${g?`<span class="tag gold">★ ${g.name}</span>`:''}${a.xp>=1?`<span class="tag ally">veterano ${Math.floor(a.xp)}</span>`:''}<br>
-    <small>ataque ${sidePower([a],g?[g]:[],'atk',a.prov,[]).toFixed(0)} · defesa ${sidePower([a],g?[g]:[],'def',a.prov,[]).toFixed(0)} · movimento ${a.mp}/${speed(a)}</small>
+    <small>ataque ${sidePower([a],g?[g]:[],'atk',a.prov,[]).toFixed(0)} · defesa ${sidePower([a],g?[g]:[],'def',a.prov,[]).toFixed(0)} · movimento ${+a.mp.toFixed(2)}/${speed(a)}</small>
     <div class="bar" title="Organização"><i style="width:${a.org}%"></i></div>
-    <div class="divs">${a.divs.map((d,i)=>`<div class="div${a.owner===me&&divSelArmy===a.id&&divSel.has(i)?' on':''}"${a.owner===me?` onclick="event.stopPropagation();toggleDiv(${a.id},${i})"`:''} title="${UNITS[d.t].n}: ${Math.ceil(d.hp)}/${UNITS[d.t].hp} vida">${UNITS[d.t].s}<div class="bar hp"><i style="width:${d.hp/UNITS[d.t].hp*100}%"></i></div></div>`).join('')}</div></div></div>`; }
+    <div class="divs">${a.divs.map((d,i)=>`<div class="div${a.owner===me&&divSelArmy===a.id&&divSel.has(i)?' on':''}"${a.owner===me?` onclick="event.stopPropagation();toggleDiv(${a.id},${i})"`:''} title="${UNITS[d.t].n} · ${vet(d).n}: ${Math.ceil(d.hp)}/${Math.ceil(maxHpD(d))} vida · ataque ×${vet(d).atk} · defesa ×${vet(d).def}">${UNITS[d.t].s}<small style="color:#ffe27a">${vet(d).s}</small><div class="bar hp"><i style="width:${d.hp/maxHpD(d)*100}%"></i></div></div>`).join('')}</div></div></div>`; }
 function genCard(g){ const me=S.me, s=sel&&sel.k==='g'&&sel.id===g.id; const a=S.armies.find(x=>x.id===g.attach);
   let h=`<div class="row clk" onclick="sel=${g.owner===me?`{k:'g',id:${g.id}}`:'null'};render()" style="${s?'background:#ffffff10':''}">
     <svg width="44" height="44" viewBox="-15 -15 30 30" style="flex:none"><defs><clipPath id="pcp${g.id}"><circle r="14"/></clipPath></defs>${portrait(g,'pcp'+g.id)}<circle r="14" fill="none" stroke="#d8b45a" stroke-width="1.2"/></svg>
     <div class="nm"><b>General ${g.name}</b> <span style="color:var(--gold)">${'★'.repeat(g.lvl)}</span><br>
-    <small>Vida ${Math.ceil(g.hp)}/${g.maxHp} · ataque ${g.atk.toFixed(1)} · defesa ${g.def.toFixed(1)} · mov ${g.mp}</small>
+    <small>Vida ${Math.ceil(g.hp)}/${g.maxHp} · ataque ${g.atk.toFixed(1)} · defesa ${g.def.toFixed(1)} · mov ${+g.mp.toFixed(2)}</small>
     <div class="bar hp"><i style="width:${g.hp/g.maxHp*100}%;background:#e05a3a"></i></div>
     <small>${g.trait?`<b style="color:var(--gold)">${TRAITS[g.trait].n}</b>: ${TRAITS[g.trait].d}<br>`:''}${a?'Comandando o exército desta província (+'+Math.round((genBonus([g],'atk')-1)*100)+'% ataque)':'Sem exército (fica junto de um para dar bônus)'}</small></div></div>`;
   if(g.owner===me) h+=`<div class="abil">${Object.entries(ABIL).map(([k,A])=>`<button onclick="useAbility(S.gens.find(x=>x.id===${g.id}),'${k}');render()" ${g.cd[k]>0?'disabled':''} title="${A.d}">${A.icon} ${A.n}<small>${g.cd[k]>0?'recarga: '+g.cd[k]+' turno(s)':A.d}</small></button>`).join('')}</div>`;
@@ -822,11 +837,14 @@ function genCard(g){ const me=S.me, s=sel&&sel.k==='g'&&sel.id===g.id; const a=S
 const ICON_CIV='<svg viewBox="0 0 16 16" fill="#7fa3d1"><path d="M1 14V7l4 2V7l4 2V4h2v10zM12 14V2h3v12z"/></svg>';
 const ICON_MIL='<svg viewBox="0 0 16 16" fill="#d9776f"><path d="M8 1l1.2 2.1 2.4-.5.3 2.4 2.3.9-1 2.2 1.6 1.8-2 1.4.1 2.4-2.4-.1L8 15l-1.5-2.4-2.4.1.1-2.4-2-1.4L4 7.1l-1-2.2 2.3-.9.3-2.4 2.4.5zM8 6a2 2 0 100 4 2 2 0 000-4z"/></svg>';
 const fmtPop=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+' mi':Math.round(n)+' mil';
-function slotsHtml(p){ const pend=S.builds.filter(b=>b.prov===p.id);
+function slotsHtml(p){ const pend=S.builds.filter(b=>b.prov===p.id&&b.kind!=='infra');
   return '<span class="sl">'+Array.from({length:p.slots},(_,i)=>i<p.civ?`<span class="s c" title="Fábrica civil">${ICON_CIV}</span>`:i<p.civ+p.mil?`<span class="s m" title="Fábrica militar">${ICON_MIL}</span>`:i<p.civ+p.mil+pend.length?`<span class="s e" title="Em obras">…</span>`:'<span class="s e">+</span>').join('')+'</span>'; }
-function buildBtns(p){ const free=p.civ+p.mil+S.builds.filter(b=>b.prov===p.id).length<p.slots;
+function buildBtns(p){ const free=p.civ+p.mil+S.builds.filter(b=>b.prov===p.id&&b.kind!=='infra').length<p.slots;
   if(!free) return '<button disabled>Sem espaço</button>';
   return `<button onclick="buildFab(${p.id},'civ')" ${ECO.canBuild(S.me,p.id,'civ')?'':'disabled'}>Civil $${ECO.COST.civ}</button><button onclick="buildFab(${p.id},'mil')" ${ECO.canBuild(S.me,p.id,'mil')?'':'disabled'}>Militar $${ECO.COST.mil}</button>`; }
+function infraRow(p){ const l=ECO.infraLvl(p), obra=S.builds.some(b=>b.prov===p.id&&b.kind==='infra');
+  return `<div class="row"><span class="nm">Infraestrutura<br><small>${ECO.INFRA_NAME[l]}${obra?' · em obras':''} — tropas gastam menos movimento entre vizinhas amigas com estrada (½) ou ferrovia (¼); vale o nível mais baixo dos dois lados</small></span>${p.owner===S.me&&l<2?`<button onclick="buildInfra(${p.id})" ${ECO.canInfra(S.me,p.id)?'':'disabled'}>${l?'Ferrovia':'Estrada'} $${ECO.INFRA_COST[l+1]}</button>`:''}</div>`; }
+function buildInfra(id){ if(ECO.startInfra(S.me,id)){ log(`Obra de ${ECO.infraLvl(P[id])?'ferrovia':'estrada'} iniciada em ${P[id].name}.`); render(); } }
 const factRow=p=>`<div class="sl2">${slotsHtml(p)}<span class="bb">${buildBtns(p)}</span></div>`;
 function cityCard(p){ return `<div class="city${p.slots>1?' key':''}"><div class="hd"><span class="n clk" onclick="selProv=${p.id};tab='prov';focus(P[${p.id}].xy);render()">${p.cap?'★ ':''}${p.name}</span>${p.idle>0?'<span class="tag war">parada '+p.idle+'</span>':''}<span class="p">${fmtPop(p.pop)}</span></div><div class="bar"><i style="width:${Math.min(100,p.pop/p.popCap*100)}%"></i></div>${factRow(p)}</div>`; }
 function renderPanel(){
@@ -837,7 +855,7 @@ function renderPanel(){
     else { const p=P[selProv];
       const ef=S.fx.filter(e=>e.prov===p.id&&e.until>=S.turn).map(e=>({inspirar:'📣 Tropas inspiradas',entrinch:'⛏ Entrincheirada',blitz:'⚡ Ordem de avanço'})[e.type]);
       h=`<div class="row">${flag(p.owner,26,17)}<div class="nm"><b>${p.cap?'★ ':''}${p.name}</b><br><small>${C[p.owner].n}${p.core!==p.owner?' · ocupada (núcleo: '+C[p.core].n+')':''}${ef.length?'<br>'+ef.join(' · '):''}</small></div></div>`;
-      h+=`<h3>População e fábricas</h3><div class="row"><span class="nm">População<br><small>teto ${fmtPop(p.popCap)}</small></span><b>${fmtPop(p.pop)}</b></div>`+(p.owner===me?factRow(p):`<div class="row"><span class="nm">Fábricas</span>${slotsHtml(p)}</div>`);
+      h+=`<h3>População e fábricas</h3><div class="row"><span class="nm">População<br><small>teto ${fmtPop(p.popCap)}</small></span><b>${fmtPop(p.pop)}</b></div>`+(p.owner===me?factRow(p):`<div class="row"><span class="nm">Fábricas</span>${slotsHtml(p)}</div>`)+infraRow(p);
       const gs=gensAt(p.id), as=armiesAt(p.id);
       h+='<h3>Generais</h3>'+(gs.length?gs.map(genCard).join(''):'<small>Nenhum.</small>');
       h+='<h3>Exércitos</h3>'+(as.length?as.map(armyCard).join(''):'<small>Nenhum.</small>');
@@ -979,7 +997,7 @@ const P2=(x,y)=>[x,y*KY+OY];
 const RT={inf:{r:70,v:24,cd:1.1},mot:{r:70,v:44,cd:1.1},tank:{r:100,v:48,cd:1.6},at:{r:115,v:20,cd:1.5},art:{r:330,v:14,cd:3.2},gen:{r:60,v:38,cd:1.2}};
 let T=null;
 const rnd2=(a,b)=>a+Math.random()*(b-a), dst=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const hpOf=u=>u.div?u.div.hp:u.g.hp, maxOf=u=>u.div?UNITS[u.t].hp:u.g.maxHp;
+const hpOf=u=>u.div?u.div.hp:u.g.hp, maxOf=u=>u.div?maxHpD(u.div):u.g.maxHp;
 const GIMG={}; function gImg(g){ if(!GPHOTO||!GPHOTO[g.name]) return null; if(!GIMG[g.name]){const i=new Image(); i.src=GPHOTO[g.name]; GIMG[g.name]=i;} return GIMG[g.name].complete?GIMG[g.name]:null; }
 
 // ---------- clima, bioma e objetivo de cada batalha ----------
@@ -1096,9 +1114,9 @@ function auraRT(u){ const gs=T.us.filter(g=>g.t==='gen'&&g.side===u.side&&uAlive
   if(gs.length){ const g=gs.reduce((a,b)=>a.g.lvl>=b.g.lvl?a:b).g; m=1.08+.05*g.lvl; if(g.trait==='ofensiva') m+=.15; if(g.trait==='blitz'&&(u.t==='tank'||u.t==='mot')) m+=.2; }
   if(T.insp[u.side]>T.t) m*=1.3; return m; }
 function shoot(u,v){
-  let A=(u.t==='gen'?u.g.atk:UNITS[u.t].atk)*(.4+.6*hpOf(u)/maxOf(u))*auraRT(u)*(T.mor[u.side]<=0?.6:1);
+  let A=(u.t==='gen'?u.g.atk:UNITS[u.t].atk*vet(u.div).atk)*(.4+.6*hpOf(u)/maxOf(u))*auraRT(u)*(T.mor[u.side]<=0?.6:1);
   if(u.t==='tank'&&v.t==='at') A*=.6; if(u.t==='at'&&(v.t==='tank'||v.t==='mot')) A*=2.3; if(u.t==='art'&&dst(u,v)<90) A*=.5;
-  const D=(v.t==='gen'?v.g.def:UNITS[v.t].def)*TDEF[terAt(v.x,v.y)]*(v.side==='d'?1.1:1);
+  const D=(v.t==='gen'?v.g.def:UNITS[v.t].def*vet(v.div).def)*TDEF[terAt(v.x,v.y)]*(v.side==='d'?1.1:1);
   // flanco e retaguarda: compara a direção do tiro com para onde o alvo está virado
   const hitAng=Math.abs(angDiff(v.face||0,Math.atan2(u.y-v.y,u.x-v.x))), side=v.t==='gen'?1:hitAng>2.1?1.5:hitAng>1.05?1.25:1;
   if(side>1&&u.side===T.me&&!T.flankMsg||side>1&&performance.now()-(T.flankMsg||0)>6000&&u.side===T.me){ T.flankMsg=performance.now(); note(side>1.3?'Ataque pelas costas! +50% de dano':'Ataque pelo flanco! +25% de dano'); }
@@ -1111,7 +1129,7 @@ function shoot(u,v){
   T.shots.push({x1:u.x,y1:u.y,x2:v.x+rnd2(-10,10),y2:v.y+rnd2(-10,10),t:u.t==='art'?.6:.12,art:u.t==='art',tank:u.t==='tank'});
   if(u.t==='art'||u.t==='tank'){ const hx=v.x+rnd2(-14,14), hy=v.y+rnd2(-14,14); T.fx.push({x:hx,y:hy,t:0,big:u.t==='art'}); if(u.t==='art'){ T.shake=performance.now()+160; T.crN=(T.crN||0)+1; const g=T.terrain.gx; g.fillStyle='#3a2e1e88'; g.beginPath(); g.ellipse(hx,hy,9,9,0,0,7); g.fill(); g.fillStyle='#1e180f66'; g.beginPath(); g.ellipse(hx,hy,5,5,0,0,7); g.fill(); } }
   u.flash=.12; v.hit=.25; puff(u.x+Math.cos(u.face)*16,u.y+Math.sin(u.face)*16,{c:'220,215,200',a:u.t==='inf'?.18:.35,r:u.t==='art'?7:3,up:20,life:1}); T.mor[v.side]=Math.max(-20,T.mor[v.side]-dmg*.25);
-  if(!uAlive(v)){ T.killed[v.side]++; T.mor[v.side]-=v.t==='gen'?30:10; T.mor[u.side]=Math.min(130,T.mor[u.side]+3); T.sel.delete(v.id);
+  if(!uAlive(v)){ if(u.div) u.div.k=(u.div.k||0)+1; T.killed[v.side]++; T.mor[v.side]-=v.t==='gen'?30:10; T.mor[u.side]=Math.min(130,T.mor[u.side]+3); T.sel.delete(v.id);
     if(v.t==='tank'||v.t==='mot'||v.t==='art') (T.wrecks=T.wrecks||[]).push({x:v.x,y:v.y,face:v.face,t:v.t,col:v.side==='a'?T.o:T.def});
     for(let k=0;k<8;k++) T.fx.push({x:v.x+rnd2(-20,20),y:v.y+rnd2(-15,15),t:-k*.05,big:k<2});
     note(`${v.t==='gen'?'General '+v.g.name+' caiu':UNITS[v.t].n+' '+(v.side===T.me?'aliada':'inimiga')+' destruída'}!`); }
@@ -1574,7 +1592,7 @@ function compose3D(){ const g3=T.g3, x=g3.comp.getContext('2d'); x.drawImage(T.t
   g3.gtex.needsUpdate=true; }
 function overlayTex(u){ const c=document.createElement('canvas'); c.width=200; c.height=74; const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; return t; }
 function drawOverlay(o,u,hp){ const c=o.tex.image, x=c.getContext('2d'); x.clearRect(0,0,200,74);
-  const name=u.t==='gen'?u.g.name:UNITS[u.t].s, tb=TBADGE[terAt(u.x,u.y)];
+  const name=u.t==='gen'?u.g.name:UNITS[u.t].s+(vetLvl(u.div)?' '+vet(u.div).s:''), tb=TBADGE[terAt(u.x,u.y)];
   if(tb&&T.sel.has(u.id)){ const good=terAt(u.x,u.y)!=='river'; x.font='bold 15px system-ui'; const tx=tb[0]+' '+tb[1], w=x.measureText(tx).width+16; x.fillStyle=good?'rgba(25,60,25,.85)':'rgba(80,25,25,.85)'; x.beginPath(); x.roundRect(100-w/2,0,w,20,9); x.fill(); x.fillStyle=good?'#b6f5a8':'#ffb8a8'; x.textAlign='center'; x.fillText(tx,100,15); }
   x.font='700 18px Georgia'; x.textAlign='center'; x.lineWidth=4; x.strokeStyle='rgba(0,0,0,.8)'; x.strokeText(name,100,44); x.fillStyle=T.sel.has(u.id)?'#ffe27a':'#fff'; x.fillText(name,100,44);
   x.fillStyle='rgba(0,0,0,.7)'; x.fillRect(52,52,96,9); x.fillStyle=hp>.5?'#5fc35f':hp>.25?'#e0b43a':'#e04a3a'; x.fillRect(53,53,94*hp,7);
@@ -2028,6 +2046,7 @@ function vehicle(kind,own){ const k=kind+own; if(!VEHC[k]) VEHC[k]=kind==='tank'
 function afterBattle(armies,gens,dA,dG,p,o,win){
   [...armies,...dA].forEach(a=>a.org=Math.max(0,a.org-(a.owner===o?(win?10:30):(win?35:10))));
   [...armies,...gens].forEach(u=>u.xp=(u.xp||0)+(win?.5:.25)); [...dA,...dG].forEach(u=>u.xp=(u.xp||0)+(win?.25:.5));
+  gainXpArmies(armies,win); gainXpArmies(dA,!win);
   gens.concat(dG).forEach(levelUp);
   const defOwner=(dA[0]||dG[0]||{}).owner;
   cleanup();
@@ -2091,7 +2110,7 @@ function cineFire(x,y,z,big){ const S=CINE.S, add=o=>{ CINE.ps.push(o); S.add(o.
   for(let i=0;i<(big?8:3);i++){ const s=sp(noiseTex('fire'),THREE.AdditiveBlending); s.position.set(x+rnd2(-8,8),y+6,z+rnd2(-8,8)); add({obj:s,t:0,life:.8,k:'fire',s0:12,s1:big?80:30,vy:30}); }
   for(let i=0;i<(big?10:4);i++){ const s=sp(noiseTex('smoke')); s.material.color.setRGB(.16,.14,.12); s.position.set(x+rnd2(-12,12),y+8,z+rnd2(-12,12)); add({obj:s,t:-i*.06,life:5,k:'smoke',s0:16,s1:big?130:60,vy:26,vx:rnd2(2,10),a:.8}); }
   for(let i=0;i<(big?14:5);i++){ const m=new THREE.Mesh(geos().shell,mat('#2a2218')); m.position.set(x,y+4,z); m.castShadow=true; add({obj:m,t:0,life:1.6,k:'debris',vx:rnd2(-70,70),vz:rnd2(-70,70),vy:rnd2(50,140),gy:y}); }
-  if(big){ CINE.fl.position.set(x,y+40,z); CINE.fl.intensity=8; CINE.shake=performance.now()+300; if(SND.ctx&&SND.on){ const v=.7, dd=out(v,SND.dist); burst(dd,{buf:SND.brown,dur:2.4,f0:2000,f1:35,gain:1.5,att:.003}); tone(dd,{f:46,f2:22,dur:1.8,gain:1.1}); } } }
+  if(big){ CINE.fl.position.set(x,y+40,z); CINE.fl.intensity=8; CINE.shake=performance.now()+300; } } // intro: sem som de explosão (só a música)
 function cineLoop(now){ if(!CINE.on||!CINE.R) return; requestAnimationFrame(cineLoop);
   const dt=Math.min(.05,(now-CINE.last)/1000); CINE.last=now; const vd=document.getElementById('cineVid'), t=vd.currentTime>0?vd.currentTime:(now-CINE.t0)/1000, C3=CINE;
   // câmera: interpola entre tomadas (ou órbita lenta atrás do menu)
@@ -2109,8 +2128,6 @@ function cineLoop(now){ if(!CINE.on||!CINE.R) return; requestAnimationFrame(cine
   // aviões passam por cima entre 12 e 20 s (e em loop no menu)
   const pt=CINE.menu?((now-CINE.mt0)/1000%18)-3:t-12;
   for(const p of C3.planes){ const [ox,oy,oz]=p.userData.off; p.position.set(-700+pt*110+ox,150+oy,-40+oz); p.rotation.z=Math.sin(now/700)*.03; }
-  if(SND.ctx&&SND.on&&pt>0&&pt<9&&!CINE.drone){ CINE.drone=1; const c=SND.ctx, g=c.createGain(); g.gain.setValueAtTime(0,c.currentTime); g.gain.linearRampToValueAtTime(.12,c.currentTime+3); g.gain.linearRampToValueAtTime(0,c.currentTime+8);
-    for(const f of [62,64.5,93]){ const o=c.createOscillator(); o.type='sawtooth'; o.frequency.value=f; const fl=c.createBiquadFilter(); fl.type='lowpass'; fl.frequency.value=380; o.connect(fl).connect(g); o.start(); o.stop(c.currentTime+8.2); } g.connect(SND.master); setTimeout(()=>CINE.drone=0,9000); }
   // explosões
   if(now-C3.lastBoom>(CINE.menu?2600:1500)&&t>2){ C3.lastBoom=now; const big=Math.random()<.6; cineFire(rnd2(-250,300),0,rnd2(-260,-40)*(Math.random()<.3?-1:1),big); }
   for(const w of C3.wrecks) if(Math.random()<dt*5){ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:noiseTex('smoke'),transparent:true,depthWrite:false})); s.material.color.setRGB(.1,.09,.08); s.position.set(w.position.x,10,w.position.z); C3.ps.push({obj:s,t:0,life:6,k:'smoke',s0:10,s1:70,vy:22,vx:6,a:.6}); C3.S.add(s);

@@ -17,7 +17,7 @@ function initProvinces(){
     else if(k==='media'){ p.pop=Math.round(300+r*300); p.slots=3; }
     else { p.pop=Math.round(40+r*80); p.slots=1; }
     if(p.cap) p.slots+=1;
-    p.popBase=Math.round(p.pop*1.3); p.popCap=p.popBase; p.civ=0; p.mil=0; p.idle=0;
+    p.popBase=Math.round(p.pop*1.3); p.popCap=p.popBase; p.civ=0; p.mil=0; p.idle=0; p.infra=k==='grande'?1:0;
   }
 }
 const milOf=p=>p.mil+(p.cap&&C[p.owner]&&C[p.owner].capProv===p.id?1:0);
@@ -30,17 +30,27 @@ function growMonth(t){
     if(p.idle>0) p.idle--;
   }
 }
-const pending=provId=>S.builds.filter(b=>b.prov===provId).length;
+const pending=provId=>S.builds.filter(b=>b.prov===provId&&b.kind!=='infra').length;
 function canBuild(t,provId,kind){ const p=P[provId];
   return !!p&&p.owner===t&&p.civ+p.mil+pending(provId)<p.slots&&S.ctry[t].money>=COST[kind]; }
 function startBuild(t,provId,kind){ if(!canBuild(t,provId,kind)) return false;
   S.ctry[t].money-=COST[kind]; S.builds.push({t,prov:provId,kind,left:3}); return true; }
+// Infraestrutura: nível 1 = estrada (custo de movimento 0,5), nível 2 = ferrovia (0,25). Vale entre duas províncias vizinhas amigas.
+const INFRA_COST=[0,90,180], INFRA_TIME=[0,2,3], INFRA_NAME=['Sem infraestrutura','Estrada','Ferrovia'], MOVE_COST=[1,.5,.25];
+const infraLvl=p=>p.infra||0;
+const pendingInfra=provId=>S.builds.some(b=>b.prov===provId&&b.kind==='infra');
+function canInfra(t,provId){ const p=P[provId]; return !!p&&p.owner===t&&infraLvl(p)<2&&!pendingInfra(provId)&&S.ctry[t].money>=INFRA_COST[infraLvl(p)+1]; }
+function startInfra(t,provId){ if(!canInfra(t,provId)) return false; const n=infraLvl(P[provId])+1;
+  S.ctry[t].money-=INFRA_COST[n]; S.builds.push({t,prov:provId,kind:'infra',left:INFRA_TIME[n]}); return true; }
+// custo em pontos de movimento para ir de uma província a outra vizinha (1 = normal)
+function moveCost(owner,fromId,toId){ const a=P[fromId], b=P[toId], ok=q=>q.owner===owner||(globalThis.allied&&allied(owner,q.owner));
+  if(!ok(a)||!ok(b)) return 1; return MOVE_COST[Math.min(infraLvl(a),infraLvl(b))]; }
 function tickBuilds(){
   for(const b of [...S.builds]){ if(--b.left>0) continue; S.builds.splice(S.builds.indexOf(b),1);
-    const p=P[b.prov]; if(p.owner===b.t) p[b.kind]++; }
+    const p=P[b.prov]; if(p.owner===b.t){ if(b.kind==='infra') p.infra=infraLvl(p)+1; else p[b.kind]++; } }
 }
 function ecoIncome(t){ let n=0; for(const p of owned(t)) if(p.idle===0) n+=p.civ; return Math.round(1.5*n); }
-function onConquer(p,newOwner){ p.idle=3; S.builds=S.builds.filter(b=>b.prov!==p.id); }
+function onConquer(p,newOwner){ p.idle=3; p.infra=Math.max(0,infraLvl(p)-1); S.builds=S.builds.filter(b=>b.prov!==p.id); }
 const menCost=u=>Math.ceil(UNITS[u].cost/4);
 const recruitTime=(provId,u)=>Math.max(1,UNITS[u].time-(milOf(P[provId])>=3?1:0));
 function canRecruit(t,provId,u){ const p=P[provId];
@@ -48,5 +58,5 @@ function canRecruit(t,provId,u){ const p=P[provId];
 function recruit(t,provId,u){ if(!canRecruit(t,provId,u)) return false;
   S.ctry[t].money-=UNITS[u].cost; P[provId].pop-=menCost(u);
   S.queue.push({t,u,left:recruitTime(provId,u),prov:provId}); return true; }
-globalThis.ECO={KEY,COST,initProvinces,milOf,growMonth,canBuild,startBuild,tickBuilds,ecoIncome,onConquer,menCost,recruitTime,canRecruit,recruit};
+globalThis.ECO={KEY,COST,initProvinces,milOf,growMonth,canBuild,startBuild,tickBuilds,ecoIncome,onConquer,menCost,recruitTime,canRecruit,recruit,INFRA_COST,INFRA_NAME,infraLvl,canInfra,startInfra,moveCost};
 })();
