@@ -196,7 +196,7 @@
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
 <script src="provinces.js?v=1"></script>
-<script src="eco.js?v=3"></script>
+<script src="eco.js?v=4"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=1"></script>
 <script src="save.js?v=2"></script>
@@ -330,7 +330,7 @@ const vet=d=>VET[vetLvl(d)], maxHpD=d=>UNITS[d.t].hp*vet(d).hp;
 function gainXp(d,amt,owner){ const before=vetLvl(d); d.xp=(d.xp||0)+amt+.3*(d.k||0); d.k=0; const after=vetLvl(d);
   if(after>before){ d.hp=Math.min(maxHpD(d),d.hp+UNITS[d.t].hp*(VET[after].hp-VET[before].hp)); if(owner===S.me&&typeof log==='function') log(`${UNITS[d.t].n} promovida a ${VET[after].n} ${VET[after].s}`); } }
 function gainXpArmies(list,won){ for(const a of list) for(const d of a.divs) if(d.hp>0) gainXp(d,1+(won?.5:0),a.owner); }
-function newDiv(t){ return {t,hp:UNITS[t].hp,xp:0}; }
+function newDiv(t,xp=0){ return {t,hp:UNITS[t].hp,xp}; }
 function addArmy(owner,prov,types){ const a={id:nextId++,owner,prov,divs:types.map(newDiv),org:100,mp:0,xp:0}; a.mp=speed(a); S.armies.push(a); return a; }
 function addGen(owner,name,prov){ const tr=GTRAIT[name]||null;
   S.gens.push({id:nextId++,owner,name,prov,hp:30,maxHp:30,atk:8,def:6,lvl:1,xp:0,trait:tr,cd:{},mp:2+(tr==='raposa'?1:0)}); }
@@ -521,16 +521,18 @@ const strength=t=>C[t].ic*S.ctry[t].ind+S.armies.filter(a=>a.owner===t).reduce((
 // IA decide sozinha atacar um vizinho: mais agressiva quanto mais tempo o mundo ficou em paz
 function aiWarPlan(t){
   if(t===S.me) return;
-  const wars=[...S.wars].filter(k=>k.split('|').includes(t)).length; if(wars>=2) return;
-  const base={Fascismo:.10,Comunismo:.07,Autoritarismo:.05,Democracia:.015}[C[t].ideo]||.03;
-  const size=Math.min(1.5,Math.max(.3,C[t].ic*S.ctry[t].ind/25));
-  const idle=S.turn-(S.lastWar||0);
-  const calm=S.wars.size===0; // mundo em paz total: alguém precisa começar
-  const p=Math.min(.6,base*size*(1+Math.min(3,idle/10))*(wars?.5:1)*(calm?4:1));
+  const wars=[...S.wars].filter(k=>k.split('|').includes(t)).length; if(wars>=3) return;
+  const base={Fascismo:.12,Comunismo:.09,Autoritarismo:.07,Democracia:.025}[C[t].ideo]||.05;
+  const size=Math.min(1.6,Math.max(.4,C[t].ic*S.ctry[t].ind/25));
+  const idle=S.turn-(S.ctry[t].lastWar||0); // quanto tempo ESTE país está sem lutar
+  const calm=S.wars.size===0||S.turn-(S.lastWar||0)>8; // mundo parado: alguém precisa começar
+  const p=Math.min(.85,base*size*(1+Math.min(7,Math.max(0,idle-4)/3))*(wars?.5:1)*(calm?3:1));
   if(Math.random()>=p) return;
   const nb=new Set(owned(t).flatMap(q=>q.nb.map(j=>P[j].owner))); nb.delete(t);
-  const mine=strength(t), edge=C[t].ideo==='Democracia'?1.1:C[t].ideo==='Fascismo'?.6:.8;
-  const cand=[...nb].filter(o=>alive(o)&&!atWar(t,o)&&!allied(t,o)&&mine>=strength(o)*(calm?.4:edge)&&!(o===S.me&&S.turn<6));
+  if(idle>10) for(const q of owned(t)) for(const j of q.nb) for(const k of P[j].nb) nb.add(P[k].owner); // sem vizinho à vista: alcança 2 províncias
+  nb.delete(t);
+  const mine=strength(t), edge=(C[t].ideo==='Democracia'?.8:C[t].ideo==='Fascismo'?.35:.5)*(idle>12?.6:1);
+  const cand=[...nb].filter(o=>alive(o)&&!atWar(t,o)&&!allied(t,o)&&mine>=strength(o)*(calm?.25:edge)&&!(o===S.me&&S.turn<6));
   if(!cand.length) return;
   // pesos: ressentimento (províncias nossas nas mãos deles) e fraqueza do alvo
   const w=cand.map(o=>(1+P.filter(q=>q.core===t&&q.owner===o).length)*Math.min(3,mine/Math.max(1,strength(o))));
@@ -542,21 +544,21 @@ function aiTurn(t){
   aiWarPlan(t);
   if(t==='ITA'&&S.year===1940&&S.month===5&&!S.axisActive){S.axisActive=true;declareWar('ITA','FRA');declareWar('ITA','UK');}
   if(t==='GER'&&S.year===1941&&S.month===5&&alive('URS')&&!atWar('GER','URS')) declareWar('GER','URS');
-  const war=inWar(t);
+  const war=inWar(t); if(war) c.lastWar=S.turn;
   if(war&&c.money>=500&&Math.random()<.08){ const n=freeGen(t); if(n&&c.money>=genCost(t)){ c.money-=genCost(t); addGen(t,n,C[t].capProv); autoAttach(); } }
-  if(c.money>=200){ // fábricas: militar em guerra ou enquanto faltam, senão civil
-    const mine=owned(t), milN=mine.reduce((n,p)=>n+p.mil,0);
-    const kind=(war||milN<2)?'mil':'civ';
+  for(let nb=0;nb<(c.money>=600?2:1)&&c.money>=200;nb++){ // fábricas: militar em guerra ou enquanto faltam, senão civil (1 civil para cada 1 militar)
+    const mine=owned(t), milN=mine.reduce((n,p)=>n+p.mil,0), civN=mine.reduce((n,p)=>n+p.civ,0);
+    const kind=(milN<2||(war&&milN<=civN*1.2))?'mil':'civ';
     const spot=mine.filter(p=>ECO.canBuild(t,p.id,kind)).sort((a,b)=>(b.slots-b.civ-b.mil)-(a.slots-a.civ-a.mil)||b.pop-a.pop)[0];
-    if(spot) ECO.startBuild(t,spot.id,kind);
+    if(spot) ECO.startBuild(t,spot.id,kind); else break;
   }
   if(c.money>=260&&Math.random()<.12){ const fr=q=>q.nb.filter(j=>atWar(t,P[j].owner)).length; // IA liga a rede de estradas a partir da capital, priorizando a frente
     const sp=owned(t).filter(q=>ECO.canInfra(t,q.id)&&(q.cap||q.nb.some(j=>P[j].owner===t&&ECO.infraLvl(P[j])>=1))).sort((a,b)=>fr(b)-fr(a)||b.pop-a.pop)[0]; if(sp) ECO.startInfra(t,sp.id); }
-  while(c.money>=UNITS.inf.cost&&(war||S.armies.filter(a=>a.owner===t).length<C[t].arm+1)){
-    const r=Math.random(), u=C[t].ic>=25&&c.money>=120&&r<.25?'tank':c.money>=70&&r<.4?'mot':c.money>=60&&r<.6?'art':r<.75?'at':'inf';
-    const from=owned(t).filter(p=>ECO.canRecruit(t,p.id,u)).sort((a,b)=>b.pop-a.pop)[0];
-    if(!from) break;
-    ECO.recruit(t,from.id,u);
+  for(let guard=0;guard<12&&c.money>=UNITS.inf.cost*.6&&(war||S.armies.filter(a=>a.owner===t).length<C[t].arm+3);guard++){
+    const r=Math.random(); let u=C[t].ic>=25&&c.money>=100&&r<.25?'tank':c.money>=60&&r<.4?'mot':c.money>=50&&r<.6?'art':r<.75?'at':'inf';
+    let pool=owned(t).filter(p=>ECO.canRecruit(t,p.id,u)); if(!pool.length){ u='inf'; pool=owned(t).filter(p=>ECO.canRecruit(t,p.id,u)); }
+    if(!pool.length) break;
+    pool.sort((a,b)=>b.pop-a.pop); ECO.recruit(t,pool[Math.floor(Math.random()*Math.min(3,pool.length))].id,u); // espalha entre as 3 maiores cidades com fábrica
   }
   // generais: habilidades e posicionamento
   for(const g of S.gens.filter(g=>g.owner===t)){
@@ -576,11 +578,12 @@ function aiTurn(t){
       const mine=sidePower([a],S.gens.filter(g=>g.attach===a.id),'atk',a.prov,[]);
       if(targets.length){
         const sc=targets.map(p=>({p,e:sidePower(armiesAt(p.id).filter(x=>atWar(x.owner,t)),gensAt(p.id).filter(x=>atWar(x.owner,t)),'def',p.id,[])})).sort((x,y)=>x.e-y.e);
-        if(sc[0].e===0||mine>sc[0].e*1.4){ move(a,sc[0].p.id); continue; }
+        if(sc[0].e===0||mine>sc[0].e*(war&&S.turn-(S.lastWar||0)>6?.95:1.1)){ move(a,sc[0].p.id); continue; }
         break;
       }
-      if(!war||a.org<50) break;
-      const step=bfsStep(a.prov,p=>atWar(t,p.owner),t); if(step===null||threat(step,t)) break;
+      if(!war||a.org<35) break;
+      const step=bfsStep(a.prov,p=>atWar(t,p.owner),t); if(step===null) break;
+      if(threat(step,t)&&mine<=sidePower(armiesAt(step).filter(x=>atWar(x.owner,t)),gensAt(step).filter(x=>atWar(x.owner,t)),'def',step,[])*1.05) break;
       if(!move(a,step)) break;
     }
   }
@@ -606,7 +609,7 @@ function endTurnRest(){
   for(const q of [...S.queue]){ if(--q.left>0) continue; S.queue.splice(S.queue.indexOf(q),1); if(!alive(q.t)) continue;
     const cap=C[q.t].capProv; const at=(q.prov!==undefined&&P[q.prov].owner===q.t)?q.prov:P[cap].owner===q.t?cap:(owned(q.t)[0]||{}).id; if(at===undefined) continue;
     const ex=armiesAt(at).find(a=>a.owner===q.t&&a.divs.length<10);
-    if(ex) ex.divs.push(newDiv(q.u)); else addArmy(q.t,at,[q.u]);
+    const xp0=ECO.startXp(at); if(ex) ex.divs.push(newDiv(q.u,xp0)); else { const na=addArmy(q.t,at,[q.u]); na.divs[0].xp=xp0; }
     if(q.t===S.me) log(`Nova divisão de ${UNITS[q.u].n} pronta em ${P[at].name}.`); }
   ECO.tickBuilds();
   for(const t in C){ if(!alive(t)) continue; const c=S.ctry[t]; ECO.growMonth(t); c.money+=income(t);
@@ -615,7 +618,7 @@ function endTurnRest(){
   for(const a of S.armies){ const home=P[a.prov].owner===a.owner||allied(a.owner,P[a.prov].owner);
     const log2=S.gens.some(g=>g.attach===a.id&&g.trait==='logistico')?2:1;
     a.org=Math.min(100,a.org+(home?12:5)*log2);
-    if(home) a.divs.forEach(d=>d.hp=Math.min(maxHpD(d),d.hp+UNITS[d.t].hp*0.08));
+    if(home) a.divs.forEach(d=>d.hp=Math.min(maxHpD(d),d.hp+UNITS[d.t].hp*(0.08+0.04*Math.min(3,ECO.milOf(P[a.prov])))));
     a.mp=speed(a); }
   for(const g of S.gens){ g.mp=2+(g.trait==='raposa'?1:0); g.hp=Math.min(g.maxHp,g.hp+2); for(const k in g.cd) if(g.cd[k]>0) g.cd[k]--; }
   S.fx=S.fx.filter(e=>e.until>=S.turn);
@@ -856,6 +859,7 @@ function renderPanel(){
       const ef=S.fx.filter(e=>e.prov===p.id&&e.until>=S.turn).map(e=>({inspirar:'📣 Tropas inspiradas',entrinch:'⛏ Entrincheirada',blitz:'⚡ Ordem de avanço'})[e.type]);
       h=`<div class="row">${flag(p.owner,26,17)}<div class="nm"><b>${p.cap?'★ ':''}${p.name}</b><br><small>${C[p.owner].n}${p.core!==p.owner?' · ocupada (núcleo: '+C[p.core].n+')':''}${ef.length?'<br>'+ef.join(' · '):''}</small></div></div>`;
       h+=`<h3>População e fábricas</h3><div class="row"><span class="nm">População<br><small>teto ${fmtPop(p.popCap)}</small></span><b>${fmtPop(p.pop)}</b></div>`+(p.owner===me?factRow(p):`<div class="row"><span class="nm">Fábricas</span>${slotsHtml(p)}</div>`)+infraRow(p);
+      if(p.owner===me){ const mo=ECO.milOf(p); h+=`<h3>Recrutar aqui</h3>`+(mo>=1?`<div class="row"><span class="nm"><small>${mo} fábrica${mo>1?'s':''} militar${mo>1?'es':''} · homens: ${fmtPop(p.pop)}${p.idle>0?' · parada '+p.idle:''}</small></span></div><div>${Object.keys(UNITS).map(k=>`<button onclick="prodProv=${p.id};build('${k}',${p.id})" ${ECO.canRecruit(me,p.id,k)?'':'disabled'} title="${ECO.recruitTime(p.id,k)} mês(es)${ECO.REQ[k]>1?' · exige '+ECO.REQ[k]+' fábricas militares':''}">${UNITS[k].s} $${ECO.unitCost(p.id,k)}</button>`).join(' ')}</div>`:'<small>Sem fábrica militar nesta cidade: construa uma para recrutar aqui.</small>'); }
       const gs=gensAt(p.id), as=armiesAt(p.id);
       h+='<h3>Generais</h3>'+(gs.length?gs.map(genCard).join(''):'<small>Nenhum.</small>');
       h+='<h3>Exércitos</h3>'+(as.length?as.map(armyCard).join(''):'<small>Nenhum.</small>');
@@ -880,8 +884,8 @@ function renderPanel(){
     const spots=owned(me).filter(p=>ECO.milOf(p)>=1).sort((a,b)=>b.pop-a.pop);
     if(!spots.find(p=>p.id===prodProv)) prodProv=spots.length?spots[0].id:null;
     const pp=prodProv===null?null:P[prodProv];
-    h='<h3>Recrutar em</h3>'+(pp?`<select onchange="prodProv=+this.value;render()" style="width:100%;margin-bottom:4px">${spots.map(p=>`<option value="${p.id}"${p.id===prodProv?' selected':''}>${p.cap?'★ ':''}${p.name} · ${fmtPop(p.pop)} · ${ECO.milOf(p)} mil.</option>`).join('')}</select><small>Ficam prontas na cidade escolhida. Cada divisão gasta homens dela.</small>`:'<small>Nenhuma cidade com fábrica militar.</small>');
-    h+='<h3>Divisões</h3>'+Object.entries(UNITS).map(([k,u])=>{ const tm=pp?ECO.recruitTime(pp.id,k):u.time; return `<div class="row"><span class="nm"><b>${u.n}</b><br><small>ataque ${u.atk} · defesa ${u.def} · vida ${u.hp} · velocidade ${u.spd} · ${tm} ${tm>1?'meses':'mês'} · ${ECO.menCost(k)} mil homens${k==='at'?'<br>Reduz 30% o ataque de blindados inimigos':''}</small></span><button onclick="build('${k}',${prodProv})" ${pp&&ECO.canRecruit(me,pp.id,k)?'':'disabled'}>$${u.cost}</button></div>`; }).join('');
+    h='<h3>Recrutar em</h3>'+(pp?`<select onchange="prodProv=+this.value;render()" style="width:100%;margin-bottom:4px">${spots.map(p=>`<option value="${p.id}"${p.id===prodProv?' selected':''}>${p.cap?'★ ':''}${p.name} · ${fmtPop(p.pop)} · ${ECO.milOf(p)} mil.</option>`).join('')}</select><small>Ficam prontas na cidade escolhida e gastam homens dela. Cada fábrica militar ali: −10% de custo (até −40%), 2+ fábricas: −1 mês, 3+: tropa já sai Regular, 5+: Veterana, e cura mais rápido as tropas. Só cidades com fábrica militar aparecem.</small>`:'<small>Nenhuma cidade com fábrica militar.</small>');
+    h+='<h3>Divisões</h3>'+Object.entries(UNITS).map(([k,u])=>{ const tm=pp?ECO.recruitTime(pp.id,k):u.time; return `<div class="row"><span class="nm"><b>${u.n}</b><br><small>ataque ${u.atk} · defesa ${u.def} · vida ${u.hp} · velocidade ${u.spd} · ${tm} ${tm>1?'meses':'mês'} · ${ECO.menCost(k)} mil homens${ECO.REQ[k]>1?' · exige '+ECO.REQ[k]+' fábricas militares':''}${k==='at'?'<br>Reduz 30% o ataque de blindados inimigos':''}</small></span><button onclick="build('${k}',${prodProv})" ${pp&&ECO.canRecruit(me,pp.id,k)?'':'disabled'}>$${pp?ECO.unitCost(pp.id,k):u.cost}</button></div>`; }).join('');
     const q=S.queue.filter(x=>x.t===me);
     h+='<h3>Em produção</h3>'+(q.length?q.map(x=>`<div class="row"><span class="nm">${UNITS[x.u].n}<br><small>${x.prov!==undefined?P[x.prov].name:''}</small></span><small>${x.left} ${x.left>1?'meses':'mês'}</small></div>`).join(''):'<small>Nada.</small>');
     const ob=S.builds.filter(b=>b.t===me);
