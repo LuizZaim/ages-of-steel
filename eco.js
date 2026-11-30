@@ -21,5 +21,32 @@ function initProvinces(){
   }
 }
 const milOf=p=>p.mil+(p.cap&&C[p.owner]&&C[p.owner].capProv===p.id?1:0);
-globalThis.ECO={KEY,initProvinces,milOf};
+const COST={civ:120,mil:150};
+const owned=t=>P.filter(p=>p.owner===t);
+function growMonth(t){
+  for(const p of owned(t)){
+    const cap=p.popBase*(1+0.3*p.civ); p.popCap=cap;
+    p.pop=Math.min(cap,p.pop+p.pop*0.004*(1+0.5*p.civ));
+    if(p.idle>0) p.idle--;
+  }
+}
+const pending=provId=>S.builds.filter(b=>b.prov===provId).length;
+function canBuild(t,provId,kind){ const p=P[provId];
+  return !!p&&p.owner===t&&p.civ+p.mil+pending(provId)<p.slots&&S.ctry[t].money>=COST[kind]; }
+function startBuild(t,provId,kind){ if(!canBuild(t,provId,kind)) return false;
+  S.ctry[t].money-=COST[kind]; S.builds.push({t,prov:provId,kind,left:3}); return true; }
+function tickBuilds(){
+  for(const b of [...S.builds]){ if(--b.left>0) continue; S.builds.splice(S.builds.indexOf(b),1);
+    const p=P[b.prov]; if(p.owner===b.t) p[b.kind]++; }
+}
+function ecoIncome(t){ let n=0; for(const p of owned(t)) if(p.idle===0) n+=p.civ; return Math.round(1.5*n); }
+function onConquer(p,newOwner){ p.idle=3; S.builds=S.builds.filter(b=>b.prov!==p.id); }
+const menCost=u=>Math.ceil(UNITS[u].cost/4);
+const recruitTime=(provId,u)=>Math.max(1,UNITS[u].time-(milOf(P[provId])>=3?1:0));
+function canRecruit(t,provId,u){ const p=P[provId];
+  return !!p&&p.owner===t&&milOf(p)>=1&&p.idle===0&&p.pop>=menCost(u)&&S.ctry[t].money>=UNITS[u].cost; }
+function recruit(t,provId,u){ if(!canRecruit(t,provId,u)) return false;
+  S.ctry[t].money-=UNITS[u].cost; P[provId].pop-=menCost(u);
+  S.queue.push({t,u,left:recruitTime(provId,u),prov:provId}); return true; }
+globalThis.ECO={KEY,COST,initProvinces,milOf,growMonth,canBuild,startBuild,tickBuilds,ecoIncome,onConquer,menCost,recruitTime,canRecruit,recruit};
 })();
