@@ -50,7 +50,7 @@ function tickBuilds(){
     const p=P[b.prov]; if(p.owner===b.t){ if(b.kind==='infra') p.infra=infraLvl(p)+1; else p[b.kind]++; } }
 }
 function ecoIncome(t){ let n=0; for(const p of owned(t)) if(p.idle===0&&p.civ>0) n+=p.civ*(4+p.pop/300); return Math.round(n); } // cada fábrica civil rende 4 + pop/300
-function onConquer(p,newOwner){ p.idle=3; p.infra=Math.max(0,infraLvl(p)-1); S.builds=S.builds.filter(b=>b.prov!==p.id); }
+function onConquer(p,newOwner){ p.idle=3; S.builds=S.builds.filter(b=>b.prov!==p.id); } // a infraestrutura (estradas e ferrovias) fica na província e passa para quem a conquistou
 const menCost=u=>Math.ceil(UNITS[u].cost/4);
 // Fábricas militares da província: -10% de custo por fábrica (até -40%), -1 mês a partir de 2, blindados exigem 2, e tropas novas saem experientes
 const REQ={inf:1,at:1,art:1,mot:1,tank:2};
