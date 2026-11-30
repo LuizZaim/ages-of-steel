@@ -1143,6 +1143,10 @@ const COVER=['forest','city','hill'];
 function coverSpots(){ const tr=T.terrain; return [...tr.forest,...(tr.city?[tr.city]:[]),...tr.hill]; }
 // melhor abrigo perto de (x,y) que fique na direção do objetivo (gx,gy)
 function coverToward(u,gx,gy,rad){ let best=null,bs=1e9; for(const f of coverSpots()){ const dd=Math.hypot(f.x-u.x,f.y-u.y); if(dd>rad) continue; const dg=Math.hypot(f.x-gx,f.y-gy), du=Math.hypot(u.x-gx,u.y-gy); if(dg>du+40) continue; const sc=dg+dd*.6+(u.id*13%7)*6; if(sc<bs){ bs=sc; best=f; } } return best; }
+// perigo e apoio em um ponto: soma do poder de fogo (ponderado pela vida) de quem alcança o ponto
+const dangerAt=(side,x,y)=>T.us.filter(v=>v.side!==side&&uAlive(v)&&v.t!=='gen'&&seen(side,v)&&Math.hypot(v.x-x,v.y-y)<RT[v.t].r*1.15).reduce((s,v)=>s+hpOf(v)/maxOf(v)*(UNITS[v.t].atk||1),0);
+const supportAt=(side,x,y,ex)=>T.us.filter(v=>v.side===side&&uAlive(v)&&v.id!==ex&&v.t!=='gen'&&Math.hypot(v.x-x,v.y-y)<RT[v.t].r*1.25).reduce((s,v)=>s+hpOf(v)/maxOf(v)*(UNITS[v.t].atk||1),0);
+function aiHold(u,es){ u.tgt=null; u.tx=u.x; u.ty=u.y; u.moveOnly=true; if(u.t!=='art'&&!u.ambush&&!T.vis[es].has(u.id)&&COVER.includes(terAt(u.x,u.y))){ u.ambush=true; u.wasAmbush=true; } }
 function aiCommand(s){
   const es=s==='a'?'d':'a', cm=T.cmd=T.cmd||{}, c=cm[s]=cm[s]||{stance:'balanced',focus:null,amb:new Set(),bait:null,nextBait:12,nextWd:30,stat:{bait:0,wd:0}};
   const mine=T.us.filter(u=>u.side===s&&uAlive(u)&&u.t!=='gen'), vis=T.us.filter(u=>u.side===es&&uAlive(u)&&seen(s,u)), pm=power(s), pe=Math.max(1,power(es)), ratio=pm/pe;
@@ -1176,7 +1180,7 @@ function aiThink(u){
   const cmd=(T.cmd&&T.cmd[u.side])||{amb:new Set(),stance:'balanced',focus:null,bait:null};
   if(cmd.bait===u.id&&u.t!=='gen'&&aiBait(u,cmd)) return;
   const fs=foes(u); if(!fs.length) return aiIdle(u,cmd);
-  const dir=u.side==='a'?1:-1, d=v=>dst(u,v), near=fs.reduce((a,b)=>d(a)<d(b)?a:b), R=RT[u.t].r;
+  const dir=u.side==='a'?1:-1, es=u.side==='a'?'d':'a', d=v=>dst(u,v), near=fs.reduce((a,b)=>d(a)<d(b)?a:b), R=RT[u.t].r;
   const score=v=>d(v)/R + hpOf(v)/maxOf(v)*1.5 + (v.retreat?3:0) - (v.t==='art'?.8:0) - (v.t==='gen'?.5:0) - (v.id===cmd.focus?1.3:0) - (u.t==='art'?Math.min(1.2,fs.filter(w=>dst(w,v)<70).length*.35):0);
   const best=list=>list.length?list.reduce((a,b)=>score(a)<score(b)?a:b):null;
   // ferido e com aliados ainda lutando: recua para salvar a tropa
@@ -1194,18 +1198,36 @@ function aiThink(u){
   if(u.t==='gen'){ if(allies.length){ const cx=allies.reduce((s,v)=>s+v.x,0)/allies.length, cy=allies.reduce((s,v)=>s+v.y,0)/allies.length; u.tx=cx-dir*70; u.ty=cy; u.tgt=d(near)<60?near:null; }
     if(T.cdI[u.side]<=T.t&&fs.some(v=>allies.some(a=>dst(a,v)<120))){ T.insp[u.side]=T.t+10; T.cdI[u.side]=T.t+40; if(u.side!==T.me) note(`${u.g.name} inspira as tropas inimigas!`); }
     return; }
-  if(u.t==='at'){ const tk=fs.filter(v=>v.t==='tank'||v.t==='mot'); if(tk.length){ u.tgt=tk.reduce((a,b)=>d(a)<d(b)?a:b); return; } if(!u.cover&&T.t<70){ u.cover=1; const cv=coverToward(u,u.side==='a'?BW:0,u.y,300); if(cv){ u.tx=cv.x+rnd2(-cv.r*.4,cv.r*.4); u.ty=cv.y+rnd2(-cv.r*.4,cv.r*.4); u.moveOnly=true; return; } } }
+  if(u.t==='at'){ const tk=fs.filter(v=>v.t==='tank'||v.t==='mot'), inR=fs.filter(v=>d(v)<R*1.05);
+    if(inR.length){ const ti=inR.filter(v=>v.t==='tank'||v.t==='mot'); u.tgt=ti.length?ti.reduce((a,b)=>d(a)<d(b)?a:b):best(inR); u.moveOnly=false; return; } // atira em quem está ao alcance (prefere blindados)
+    // só persegue blindado que está perto, tem apoio aliado e não leva a unidade ao fogo inimigo
+    const cand=tk.filter(v=>d(v)<R*2.2&&dangerAt(u.side,v.x,v.y)<=supportAt(u.side,v.x,v.y,u.id)+UNITS.at.atk).sort((a,b)=>d(a)-d(b))[0];
+    if(cand){ u.tgt=cand; u.moveOnly=false; return; }
+    const anc=allies.filter(v=>v.t!=='at'&&v.t!=='art').reduce((b,v)=>!b||d(v)<d(b)?v:b,null); // senão: fica junto da infantaria, abrigado e emboscado
+    if(anc&&d(anc)>150){ u.tgt=null; u.tx=anc.x-dir*20; u.ty=anc.y+((u.id%3)-1)*26; u.moveOnly=true; return; }
+    aiHold(u,es); return; }
+  if(false){ if(!u.cover&&T.t<70){ u.cover=1; const cv=coverToward(u,u.side==='a'?BW:0,u.y,300); if(cv){ u.tx=cv.x+rnd2(-cv.r*.4,cv.r*.4); u.ty=cv.y+rnd2(-cv.r*.4,cv.r*.4); u.moveOnly=true; return; } } }
   if(u.t==='tank'||u.t==='mot'){ // blindados caçam artilharia e unidades fracas, evitando antitanque
     const soft=fs.filter(v=>v.t!=='at'); const t=best(soft.length?soft:fs);
-    if(t&&d(t)>R*1.5&&!u.flankDone){ const side=u.id%2?1:-1; u.tgt=null; u.tx=t.x-dir*40; u.ty=Math.max(30,Math.min(BH-30,t.y+side*140)); u.moveOnly=true; if(Math.hypot(u.tx-u.x,u.ty-u.y)<30) u.flankDone=true; return; }
+    if(t&&d(t)>R*1.5&&!u.flankDone){ if(!u.waitT) u.waitT=T.t;
+      const opts=[1,-1].map(sd=>({x:t.x-dir*40,y:Math.max(30,Math.min(BH-30,t.y+sd*140))})).map(o=>({...o,dg:dangerAt(u.side,o.x,o.y)})).sort((a,b)=>a.dg-b.dg), o0=opts[0];
+      if(o0.dg>supportAt(u.side,o0.x,o0.y,u.id)+4&&cmd.stance!=='attack'&&T.t-u.waitT<30){ aiHold(u,es); return; } // flanco guardado demais: espera ou escolhe outro momento
+      u.tgt=null; u.tx=o0.x; u.ty=o0.y; u.moveOnly=true; if(Math.hypot(u.tx-u.x,u.ty-u.y)<30) u.flankDone=true; return; }
+    if(t&&d(t)>R*2&&dangerAt(u.side,u.x+(t.x-u.x)*.4,u.y+(t.y-u.y)*.4)>supportAt(u.side,u.x,u.y,u.id)+4&&cmd.stance!=='attack'){ aiHold(u,es); return; }
     u.moveOnly=false; u.tgt=t; return; }
   // infantaria: defensor busca cobertura no começo, depois engaja o alvo mais vantajoso
   if(u.side==='d'&&T.t<20&&d(near)>380){ if(!u.cover){ u.cover=1; const tr=T.terrain, spots=[...tr.forest,...(tr.city?[tr.city]:[]),...tr.hill].filter(f=>Math.hypot(f.x-u.x,f.y-u.y)<220);
       if(spots.length){ const f=spots.reduce((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)<Math.hypot(b.x-u.x,b.y-u.y)?a:b); u.tx=f.x+rnd2(-f.r*.5,f.r*.5); u.ty=f.y+rnd2(-f.r*.5,f.r*.5); } else u.tx=u.x-120; } return; }
   if(d(near)>R*3.2&&!u.ambush){ // longe: avança em faixas laterais diferentes (pinça), usando abrigos no caminho
     const lane=((u.id*37)%5-2)*48, cv=cmd.stance!=='attack'?coverToward(u,near.x,near.y,260):null;
-    u.tgt=null; u.moveOnly=true; if(cv&&d(near)>R*4){ u.tx=cv.x+rnd2(-cv.r*.4,cv.r*.4); u.ty=cv.y+rnd2(-cv.r*.4,cv.r*.4); } else { u.tx=Math.max(20,Math.min(BW-20,near.x-dir*R*.9)); u.ty=Math.max(25,Math.min(BH-25,near.y+lane)); } return; }
-  u.moveOnly=false; u.tgt=best(fs.filter(v=>d(v)<R*2))||near;
+    u.tgt=null; u.moveOnly=true; let gx,gy; if(cv&&d(near)>R*4){ gx=cv.x+rnd2(-cv.r*.4,cv.r*.4); gy=cv.y+rnd2(-cv.r*.4,cv.r*.4); } else { gx=Math.max(20,Math.min(BW-20,near.x-dir*R*.9)); gy=Math.max(25,Math.min(BH-25,near.y+lane)); }
+    if(cmd.stance!=='attack'&&dangerAt(u.side,gx,gy)>supportAt(u.side,gx,gy,u.id)+3){ aiHold(u,es); return; } // não entra no fogo sem apoio
+    u.tx=gx; u.ty=gy; return; }
+  { const near2=allies.filter(a=>a.id!==u.id&&dst(a,u)<210).length, thr=dangerAt(u.side,u.x,u.y); // isolado e sob ameaça: volta para junto do grupo
+    if(!near2&&thr>0&&allies.length>2&&!u.ambush){ const cx=allies.reduce((s,v)=>s+v.x,0)/allies.length, cy=allies.reduce((s,v)=>s+v.y,0)/allies.length; u.tgt=null; u.moveOnly=true; u.tx=cx; u.ty=cy; return; } }
+  let tg=best(fs.filter(v=>d(v)<R*2));
+  if(!tg){ const px=u.x+(near.x-u.x)*.35, py=u.y+(near.y-u.y)*.35; if(cmd.stance!=='attack'&&dangerAt(u.side,px,py)>supportAt(u.side,px,py,u.id)+3){ aiHold(u,es); return; } tg=near; }
+  u.moveOnly=false; u.tgt=tg;
 }
 function aiIdle(u,cmd){ // nada à vista
   if(u.retreat||u.t==='gen') return; cmd=cmd||{stance:'balanced',amb:new Set()};
@@ -1396,14 +1418,17 @@ function bar(x,hp,y){ x.fillStyle='#000a'; x.fillRect(-16,y,32,4); x.fillStyle=h
 function label(x,t,y){ x.font='700 10px Georgia'; x.textAlign='center'; x.lineWidth=3; x.strokeStyle='#000b'; x.strokeText(t,0,y); x.fillStyle='#fff'; x.fillText(t,0,y); }
 // ---------- controle ----------
 const bPos=e=>{ if(T.g3) return pick3D(e); const r=T.cv.getBoundingClientRect(); return {x:(e.clientX-r.left)/T.sc,y:((e.clientY-r.top)/T.sc-OY)/KY}; };
-const unitAt=(p,own)=>T.us.filter(u=>uAlive(u)&&shown(u)&&(own==null||(u.side===T.me)===own)).find(u=>T.g3?Math.hypot(u.x-p.x,u.y-p.y)<30:Math.hypot(u.x-p.x,(u.y-p.y)*KY+8)<24);
+// unidade mais próxima do clique; inimigos têm área de clique maior (e bandeirinha) para facilitar
+const unitAt=(p,own)=>{ let best=null,bd=1e9; for(const u of T.us){ if(!uAlive(u)||!shown(u)) continue; if(own!=null&&(u.side===T.me)!==own) continue;
+  const foe=u.side!==T.me, r=T.g3?(foe?48:32):(foe?32:24), dd=T.g3?Math.hypot(u.x-p.x,u.y-p.y):Math.hypot(u.x-p.x,(u.y-p.y)*KY+8); if(dd<r&&dd<bd){ bd=dd; best=u; } } return best; };
+const FIMG={}; function flagImg(t){ if(!FIMG[t]){ const i=new Image(); i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(flag(t,60,40).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')); FIMG[t]=i; } return FIMG[t].complete&&FIMG[t].naturalWidth?FIMG[t]:null; }
 function bDown(e){ if(T.over) return; if(e.button===2){ const p=bPos(e); T.rdrag={x:p.x,y:p.y,x2:p.x,y2:p.y}; return; } if(e.button!==0) return; const p=bPos(e); T.drag={x:p.x,y:p.y,x2:p.x,y2:p.y,box:false,shift:e.shiftKey}; }
 function bMove(e){ if(T.rdrag){ const p=bPos(e); T.rdrag.x2=p.x; T.rdrag.y2=p.y; } if(!T.drag) return; const p=bPos(e); T.drag.x2=p.x; T.drag.y2=p.y; if(Math.hypot(p.x-T.drag.x,p.y-T.drag.y)>8) T.drag.box=true; }
 function bUp(e){ if(e.button===2&&T.rdrag){ const r=T.rdrag; T.rdrag=null; if(Math.hypot(r.x2-r.x,r.y2-r.y)>30) return drawLine(r); return bOrder(e); } const d=T.drag; T.drag=null; if(!d||e.button!==0) return; const p=bPos(e);
   if(d.box){ if(!d.shift) T.sel.clear(); const [a,b]=[Math.min(d.x,d.x2),Math.max(d.x,d.x2)], [c,f]=[Math.min(d.y,d.y2),Math.max(d.y,d.y2)];
     (T.g3&&T.g3.box?boxSelect3D():mine().filter(u=>u.x>=a&&u.x<=b&&u.y>=c&&u.y<=f)).forEach(u=>T.sel.add(u.id)); return hud(); }
   const own=unitAt(p,true); if(own){ if(!d.shift) T.sel.clear(); T.sel.add(own.id); return hud(); }
-  if(T.sel.size) bOrder(e); }
+  if(T.sel.size){ if(e.ctrlKey||e.metaKey) return bClear(); bOrder(e); } }  // Ctrl+clique no chão: desmarca sem mover
 function bOrder(e){
   const p=bPos(e), sel=mine().filter(u=>T.sel.has(u.id)); if(!sel.length) return;
   const en=unitAt(p,false);
@@ -1439,6 +1464,14 @@ function bForm(f){ T.form=f; const sel=mine().filter(u=>T.sel.has(u.id)); if(sel
   formation(sel,{x:front,y:cy}).forEach(([u,q])=>{ q.y=Math.max(20,Math.min(BH-20,q.y)); q.x=Math.max(20,Math.min(BW-20,q.x)); if(!T.started){u.x=u.tx=q.x;u.y=u.ty=q.y;} else {u.tgt=null;u.tx=q.x;u.ty=q.y;u.order=true;u.ambush=false;u.moveOnly=true;} }); }
   else note('Selecione tropas para aplicar a formação.'); hud(); }
 function bAll(){ T.sel=new Set(mine().map(u=>u.id)); hud(); }
+function bClear(){ T.sel.clear(); hud(); }
+// grupos de controle (1-9): Ctrl+número salva a seleção; número seleciona; Shift+número soma; botões G1..G9 na barra
+function grpClean(n){ const g=(T.grp=T.grp||{})[n]; if(!g) return []; const ok=g.filter(id=>{ const u=T.us[id]; return u&&uAlive(u)&&u.side===T.me; }); T.grp[n]=ok; return ok; }
+function bGrpSave(n){ if(!T.sel.size) return note('Selecione unidades antes de criar um grupo.'); (T.grp=T.grp||{})[n]=[...T.sel]; note(`Grupo ${n} criado (${T.sel.size} unidades). Toque em G${n} para selecionar.`); hud(); }
+function bGrpNew(){ T.grp=T.grp||{}; let n=1; while(n<=9&&grpClean(n).length) n++; if(n>9) n=9; bGrpSave(n); }
+function bGrp(n,add){ const g=grpClean(n); if(!g.length) return note(`Grupo ${n} vazio.`); if(!add) T.sel.clear(); g.forEach(id=>T.sel.add(id)); hud();
+  const c=g.map(id=>T.us[id]), cx=c.reduce((s,u)=>s+u.x,0)/c.length, cy=c.reduce((s,u)=>s+u.y,0)/c.length; if(T.g3&&T.lastGrp===n&&performance.now()-(T.lastGrpT||0)<450){ T.g3.cam3.x=cx-BW/2; T.g3.cam3.z=cy-BH/2; } T.lastGrp=n; T.lastGrpT=performance.now(); }
+function grpBar(){ const g=T.grp||{}, ks=Object.keys(g).filter(n=>grpClean(+n).length); return ks.map(n=>`<button class="grp" onclick="bGrp(${n},event.shiftKey)" oncontextmenu="event.preventDefault();bGrpSave(${n})" title="Selecionar grupo ${n} (Shift soma · botão direito ou Ctrl+${n} regrava · duplo toque centraliza)">G${n} · ${g[n].length}</button>`).join('')+`<button onclick="bGrpNew()" title="Salva as unidades selecionadas num novo grupo (Ctrl+1..9 escolhe o número)">＋ Agrupar</button>`; }
 function bCharge(){ mine().forEach(u=>{u.retreat=false;u.order=true;u.ambush=false;u.moveOnly=false;u.charge=true;const f=foes(u); u.tgt=f.length?f.reduce((a,b)=>dst(u,a)<dst(u,b)?a:b):null;}); note('Carga geral!'); }
 function bHold(){ mine().filter(u=>T.sel.size?T.sel.has(u.id):true).forEach(u=>{u.tgt=null;u.tx=u.x;u.ty=u.y;u.moveOnly=false;u.order=false;u.charge=false;}); note('Segurar posição.'); }
 function bInsp(){ const s=T.me; if(T.cdI[s]>T.t) return; if(!T.us.some(u=>u.side===s&&u.t==='gen'&&uAlive(u))) return note('Sem general no campo.');
@@ -1489,8 +1522,8 @@ function hud(){
   const cd=Math.max(0,T.cdI[T.me]-T.t), cs=Math.max(0,T.cdS[T.me]-T.t);
   document.getElementById('bhelp').textContent=T.started?'Arraste p/ selecionar · clique no chão: move o grupo na mesma forma · botão direito arrastado: desenha a linha · clique no inimigo avistado: ataca · inimigos fora da visão ficam escondidos (🌲 emboscada, 🔭 reconhecer)':'Selecione (arraste) · botão direito arrastado desenha a linha · formações na barra · clique na zona azul move o grupo · depois ⚔ Começar'; { const bh=document.getElementById('bhelp'); bh.textContent+=bh.dataset.extra||''; };
   const fb=Object.entries(FORMS).map(([k,v])=>`<button onclick="bForm('${k}')" style="${(T.form||'dupla')===k?'border-color:#ffe27a;color:#ffe27a':''}">${v}</button>`).join('')+'<span class="sep"></span>';
-  document.getElementById('bbar').innerHTML=T.over?'':!T.started?fb+`<button onclick="bAll()">Selecionar todos</button><button class="go" onclick="bStart()">⚔ Começar batalha</button><button onclick="bAuto()">Resolver automático</button>`
-    :`<button onclick="bAll()">Selecionar todos</button><button onclick="bCharge()">⚔ Carga geral</button><button onclick="bHold()">🛡 Segurar</button><button onclick="bRetreat()" title="Selecionadas (ou todas) saem pela sua borda e sobrevivem">🏳 Recuar</button><button onclick="bInsp()" ${cd?'disabled':''}>★ Inspirar${cd?' ('+Math.ceil(cd)+'s)':''}</button><button onclick="bAmbush()" title="Selecionadas (ou todas) ficam escondidas e só atiram quando o inimigo chega perto: +50% no primeiro tiro">🌲 Emboscada</button><button onclick="bScout()" ${cs?'disabled':''} title="Dobra a visão por 8s">🔭 Reconhecer${cs?' ('+Math.ceil(cs)+'s)':''}</button>
+  document.getElementById('bbar').innerHTML=T.over?'':!T.started?fb+`<button onclick="bAll()">Selecionar todos</button><button onclick="bClear()" title="Esc ou Ctrl+clique no chão">✕ Desmarcar</button>${grpBar()}<button class="go" onclick="bStart()">⚔ Começar batalha</button><button onclick="bAuto()">Resolver automático</button>`
+    :`<button onclick="bAll()">Selecionar todos</button><button onclick="bClear()" title="Esc ou Ctrl+clique no chão">✕ Desmarcar</button>${grpBar()}<button onclick="bCharge()">⚔ Carga geral</button><button onclick="bHold()">🛡 Segurar</button><button onclick="bRetreat()" title="Selecionadas (ou todas) saem pela sua borda e sobrevivem">🏳 Recuar</button><button onclick="bInsp()" ${cd?'disabled':''}>★ Inspirar${cd?' ('+Math.ceil(cd)+'s)':''}</button><button onclick="bAmbush()" title="Selecionadas (ou todas) ficam escondidas e só atiram quando o inimigo chega perto: +50% no primeiro tiro">🌲 Emboscada</button><button onclick="bScout()" ${cs?'disabled':''} title="Dobra a visão por 8s">🔭 Reconhecer${cs?' ('+Math.ceil(cs)+'s)':''}</button>
       <span class="sep"></span>${fb}<button onclick="bPause()">${T.paused?'▶ Continuar':'❚❚ Pausar'}</button><button onclick="bSound()" title="Som">${SND.on?'🔊':'🔇'}</button><button onclick="bMusic()" title="Música">${SND.music?'🎵':'🎵̸'}</button><button onclick="bSpeed()">⏩ ${T.speed}x</button><button onclick="bAuto()">Resolver</button>`;
 }
 function power(s){ return T.us.filter(u=>u.side===s&&uAlive(u)).reduce((t,u)=>t+hpOf(u),0)*(1+Math.max(0,T.mor[s])/200); }
@@ -1622,7 +1655,7 @@ function init3D(){
   addEventListener('mousemove',g3.mm=e=>{ if(g3.pan){ const k=g3.cam3.dist/900, dx=(e.clientX-g3.pan.x)*k, dy=(e.clientY-g3.pan.y)*k*1.4, c=Math.cos(g3.cam3.yaw), s=Math.sin(g3.cam3.yaw);
       g3.cam3.x-=dx*c+dy*s; g3.cam3.z-=dy*c-dx*s; g3.pan={x:e.clientX,y:e.clientY}; } if(g3.box){ g3.box.x2=e.clientX; g3.box.y2=e.clientY; } });
   addEventListener('mouseup',g3.mu=e=>{ if(e.button===1) g3.pan=null; if(e.button===0) g3.box=null; });
-  addEventListener('keydown',g3.kd=e=>{ if(!T||T.g3!==g3) return; const k=e.key.toLowerCase(); if('wasdqe'.includes(k)||k.startsWith('arrow')){ g3.keys.add(k); e.preventDefault(); } if(k===' '){ bPause(); e.preventDefault(); } });
+  addEventListener('keydown',g3.kd=e=>{ if(!T||T.g3!==g3) return; const k=e.key.toLowerCase(); if('wasdqe'.includes(k)||k.startsWith('arrow')){ g3.keys.add(k); e.preventDefault(); } if(k===' '){ bPause(); e.preventDefault(); } if(k==='escape'){ bClear(); } if(/^[1-9]$/.test(k)){ e.preventDefault(); if(e.ctrlKey||e.metaKey) bGrpSave(+k); else bGrp(+k,e.shiftKey); } });
   addEventListener('keyup',g3.ku=e=>g3.keys.delete(e.key.toLowerCase()));
   const boxEl=document.createElement('div'); boxEl.style.cssText='position:fixed;border:1.5px solid #ffe27a;background:#ffe27a1a;pointer-events:none;display:none;z-index:9'; document.getElementById('tac').appendChild(boxEl); g3.boxEl=boxEl;
   document.getElementById('bhelp').dataset.extra=' · roda: zoom · WASD/setas ou botão do meio: mover câmera · Q/E: girar · espaço: pausa';
@@ -1640,8 +1673,9 @@ function overlayTex(u){ const c=document.createElement('canvas'); c.width=200; c
 function drawOverlay(o,u,hp){ const c=o.tex.image, x=c.getContext('2d'); x.clearRect(0,0,200,74);
   const name=u.t==='gen'?u.g.name:UNITS[u.t].s+(vetLvl(u.div)?' '+vet(u.div).s:''), tb=TBADGE[terAt(u.x,u.y)];
   if(tb&&T.sel.has(u.id)){ const good=terAt(u.x,u.y)!=='river'; x.font='bold 15px system-ui'; const tx=tb[0]+' '+tb[1], w=x.measureText(tx).width+16; x.fillStyle=good?'rgba(25,60,25,.85)':'rgba(80,25,25,.85)'; x.beginPath(); x.roundRect(100-w/2,0,w,20,9); x.fill(); x.fillStyle=good?'#b6f5a8':'#ffb8a8'; x.textAlign='center'; x.fillText(tx,100,15); }
-  x.font='700 18px Georgia'; x.textAlign='center'; x.lineWidth=4; x.strokeStyle='rgba(0,0,0,.8)'; x.strokeText(name,100,44); x.fillStyle=T.sel.has(u.id)?'#ffe27a':'#fff'; x.fillText(name,100,44);
-  x.fillStyle='rgba(0,0,0,.7)'; x.fillRect(52,52,96,9); x.fillStyle=hp>.5?'#5fc35f':hp>.25?'#e0b43a':'#e04a3a'; x.fillRect(53,53,94*hp,7);
+  const foe=u.side!==T.me; if(foe){ const fi=flagImg(u.side==='a'?T.o:T.def); x.fillStyle='rgba(0,0,0,.55)'; x.fillRect(77,3,46,29); if(fi) x.drawImage(fi,80,5,40,25); x.strokeStyle='#e0402f'; x.lineWidth=2.5; x.strokeRect(78,4,44,27); x.beginPath(); x.moveTo(90,32); x.lineTo(100,40); x.lineTo(110,32); x.fillStyle='#e0402f'; x.fill(); } // bandeirinha inimiga
+  x.font='700 18px Georgia'; x.textAlign='center'; x.lineWidth=4; x.strokeStyle='rgba(0,0,0,.8)'; x.strokeText(name,100,foe?58:44); x.fillStyle=T.sel.has(u.id)?'#ffe27a':foe?'#ffb8a8':'#fff'; x.fillText(name,100,foe?58:44);
+  { const by=foe?62:52; x.fillStyle='rgba(0,0,0,.7)'; x.fillRect(52,by,96,9); x.fillStyle=hp>.5?'#5fc35f':hp>.25?'#e0b43a':'#e04a3a'; x.fillRect(53,by+1,94*hp,7); }
   o.tex.needsUpdate=true; }
 function soldier(uni,dark,col,scale=1){ const G=geos(), g=new THREE.Group();
   const legs=new THREE.Mesh(G.legs,mat(shade(uni,.75))), body=new THREE.Mesh(G.body,mat(uni)), head=new THREE.Mesh(G.head,mat('#d9b38c')), helm=new THREE.Mesh(G.helm,mat(dark)), rifle=new THREE.Mesh(G.rifle,mat('#2a2018'));
@@ -1667,7 +1701,7 @@ function makeVis(u){
     if(u.t==='at'){ const t=vehicle('atgun',own); t.position.set(16,0,0); body.add(t); addMuzzle(t,20,7); }
     for(let i=0,N=10;i<N;i++){ const c=i%5, r=Math.floor(i/5), m=realSoldier(own)||wwSoldier(own); m.position.set(-r*10+(c&1)*3,0,(c-2)*10); body.add(m); o.men.push(m); if(i%3===0) addMuzzle(m,10.5,6.7); } }
   if(u.t!=='gen'){ const pole=new THREE.Mesh(G.pole,mat('#4a3826')), fl=new THREE.Mesh(G.flag,new THREE.MeshLambertMaterial({map:flagTex(own),side:THREE.DoubleSide})); pole.castShadow=fl.castShadow=true; const fg=new THREE.Group(); fg.add(pole,fl); fg.position.set(-22,0,-16); root.add(fg); o.flag=fl; }
-  o.tex=overlayTex(u); const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:o.tex,depthTest:false,transparent:true})); lab.scale.set(58,21.5,1); lab.position.y=u.t==='gen'?52:u.t==='tank'?36:34; lab.renderOrder=10; root.add(lab); o.lab=lab;
+  o.tex=overlayTex(u); const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:o.tex,depthTest:false,transparent:true})); const foeU=u.side!==T.me; lab.scale.set(foeU?74:58,foeU?27.4:21.5,1); lab.position.y=(u.t==='gen'?52:u.t==='tank'?36:34)+(foeU?6:0); lab.renderOrder=10; root.add(lab); o.lab=lab;
   body.scale.setScalar(1.45); g3.S3.add(root); g3.vis.set(u.id,o); return o; }
 function poolSprite(arr,i,tex,blend){ let s=arr[i]; if(!s){ s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,blending:blend||THREE.NormalBlending})); arr[i]=s; T.g3.S3.add(s); } s.visible=true; return s; }
 function setLines(l,segs){ const a=l.geometry.attributes.position, n=Math.min(segs.length,a.count/2); for(let i=0;i<n;i++){ const s=segs[i]; a.setXYZ(i*2,s[0],s[1],s[2]); a.setXYZ(i*2+1,s[3],s[4],s[5]); } a.needsUpdate=true; l.geometry.setDrawRange(0,n*2); }
@@ -1706,7 +1740,7 @@ function draw3D(){
     for(const m of o.muzzle) m.visible=u.flash>0&&Math.random()<.8;
     if(o.flag) o.flag.rotation.y=Math.sin(T.t*4+u.id)*.35;
     if(o.aura) o.aura.visible=T.insp[u.side]>T.t;
-    const tk=Math.round(hp*30)+'|'+terAt(u.x,u.y)+'|'+T.sel.has(u.id); if(tk!==o.tk){ o.tk=tk; drawOverlay(o,u,hp); }
+    const tk=Math.round(hp*30)+'|'+terAt(u.x,u.y)+'|'+T.sel.has(u.id)+'|'+(u.side!==T.me&&flagImg(u.side==='a'?T.o:T.def)?1:0)+'|'+vetLvl(u.div||{}); if(tk!==o.tk){ o.tk=tk; drawOverlay(o,u,hp); }
     if(T.sel.has(u.id)){ if(u.tgt&&shown(u.tgt)) atks.push([X,Y+3,Z,...V3(u.tgt.x,u.tgt.y,3)]); else if(Math.hypot(u.tx-u.x,u.ty-u.y)>5) ords.push([X,Y+3,Z,...V3(u.tx,u.ty,3)]); } }
   setLines(g3.orders,ords); setLines(g3.attack,atks);
   const r=T.rdrag; setLines(g3.line,r&&Math.hypot(r.x2-r.x,r.y2-r.y)>30?[[...V3(r.x,r.y,4),...V3(r.x2,r.y2,4)]]:[]);
