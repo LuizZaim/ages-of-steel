@@ -1,0 +1,5 @@
+Modelo: "WW2 German Wehrmacht Soldier"
+Autor: Tactical_Gamer (https://sketchfab.com/Tactical_Beard)
+Fonte: https://sketchfab.com/3d-models/ww2-german-wehrmacht-soldier-8f519608b01247fbb9d7bc119ce961ff
+Licença: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Alterações: geometria simplificada, texturas reduzidas para 512 px e convertidas para WebP (arquivo models/wehrmacht-model.js).
