@@ -1,0 +1,26 @@
+const {chromium}=require('playwright'), path=require('path');
+(async()=>{
+  const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1366,height:768}});
+  const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error'&&!/net::|Failed to load resource/.test(m.text()))errs.push(m.text())});
+  const CDN=process.env.CDN_DIR; // pasta com node_modules (d3-array, d3-geo, three) quando a CDN está bloqueada
+  if(CDN) await p.route(/cdn\.jsdelivr\.net\/npm\//,r=>{ const u=r.request().url().replace(/.*\/npm\//,'').replace(/@[\d.]+/,''); r.fulfill({path:path.join(CDN,'node_modules',u)}); });
+  await p.goto('file://'+path.resolve(__dirname,'../index.html')); await p.waitForTimeout(1500);
+  const ok=await p.evaluate(()=>typeof d3!=='undefined'&&typeof ECO!=='undefined'&&typeof initWorld==='function');
+  if(!ok){console.log('FAIL libs não carregaram',errs);process.exit(1);}
+  const r=await p.evaluate(()=>{
+    initWorld(); newGame('GER');
+    const t=S.me, cap=C[t].capProv;
+    ECO.startBuild(t,cap,'mil'); S.ctry[t].money=5000;
+    for(let i=0;i<3;i++) endTurnRest();
+    const out={milCap:P[cap].mil, builds:S.builds.length};
+    // recrutar na capital
+    const q0=S.queue.length; out.rec=ECO.recruit(t,cap,'inf'); out.q=S.queue.length-q0;
+    for(let i=0;i<24;i++){ for(const k in C) if(k!==S.me&&alive(k)) aiTurn(k); endTurnRest(); }
+    out.aiFact=Object.keys(C).filter(k=>k!==t&&alive(k)).some(k=>owned(k).some(p=>p.civ+p.mil>0));
+    out.badPop=P.some(p=>!(p.pop>=0));
+    for(const tb of ['prov','eco','prod','pol','dip']){ tab=tb; selProv=cap; render(); out['len_'+tb]=document.getElementById('pane').innerHTML.length; }
+    return out; });
+  console.log(JSON.stringify(r)); 
+  await p.evaluate(()=>{tab='eco';render();}); await p.screenshot({path:process.env.SHOT||'/tmp/smoke.png'});
+  if(errs.length||r.milCap<1||!r.rec||r.q!==1||!r.aiFact||r.badPop){console.log('FAIL',errs,r);process.exit(1);} console.log('OK'); await b.close();
+})();
