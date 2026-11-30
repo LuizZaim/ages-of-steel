@@ -214,10 +214,10 @@
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
 <script src="provinces.js?v=1"></script>
-<script src="eco.js?v=7"></script>
+<script src="eco.js?v=8"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=1"></script>
-<script src="save.js?v=2"></script>
+<script src="save.js?v=3"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -437,6 +437,7 @@ function sidePower(armies,gens,mode,prov,enemyDivs){
     s+=v; }
   for(const g of gens) s+=g[mode]*(g.hp/g.maxHp);
   s*=genBonus(gens,mode);
+  { const pa=armies[0]&&P[armies[0].prov], air=pa&&pa.owner===owner?ECO.facLvl(pa,'air'):0; s*=1+.06*air+.02*ECO.techLvl(owner); } // aeroporto da cidade e pesquisa do país
   if(mode==='atk'&&fx(prov,'inspirar',owner)) s*=1.2+(gens.some(g=>g.trait==='inspirador')?.1:0);
   if(mode==='def'&&fx(prov,'entrinch',owner)) s*=1.4;
   return s;
@@ -601,6 +602,7 @@ function aiTurn(t){
     const spot=mine.filter(p=>ECO.canBuild(t,p.id,kind)).sort((a,b)=>(b.slots-b.civ-b.mil)-(a.slots-a.civ-a.mil)||b.pop-a.pop)[0];
     if(spot) ECO.startBuild(t,spot.id,kind); else break;
   }
+  if(c.money>=300&&Math.random()<.1){ const k=['ins','dep','air'][Math.floor(Math.random()*3)], q=owned(t).filter(x=>ECO.canFac(t,x.id,k)).sort((a,b)=>b.pop-a.pop)[0]; if(q) ECO.startFac(t,q.id,k); } // IA investe em instalações
   if(c.money>=260&&Math.random()<.12){ const fr=q=>q.nb.filter(j=>atWar(t,P[j].owner)).length; // IA liga a rede de estradas a partir da capital, priorizando a frente
     const sp=owned(t).filter(q=>ECO.canInfra(t,q.id)&&ECO.infraLvl(q)<(c.money>1200?5:3)&&(q.cap||q.nb.some(j=>P[j].owner===t&&ECO.infraLvl(P[j])>=1))).sort((a,b)=>fr(b)-fr(a)||b.pop-a.pop)[0]; if(sp) ECO.startInfra(t,sp.id); }
   for(let guard=0;guard<12&&c.money>=UNITS.inf.cost*.6&&(war||S.armies.filter(a=>a.owner===t).length<C[t].arm+3);guard++){
@@ -661,13 +663,14 @@ function endTurnRest(){
     const xp0=ECO.startXp(at); if(ex) ex.divs.push(newDiv(q.u,xp0)); else { const na=addArmy(q.t,at,[q.u]); na.divs[0].xp=xp0; }
     if(q.t===S.me) log(`Nova divisão de ${UNITS[q.u].n} pronta em ${P[at].name}.`); }
   ECO.tickBuilds();
-  for(const t in C){ if(!alive(t)) continue; const c=S.ctry[t]; ECO.growMonth(t); c.money+=income(t);
+  for(const t in C){ if(!alive(t)) continue; const c=S.ctry[t]; ECO.growMonth(t); ECO.techTick(t); c.money+=income(t);
     const w=inWar(t); c.stab=Math.max(0,Math.min(100,c.stab+(w?(c.ws<40?-2:0):1))); c.ws=Math.max(0,Math.min(100,c.ws+(w?-0.5:0))); }
   S.turn++;
   for(const a of S.armies){ const home=P[a.prov].owner===a.owner||allied(a.owner,P[a.prov].owner);
     const log2=S.gens.some(g=>g.attach===a.id&&g.trait==='logistico')?2:1;
-    a.org=Math.min(100,a.org+(home?12:5)*log2);
-    if(home) a.divs.forEach(d=>d.hp=Math.min(maxHpD(d),d.hp+UNITS[d.t].hp*(0.08+0.04*Math.min(3,ECO.milOf(P[a.prov])))));
+    const dep=P[a.prov].owner===a.owner?ECO.facLvl(P[a.prov],'dep'):0;
+    a.org=Math.min(100,a.org+(home?12:5)*log2+3*dep);
+    if(home) a.divs.forEach(d=>d.hp=Math.min(maxHpD(d),d.hp+UNITS[d.t].hp*(0.08+0.04*Math.min(3,ECO.milOf(P[a.prov]))+0.03*dep)));
     a.mp=speed(a); }
   for(const g of S.gens){ g.mp=2+(g.trait==='raposa'?1:0); g.hp=Math.min(g.maxHp,g.hp+2); for(const k in g.cd) if(g.cd[k]>0) g.cd[k]--; }
   S.fx=S.fx.filter(e=>e.until>=S.turn);
@@ -891,13 +894,16 @@ function genCard(g){ const me=S.me, s=sel&&sel.k==='g'&&sel.id===g.id; const a=S
 const ICON_CIV='<svg viewBox="0 0 16 16" fill="#7fa3d1"><path d="M1 14V7l4 2V7l4 2V4h2v10zM12 14V2h3v12z"/></svg>';
 const ICON_MIL='<svg viewBox="0 0 16 16" fill="#d9776f"><path d="M8 1l1.2 2.1 2.4-.5.3 2.4 2.3.9-1 2.2 1.6 1.8-2 1.4.1 2.4-2.4-.1L8 15l-1.5-2.4-2.4.1.1-2.4-2-1.4L4 7.1l-1-2.2 2.3-.9.3-2.4 2.4.5zM8 6a2 2 0 100 4 2 2 0 000-4z"/></svg>';
 const fmtPop=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+' mi':Math.round(n)+' mil';
-function slotsHtml(p){ const pend=S.builds.filter(b=>b.prov===p.id&&b.kind!=='infra');
+function slotsHtml(p){ const pend=S.builds.filter(b=>b.prov===p.id&&(b.kind==='civ'||b.kind==='mil'));
   return '<span class="sl">'+Array.from({length:p.slots},(_,i)=>i<p.civ?`<span class="s c" title="Fábrica civil">${ICON_CIV}</span>`:i<p.civ+p.mil?`<span class="s m" title="Fábrica militar">${ICON_MIL}</span>`:i<p.civ+p.mil+pend.length?`<span class="s e" title="Em obras">…</span>`:'<span class="s e">+</span>').join('')+'</span>'; }
-function buildBtns(p){ const free=p.civ+p.mil+S.builds.filter(b=>b.prov===p.id&&b.kind!=='infra').length<p.slots;
+function buildBtns(p){ const free=p.civ+p.mil+S.builds.filter(b=>b.prov===p.id&&(b.kind==='civ'||b.kind==='mil')).length<p.slots;
   if(!free) return '<button disabled>Sem espaço</button>';
   return `<button onclick="buildFab(${p.id},'civ')" ${ECO.canBuild(S.me,p.id,'civ')?'':'disabled'}>Civil $${ECO.COST.civ}</button><button onclick="buildFab(${p.id},'mil')" ${ECO.canBuild(S.me,p.id,'mil')?'':'disabled'}>Militar $${ECO.COST.mil}</button>`; }
 function infraRow(p){ const l=ECO.infraLvl(p), obra=S.builds.some(b=>b.prov===p.id&&b.kind==='infra'), inc=Math.round(l*(1.2+p.pop/500)), ef=[`renda +${inc}/mês`,`homens +${l*8}% teto, +${l*12}% crescimento`,l>=1?'movimento ⅓ entre vizinhas amigas':'',l>=3?'ferrovia: movimento quase grátis · recrutamento −1 mês':''].filter(Boolean).join(' · ');
   return `<div class="row"><span class="nm">Infraestrutura · nível ${l}/${ECO.INFRA_MAX}<br><small>${ECO.INFRA_NAME[l]}${obra?' · em obras':''}${ef?' — '+ef:''}. Vale o nível mais baixo dos dois lados da rota.</small></span>${p.owner===S.me&&l<ECO.INFRA_MAX?`<button onclick="buildInfra(${p.id})" ${ECO.canInfra(S.me,p.id)?'':'disabled'}>Nível ${l+1} $${ECO.INFRA_COST[l+1]}</button>`:''}</div>`; }
+function facRows(p){ return Object.keys(ECO.FAC).map(k=>{ const f=ECO.FAC[k], l=ECO.facLvl(p,k), m=ECO.facMax(p), obra=S.builds.some(b=>b.prov===p.id&&b.kind===k);
+  return `<div class="row"><span class="nm">${f.n} · nível ${l}/${m}<br><small>${obra?'em obras · ':''}${f.d}</small></span>${p.owner===S.me&&l<m?`<button onclick="buildFac(${p.id},'${k}')" ${ECO.canFac(S.me,p.id,k)?'':'disabled'}>Nível ${l+1} $${ECO.facCost(p,k)}</button>`:''}</div>`; }).join(''); }
+function buildFac(id,k){ if(ECO.startFac(S.me,id,k)){ log(`${ECO.FAC[k].n} em obras em ${P[id].name}.`); render(); } }
 function buildInfra(id){ const n=ECO.infraLvl(P[id])+1; if(ECO.startInfra(S.me,id)){ log(`Infraestrutura nível ${n} em obras em ${P[id].name}.`); render(); } }
 const factRow=p=>`<div class="sl2">${slotsHtml(p)}<span class="bb">${buildBtns(p)}</span></div>`;
 function cityCard(p){ return `<div class="city${p.slots>1?' key':''}"><div class="hd"><span class="n clk" onclick="selProv=${p.id};tab='prov';focus(P[${p.id}].xy);render()">${p.cap?'★ ':''}${p.name}</span>${p.idle>0?'<span class="tag war">parada '+p.idle+'</span>':''}<span class="p">${fmtPop(p.pop)}</span></div><div class="bar"><i style="width:${Math.min(100,p.pop/p.popCap*100)}%"></i></div>${factRow(p)}</div>`; }
@@ -909,7 +915,7 @@ function renderPanel(){
     else { const p=P[selProv];
       const ef=S.fx.filter(e=>e.prov===p.id&&e.until>=S.turn).map(e=>({inspirar:'📣 Tropas inspiradas',entrinch:'⛏ Entrincheirada',blitz:'⚡ Ordem de avanço'})[e.type]);
       h=`<div class="row">${flag(p.owner,26,17)}<div class="nm"><b>${p.cap?'★ ':''}${p.name}</b><br><small>${C[p.owner].n}${p.core!==p.owner?' · ocupada (núcleo: '+C[p.core].n+')':''}${ef.length?'<br>'+ef.join(' · '):''}</small></div></div>`;
-      h+=`<h3>População e fábricas</h3><div class="row"><span class="nm">População<br><small>teto ${fmtPop(p.popCap)}</small></span><b>${fmtPop(p.pop)}</b></div>`+(p.owner===me?factRow(p):`<div class="row"><span class="nm">Fábricas</span>${slotsHtml(p)}</div>`)+infraRow(p);
+      h+=`<h3>População e fábricas</h3><div class="row"><span class="nm">População<br><small>teto ${fmtPop(p.popCap)}</small></span><b>${fmtPop(p.pop)}</b></div>`+(p.owner===me?factRow(p):`<div class="row"><span class="nm">Fábricas</span>${slotsHtml(p)}</div>`)+infraRow(p)+facRows(p);
       if(p.owner===me){ const mo=ECO.milOf(p); h+=`<h3>Recrutar aqui</h3>`+(mo>=1?`<div class="row"><span class="nm"><small>${mo} fábrica${mo>1?'s':''} militar${mo>1?'es':''} · homens: ${fmtPop(p.pop)}${p.idle>0?' · parada '+p.idle:''}</small></span></div><div>${Object.keys(UNITS).map(k=>`<button onclick="prodProv=${p.id};build('${k}',${p.id})" ${ECO.canRecruit(me,p.id,k)?'':'disabled'} title="${ECO.recruitTime(p.id,k)} mês(es)${ECO.REQ[k]>1?' · exige '+ECO.REQ[k]+' fábricas militares':''}">${UNITS[k].s} $${ECO.unitCost(p.id,k)}</button>`).join(' ')}</div>`:'<small>Sem fábrica militar nesta cidade: construa uma para recrutar aqui.</small>'); }
       const gs=gensAt(p.id), as=armiesAt(p.id);
       h+='<h3>Generais</h3>'+(gs.length?gs.map(genCard).join(''):'<small>Nenhum.</small>');
@@ -940,7 +946,7 @@ function renderPanel(){
     const q=S.queue.filter(x=>x.t===me);
     h+='<h3>Em produção</h3>'+(q.length?q.map(x=>`<div class="row"><span class="nm">${UNITS[x.u].n}<br><small>${x.prov!==undefined?P[x.prov].name:''}</small></span><small>${x.left} ${x.left>1?'meses':'mês'}</small></div>`).join(''):'<small>Nada.</small>');
     const ob=S.builds.filter(b=>b.t===me);
-    if(ob.length) h+='<h3>Obras</h3>'+ob.map(b=>`<div class="row"><span class="nm">Fábrica ${b.kind==='civ'?'civil':'militar'}<br><small>${P[b.prov].name}</small></span><small>${b.left} ${b.left>1?'meses':'mês'}</small></div>`).join('');
+    if(ob.length) h+='<h3>Obras</h3>'+ob.map(b=>`<div class="row"><span class="nm">${b.kind==='infra'?'Infraestrutura':ECO.FAC[b.kind]?ECO.FAC[b.kind].n:'Fábrica '+(b.kind==='civ'?'civil':'militar')}<br><small>${P[b.prov].name}</small></span><small>${b.left} ${b.left>1?'meses':'mês'}</small></div>`).join('');
   }
   if(tab==='dip'){
     h='<h3>Nações</h3>'+Object.keys(C).filter(t=>t!==me&&alive(t)).sort((a,b)=>atWar(me,b)-atWar(me,a)||C[b].ic-C[a].ic).map(t=>{

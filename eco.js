@@ -17,7 +17,7 @@ function initProvinces(){
     else if(k==='media'){ p.pop=Math.round(300+r*300); p.slots=5; }
     else { p.pop=Math.round(40+r*80); p.slots=2; }
     if(p.cap) p.slots+=1;
-    p.popBase=Math.round(p.pop*1.3); p.popCap=p.popBase; p.civ=0; p.mil=0; p.idle=0; p.infra=p.cap?2:k==='grande'?1:0;
+    p.popBase=Math.round(p.pop*1.3); p.popCap=p.popBase; p.civ=0; p.mil=0; p.air=0; p.ins=0; p.dep=0; p.idle=0; p.infra=p.cap?2:k==='grande'?1:0;
   }
 }
 const milOf=p=>p.mil+(p.cap&&C[p.owner]&&C[p.owner].capProv===p.id?1:0);
@@ -30,11 +30,20 @@ function growMonth(t){
     if(p.idle>0) p.idle--;
   }
 }
-const pending=provId=>S.builds.filter(b=>b.prov===provId&&b.kind!=='infra').length;
+const pending=provId=>S.builds.filter(b=>b.prov===provId&&(b.kind==='civ'||b.kind==='mil')).length;
 function canBuild(t,provId,kind){ const p=P[provId];
   return !!p&&p.owner===t&&p.civ+p.mil+pending(provId)<p.slots&&S.ctry[t].money>=COST[kind]; }
 function startBuild(t,provId,kind){ if(!canBuild(t,provId,kind)) return false;
   S.ctry[t].money-=COST[kind]; S.builds.push({t,prov:provId,kind,left:3}); return true; }
+// Instalações da cidade (estilo World Conqueror): Aeroporto (apoio aéreo), Instituto (pesquisa), Depósito de Suprimentos (cura). Não usam vagas de fábrica.
+const FAC={air:{n:'Aeroporto',c:160,d:'+6% ataque/defesa das tropas na cidade por nível'},ins:{n:'Instituto',c:140,d:'+3 pesquisa/mês por nível (a cada 24 pontos: +2% de ataque e defesa em todo o país, até 10)'},dep:{n:'Depósito de Suprimentos',c:90,d:'+3% de cura de vida e +3 de organização por turno por nível'}};
+const facMax=p=>p.slots>=7?3:p.slots>=5?2:1, facLvl=(p,k)=>p[k]||0;
+const pendingFac=(provId,k)=>S.builds.some(b=>b.prov===provId&&b.kind===k);
+const facCost=(p,k)=>FAC[k].c*(facLvl(p,k)+1);
+function canFac(t,provId,k){ const p=P[provId]; return !!p&&!!FAC[k]&&p.owner===t&&facLvl(p,k)<facMax(p)&&!pendingFac(provId,k)&&S.ctry[t].money>=facCost(p,k); }
+function startFac(t,provId,k){ if(!canFac(t,provId,k)) return false; S.ctry[t].money-=facCost(P[provId],k); S.builds.push({t,prov:provId,kind:k,left:3}); return true; }
+const techLvl=t=>Math.min(10,Math.floor(((S.ctry[t]&&S.ctry[t].tech)||0)/24));
+function techTick(t){ let n=0; for(const p of owned(t)) n+=3*facLvl(p,'ins'); if(n) S.ctry[t].tech=(S.ctry[t].tech||0)+n; }
 // Infraestrutura: nível 1 = estrada (custo de movimento 0,5), nível 2 = ferrovia (0,25). Vale entre duas províncias vizinhas amigas.
 // Infraestrutura por cidade, nível 0 a 5 (estilo World Conqueror): renda, crescimento de homens, recrutamento e movimento
 const INFRA_MAX=5, INFRA_COST=[0,90,140,200,280,380], INFRA_TIME=[0,2,2,3,3,4], INFRA_NAME=['Sem infraestrutura','Estradas de terra','Estradas pavimentadas','Ferrovia','Ferrovia dupla','Complexo logístico'];
@@ -64,5 +73,5 @@ function canRecruit(t,provId,u){ const p=P[provId];
 function recruit(t,provId,u){ if(!canRecruit(t,provId,u)) return false;
   S.ctry[t].money-=unitCost(provId,u); P[provId].pop-=menCost(u);
   S.queue.push({t,u,left:recruitTime(provId,u),prov:provId}); return true; }
-globalThis.ECO={KEY,COST,initProvinces,milOf,growMonth,canBuild,startBuild,tickBuilds,ecoIncome,onConquer,menCost,recruitTime,canRecruit,recruit,REQ,unitCost,startXp,INFRA_COST,INFRA_NAME,INFRA_MAX,infraLvl,canInfra,startInfra,moveCost};
+globalThis.ECO={FAC,facMax,facLvl,facCost,canFac,startFac,techLvl,techTick,KEY,COST,initProvinces,milOf,growMonth,canBuild,startBuild,tickBuilds,ecoIncome,onConquer,menCost,recruitTime,canRecruit,recruit,REQ,unitCost,startXp,INFRA_COST,INFRA_NAME,INFRA_MAX,infraLvl,canInfra,startInfra,moveCost};
 })();
