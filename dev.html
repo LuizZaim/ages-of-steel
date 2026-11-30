@@ -1506,7 +1506,7 @@ function compose3D(){ const g3=T.g3, x=g3.comp.getContext('2d'); x.drawImage(T.t
 function overlayTex(u){ const c=document.createElement('canvas'); c.width=200; c.height=74; const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; return t; }
 function drawOverlay(o,u,hp){ const c=o.tex.image, x=c.getContext('2d'); x.clearRect(0,0,200,74);
   const name=u.t==='gen'?u.g.name:UNITS[u.t].s, tb=TBADGE[terAt(u.x,u.y)];
-  if(tb){ const good=terAt(u.x,u.y)!=='river'; x.font='bold 15px system-ui'; const tx=tb[0]+' '+tb[1], w=x.measureText(tx).width+16; x.fillStyle=good?'rgba(25,60,25,.85)':'rgba(80,25,25,.85)'; x.beginPath(); x.roundRect(100-w/2,0,w,20,9); x.fill(); x.fillStyle=good?'#b6f5a8':'#ffb8a8'; x.textAlign='center'; x.fillText(tx,100,15); }
+  if(tb&&T.sel.has(u.id)){ const good=terAt(u.x,u.y)!=='river'; x.font='bold 15px system-ui'; const tx=tb[0]+' '+tb[1], w=x.measureText(tx).width+16; x.fillStyle=good?'rgba(25,60,25,.85)':'rgba(80,25,25,.85)'; x.beginPath(); x.roundRect(100-w/2,0,w,20,9); x.fill(); x.fillStyle=good?'#b6f5a8':'#ffb8a8'; x.textAlign='center'; x.fillText(tx,100,15); }
   x.font='700 18px Georgia'; x.textAlign='center'; x.lineWidth=4; x.strokeStyle='rgba(0,0,0,.8)'; x.strokeText(name,100,44); x.fillStyle=T.sel.has(u.id)?'#ffe27a':'#fff'; x.fillText(name,100,44);
   x.fillStyle='rgba(0,0,0,.7)'; x.fillRect(52,52,96,9); x.fillStyle=hp>.5?'#5fc35f':hp>.25?'#e0b43a':'#e04a3a'; x.fillRect(53,53,94*hp,7);
   o.tex.needsUpdate=true; }
@@ -1532,7 +1532,7 @@ function makeVis(u){
   else { // infantaria / motorizada / antitanque
     if(u.t==='mot'){ const tr=vehicle('truck',own); tr.position.set(-38,0,0); body.add(tr); }
     if(u.t==='at'){ const t=vehicle('atgun',own); t.position.set(16,0,0); body.add(t); addMuzzle(t,20,7); }
-    for(let i=0,N=SOLDIER&&SOLDIER.scene?9:14;i<N;i++){ const c=i%5, r=Math.floor(i/5), m=humanSoldier(own)||soldier(uni,dark,col); m.position.set(-r*8+(c&1)*2.5,0,(c-2)*8); body.add(m); o.men.push(m); if(i%3===0&&!m.userData.human) addMuzzle(m,8,7.5); } }
+    for(let i=0,N=SOLDIER&&SOLDIER.scene?9:14;i<N;i++){ const c=i%5, r=Math.floor(i/5), m=humanSoldier(own)||soldier(uni,dark,col); m.position.set(-r*10+(c&1)*3,0,(c-2)*10); body.add(m); o.men.push(m); if(i%3===0&&!m.userData.human) addMuzzle(m,8,7.5); } }
   if(u.t!=='gen'){ const pole=new THREE.Mesh(G.pole,mat('#4a3826')), fl=new THREE.Mesh(G.flag,new THREE.MeshLambertMaterial({map:flagTex(own),side:THREE.DoubleSide})); pole.castShadow=fl.castShadow=true; const fg=new THREE.Group(); fg.add(pole,fl); fg.position.set(-22,0,-16); root.add(fg); o.flag=fl; }
   o.tex=overlayTex(u); const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:o.tex,depthTest:false,transparent:true})); lab.scale.set(58,21.5,1); lab.position.y=u.t==='gen'?52:u.t==='tank'?36:34; lab.renderOrder=10; root.add(lab); o.lab=lab;
   body.scale.setScalar(1.45); g3.S3.add(root); g3.vis.set(u.id,o); return o; }
@@ -1615,23 +1615,34 @@ function loadSoldier(){ if(!window.THREE||!THREE.GLTFLoader||SOLDIER) return;
   SOLDIER={loading:true};
   const go=()=>{ const bin=Uint8Array.from(atob(window.SOLDIER_B64),c=>c.charCodeAt(0)).buffer; new THREE.GLTFLoader().parse(bin,'',g=>{ const box=new THREE.Box3().setFromObject(g.scene), h=box.max.y-box.min.y;
     g.scene.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.frustumCulled=false; } });
-    SOLDIER={scene:g.scene,anims:g.animations,k:13/h}; },e=>{ console.warn('modelo do soldado não carregou',e); SOLDIER=null; }); };
+    SOLDIER={scene:g.scene,anims:g.animations,k:13/h,h}; },e=>{ console.warn('modelo do soldado não carregou',e); SOLDIER=null; }); };
   if(window.SOLDIER_B64) return go(); const sc=document.createElement('script'); sc.src='models/soldier-model.js?v=1'; sc.onload=go; sc.onerror=()=>SOLDIER=null; document.head.appendChild(sc); }
 const SOLMAT={};
 function humanSoldier(own,scale=1){
   if(!SOLDIER||!SOLDIER.scene||!THREE.SkeletonUtils) return null;
   const m=THREE.SkeletonUtils.clone(SOLDIER.scene), uni=new THREE.Color(BUNIF[own]||shade(C[own].col,.7));
-  m.traverse(o=>{ if(o.isMesh){ const k=own+o.material.name; if(!SOLMAT[k]){ const mm=o.material.clone(); if(!/visor/i.test(o.name)) mm.color=uni.clone().lerp(new THREE.Color(1,1,1),.35); SOLMAT[k]=mm; } o.material=SOLMAT[k]; o.castShadow=true; o.frustumCulled=false; } });
+  m.traverse(o=>{ if(o.isMesh){ const k=own+o.material.name; if(!SOLMAT[k]){ const mm=o.material.clone(); if(/visor/i.test(o.name)){ mm.map=null; mm.color=new THREE.Color(0xc9a98a); mm.roughness=.8; } else { mm.map=null; mm.color=uni.clone().multiplyScalar(.5); mm.roughness=.95; mm.metalness=0; } SOLMAT[k]=mm; } o.material=SOLMAT[k]; o.castShadow=true; o.frustumCulled=false; } });
   m.scale.setScalar(SOLDIER.k*scale); m.rotation.y=-Math.PI/2;
   const g=new THREE.Group(); g.add(m);
   const mix=new THREE.AnimationMixer(m), act={}; for(const a of SOLDIER.anims) act[a.name]=mix.clipAction(a);
   act.Idle.play(); act.Idle.time=Math.random()*3; g.userData={mix,act,cur:'Idle',human:true};
   const b={}; m.traverse(o=>{ if(o.isBone) b[o.name.replace('mixamorig','')]=o; }); g.userData.b=b; g.userData.m=m;
+  gear(b,own,uni);
   const rf=rifle(); m.add(rf); g.userData.rifle=rf; return g; }
+// capacete e mochila: tamanhos em unidades do modelo original (altura = SOLDIER.h)
+const HELM={GER:'stahl',URS:'stahl',POL:'stahl',ITA:'stahl',HUN:'stahl',ROM:'stahl',FIN:'stahl',UK:'brodie',FRA:'adrian'}, GEARMAT={};
+function gear(b,own,uni){ const H=SOLDIER.h, key=own; if(!b.Head||!b.Spine2) return;
+  if(!GEARMAT[key]){ const dk=uni.clone().multiplyScalar(.72); GEARMAT[key]={helm:new THREE.MeshStandardMaterial({color:dk,roughness:.55,metalness:.25}),pack:new THREE.MeshStandardMaterial({color:0x4a3b28,roughness:.9}),belt:new THREE.MeshStandardMaterial({color:0x2d2418,roughness:.8})}; }
+  const M=GEARMAT[key], kind=HELM[own]||'stahl', r=H*.062;
+  const helm=new THREE.Mesh(new THREE.SphereGeometry(r,14,10,0,Math.PI*2,0,Math.PI*.58),M.helm); helm.position.set(0,H*.075,H*.004); helm.castShadow=true;
+  if(kind==='stahl') helm.scale.set(1.05,.9,1.18); else if(kind==='brodie'){ helm.scale.set(1.35,.62,1.35); } else helm.scale.set(1.0,1.0,1.05);
+  b.Head.add(helm);
+  const pk=new THREE.Mesh(new THREE.BoxGeometry(H*.11,H*.12,H*.06),M.pack); pk.position.set(0,H*.0,-H*.065); pk.castShadow=true; b.Spine2.add(pk);
+  const bt=new THREE.Mesh(new THREE.CylinderGeometry(H*.075,H*.075,H*.022,12),M.belt); bt.position.set(0,-H*.07,0); if(b.Spine) b.Spine.add(bt); }
 // fuzil (Mauser/Lee-Enfield genérico) em metros; cano ao longo de -Z (frente do modelo)
 let RIFLE=null;
-function rifle(){ if(!RIFLE){ const w=new THREE.MeshStandardMaterial({color:0x5a3a20,roughness:.7}), st=new THREE.MeshStandardMaterial({color:0x2a2a28,roughness:.4,metalness:.7}), r=new THREE.Group();
-    const stock=new THREE.Mesh(new THREE.BoxGeometry(.05,.09,.75).translate(0,-.02,.05),w), butt=new THREE.Mesh(new THREE.BoxGeometry(.045,.14,.2).translate(0,-.05,.38),w),
+function rifle(){ if(!RIFLE){ const w=new THREE.MeshStandardMaterial({color:0x2f1d0e,roughness:.75}), st=new THREE.MeshStandardMaterial({color:0x2a2a28,roughness:.4,metalness:.7}), r=new THREE.Group();
+    const stock=new THREE.Mesh(new THREE.BoxGeometry(.04,.06,.7).translate(0,-.02,.05),w), butt=new THREE.Mesh(new THREE.BoxGeometry(.04,.11,.18).translate(0,-.045,.36),w),
       bar=new THREE.Mesh(new THREE.CylinderGeometry(.012,.014,.62,6).rotateX(Math.PI/2).translate(0,.035,-.55),st), bolt=new THREE.Mesh(new THREE.BoxGeometry(.06,.03,.1).translate(.03,.04,.02),st);
     r.add(stock,butt,bar,bolt); r.traverse(o=>{ if(o.isMesh) o.castShadow=true; });
     const fl=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex('fire'),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true})); fl.scale.setScalar(.45); fl.position.set(0,.035,-.92); fl.name='flash'; fl.visible=false; r.add(fl); RIFLE=r; }
