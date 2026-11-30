@@ -218,6 +218,7 @@
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=1"></script>
 <script src="save.js?v=4"></script>
+<script src="naval.js?v=1"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -596,8 +597,14 @@ function aiHistory(t){ if(t===S.me) return; S.hist=S.hist||{}; const now=S.year*
     declareWar(t,e.t,t==='URS'); S.hist[i]=1; }); }
 // doutrina histórica: quanto menor, mais disposto a atacar com vantagem pequena (blitzkrieg alemão, defensiva francesa/soviética no início)
 const aiDoc=t=>{ const y=S.year; return t==='GER'?(y<=1942?.8:1):t==='URS'?(y<=1941?1.25:y>=1943?.8:1):t==='ITA'?1.25:t==='FRA'?1.25:t==='UK'?1.1:t==='POL'?1.15:t==='FIN'?.95:1; };
+// IA junta exércitos pequenos na mesma província (até 10 divisões), em vez de deixar dezenas de pilhas paradas
+function aiMerge(t){ const by={}; S.armies.filter(a=>a.owner===t).forEach(a=>(by[a.prov]=by[a.prov]||[]).push(a));
+  for(const id in by){ const as=by[id].sort((x,y)=>y.divs.length-x.divs.length); if(as.length<2) continue;
+    for(let i=0;i<as.length;i++){ const m=as[i]; if(!S.armies.includes(m)) continue; for(let j=as.length-1;j>i;j--){ const a=as[j]; if(!S.armies.includes(a)||m.divs.length+a.divs.length>10) continue;
+      m.divs.push(...a.divs); m.org=Math.min(m.org,a.org); m.mp=Math.min(m.mp,a.mp); m.xp=Math.max(m.xp||0,a.xp||0); S.armies=S.armies.filter(x=>x!==a); } } }
+  autoAttach(); }
 function aiTurn(t){
-  const c=S.ctry[t];
+  const c=S.ctry[t]; aiMerge(t);
   aiHistory(t);
   aiWarPlan(t);
   if(t==='ITA'&&S.year===1940&&S.month===5&&!S.axisActive){S.axisActive=true;declareWar('ITA','FRA');declareWar('ITA','UK');}
@@ -682,6 +689,11 @@ function navalFight(A,D){ for(let r=0;r<10&&A.ships.length&&D.ships.length;r++){
   S.fleets=S.fleets.filter(f=>f.ships.length); return A.ships.length&&!D.ships.length; }
 function moveFleet(f,z){ if(f.mp<=0||!NZ[f.z].nb.includes(z)) return false; const from=f.z; f.mp=0;
   const foe=fleetsAt(z).find(x=>atWar(x.owner,f.owner));
+  if(foe&&(f.owner===S.me||foe.owner===S.me)&&window.NAVAL&&!NAVAL.active&&!(T&&!T.over&&document.getElementById('tac')&&!document.getElementById('tac').hidden)){ // batalha naval 3D quando você participa
+    const me=f.owner===S.me?'a':'d'; NAVAL.start({a:{owner:f.owner,ships:f.ships},d:{owner:foe.owner,ships:foe.ships},me,zone:NZ[z].n,seed:S.turn+z,done:r=>{
+      f.ships=r.a; foe.ships=r.d; S.fleets=S.fleets.filter(x=>x.ships.length); const won=r.win==='a'&&f.ships.length>0; if(won&&foe.ships.length){ const out=NZ[z].nb.find(q=>q!==from); if(out!==undefined) foe.z=out; else { foe.ships=[]; S.fleets=S.fleets.filter(x=>x.ships.length); } }
+      log(`⚓ Batalha naval em ${NZ[z].n}: ${won?(f.owner===S.me?'vitória!':'sua frota foi vencida.'):f.ships.length?(f.owner===S.me?'frota inimiga resistiu.':'ataque repelido.'):'frota atacante destruída.'}`);
+      if(won) f.z=z; else if(f.ships.length) f.z=from; render(); } }); return true; }
   if(foe){ const nm=`${C[f.owner].n} × ${C[foe.owner].n} em ${NZ[z].n}`; const won=navalFight(f,foe);
     if(f.owner===S.me||foe.owner===S.me) log(`⚓ Batalha naval: ${nm}. ${won?(f.owner===S.me?'Vitória!':'Derrota: frota destruída ou expulsa.'):(f.ships.length?(f.owner===S.me?'A frota inimiga resistiu e você recuou.':'Ataque repelido.'):(f.owner===S.me?'Sua frota foi destruída.':'Ataque inimigo destruído.'))}`);
     if(f.ships.length&&won) f.z=z; else if(f.ships.length) f.z=from; return true; }
@@ -838,6 +850,7 @@ function renderMapLayers(){
       +(q.cap?`<path d="${star(x,y,r*.72)}" fill="#f4d56a" stroke="#4a3810" stroke-width="${us*.05}"/>`:`<path d="M${x-r*.5} ${y+r*.4}V${y-r*.1}L${x-r*.2} ${y-r*.1}V${y-r*.45}L${x+r*.1} ${y-r*.45}V${y-r*.1}L${x+r*.5} ${y-r*.1}V${y+r*.4}Z" fill="#f4eed8" stroke="#1c1810" stroke-width="${us*.04}"/>${big?`<path d="M${x-r*.5} ${y-r*.1}L${x} ${y-r*.72}L${x+r*.5} ${y-r*.1}" fill="none" stroke="#f4eed8" stroke-width="${us*.07}"/>`:''}`)
       +((q.port||0)>=1?`<g transform="translate(${x+r*1.15} ${y+r*1.0}) scale(${us/9})"><circle r="5" fill="#16465c" stroke="#e8f4f8" stroke-width=".8"/><path d="M0-3.4a1 1 0 110 2 1 1 0 010-2zM-.5-1.3v4.2a2.6 2.6 0 01-2.4-1.7l-.8.5 1.3-2.3 1 .8-.6.4a1.4 1.4 0 001.4.9 1.4 1.4 0 001.4-.9l-.6-.4 1-.8 1.3 2.3-.8-.5a2.6 2.6 0 01-2.4 1.7V-1.3z" fill="#e8f4f8"/></g>`:'')+`</g>`; }).join(''):'';
   for(const id in byProv) byProv[id].forEach((x,k)=>{
+    if(k>3) return; // pilhas enormes: mostra só 4
     const [cx,cy]=P[id].xy, ox=cx-us*1.5+k*us*.5, oy=cy-us*.4-k*us*.5, w=us*2.5, hh=us*1.4;
     const main=x.divs.some(d=>d.t==='tank')?'tank':x.divs.some(d=>d.t==='mot')?'mot':x.divs.filter(d=>d.t==='art').length>x.divs.length/2?'art':x.divs.filter(d=>d.t==='at').length>x.divs.length/2?'at':'inf';
     const sw=us*.09, bx=ox+w*.04, bw=w*.38;
@@ -1974,7 +1987,7 @@ function draw3D(){
     o.lab.visible=on; o.lab.material.opacity=sh?1:.55; if(!on) o.ring.visible=false;
     const hp=hpOf(u)/maxOf(u), [X,Y,Z]=V3(u.x,u.y), moving=!!u.moving;
     o.root.position.set(X,Y,Z); o.body.rotation.y=-u.face; o.ring.visible=T.sel.has(u.id);
-    if(o.men.length){ const n=on?Math.max(1,Math.ceil(hp*o.men.length)):0; o.men.forEach((m,i)=>{ m.userData.gy=gyAt(u,m); if(i>=n){ soldierDeath(m); return; } m.visible=true; m.position.y=m.userData.gy; if(m.userData.real){ realAnim(m,T.t,moving,i,!moving&&!!u.tgt); } else if(m.userData.ww){ const run=u.retreat||u.spd>32, aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1; wwAnim(m,T.t,moving,i,aim,aim&&u.flash>0?Math.max(0,1-ph*6):0,run); } else if(m.userData.human){ const run=u.retreat||u.spd>32; setAnim(m,moving?(run?'Run':'Walk'):'Idle'); m.userData.mix.timeScale=moving?Math.max(.6,Math.min(1.6,u.spd/(run?40:22))):1; if(m.visible){ const aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1, fire=aim&&u.flash>0&&(i+Math.floor(T.t*9))%3===0; poseSoldier(m,aim,aim?Math.max(0,1-ph*6)*(u.flash>0?1:.0):0,fire); } } else { const b=m.userData.body, bob=moving?Math.abs(Math.sin(T.t*9+i))*1.2:0; for(const p of b) p.position.y=bob; } }); }
+    if(o.men.length){ const n=on?Math.max(1,Math.ceil(hp*o.men.length)):0; o.men.forEach((m,i)=>{ m.userData.gy=gyAt(u,m); if(i>=n){ soldierDeath(m); return; } m.visible=true; m.position.y=m.userData.gy; if(m.userData.real){ const aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1; realAnim(m,T.t,moving,i,aim,u.spd,aim&&u.flash>0?Math.max(0,1-ph*6):0); } else if(m.userData.ww){ const run=u.retreat||u.spd>32, aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1; wwAnim(m,T.t,moving,i,aim,aim&&u.flash>0?Math.max(0,1-ph*6):0,run); } else if(m.userData.human){ const run=u.retreat||u.spd>32; setAnim(m,moving?(run?'Run':'Walk'):'Idle'); m.userData.mix.timeScale=moving?Math.max(.6,Math.min(1.6,u.spd/(run?40:22))):1; if(m.visible){ const aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1, fire=aim&&u.flash>0&&(i+Math.floor(T.t*9))%3===0; poseSoldier(m,aim,aim?Math.max(0,1-ph*6)*(u.flash>0?1:.0):0,fire); } } else { const b=m.userData.body, bob=moving?Math.abs(Math.sin(T.t*9+i))*1.2:0; for(const p of b) p.position.y=bob; } }); }
     if(!on&&o.genMan) soldierDeath(o.genMan); else if(o.genMan&&o.genMan.userData.real) realAnim(o.genMan,T.t,moving,0,false); else if(o.genMan&&o.genMan.userData.ww) wwAnim(o.genMan,T.t,moving,0,false); else if(o.genMan&&o.genMan.userData.human) setAnim(o.genMan,moving?'Walk':'Idle');
     if(o.tanks.length){ const n=Math.max(1,Math.ceil(hp*4)); o.tanks.forEach((t,i)=>{ t.visible=i<n; t.position.y=gyAt(u,t)+(moving?Math.sin(T.t*14+i)*.3:0); }); }
     if(o.guns.length){ const n=Math.max(1,Math.ceil(hp*3)); o.guns.forEach((t,i)=>t.visible=i<n); }
@@ -2105,11 +2118,14 @@ function realLegs(d,ph,amp){ const L=WEHR&&WEHR.leg; if(!L||!d.legs) return; con
   const sn=Math.sin(ph), idx=L.idx, w=L.w, sd=L.sd; d.legOn=true;
   for(let k=0;k<idx.length;k++){ const i=idx[k]*3, f=sn*amp*sd[k]*w[k], c=Math.cos(f), s=Math.sin(f), y=b[i+1]-YH, z=b[i+2]; a[i]=b[i]; a[i+1]=YH+y*c-z*s; a[i+2]=z*c+y*s; }
   pa.needsUpdate=true; }
-function realAnim(g,t,moving,i,aim){ const d=g.userData, ph=t*(moving?8:1.4)+d.ph+i;
-  d.legAmp+=((moving?.55:0)-d.legAmp)*.2; realLegs(d,ph,d.legAmp);
-  const by=moving?Math.abs(Math.sin(ph))*.5:Math.sin(ph)*.05; d.pivot.position.y=by; d.rf.position.y=6.4+by;
-  d.rf.rotation.z=aim?0:.35; if(aim) d.rf.position.y=7.4+by;
-  d.pivot.rotation.z=moving?Math.sin(ph)*.07:0; d.pivot.rotation.x=moving?.05:0; }
+// animação única para os dois lados: passo proporcional à velocidade, mira suave, coice do tiro e leve balanço do corpo
+function realAnim(g,t,moving,i,aim,spd,rc){ const d=g.userData, dt=Math.min(.1,Math.max(0,t-(d.lt===undefined?t:d.lt))); d.lt=t;
+  const run=moving?Math.max(.55,Math.min(1.9,(spd||22)/22)):0; d.acc=(d.acc||0)+dt*(moving?8*run:1.4); const ph=d.acc+d.ph+i;
+  d.legAmp+=((moving?.4+.3*Math.min(1,run/1.5):0)-d.legAmp)*Math.min(1,dt*9); realLegs(d,ph,d.legAmp);
+  d.aimK=(d.aimK||0)+((aim?1:0)-(d.aimK||0))*Math.min(1,dt*8); const ak=d.aimK, k=rc||0;
+  const by=moving?Math.abs(Math.sin(ph))*(.35+.2*run):Math.sin(ph)*.05; d.pivot.position.y=by-k*.12;
+  d.rf.rotation.z=.35*(1-ak)+k*.12; d.rf.position.y=6.4+by+ak*1.0; d.rf.position.x=1.3-k*.7;
+  d.pivot.rotation.z=moving?Math.sin(ph)*(.05+.03*run):0; d.pivot.rotation.x=(moving?.05+.04*run:0)-k*.09; }
 
 
 // =================== SOLDADOS DA 2ª GUERRA (procedurais, por nação) ===================
