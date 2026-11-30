@@ -1647,12 +1647,19 @@ function gear(b,own,uni){ const H=SOLDIER.h, key=own; if(!b.Head||!b.Spine2) ret
 
 
 // =================== SOLDADO REAL (modelo CC BY de Tactical_Gamer, ver models/LICENSE-wehrmacht.txt) ===================
-let WEHR=null; const WFRONT=-1; // +1: a frente do modelo é +Z; -1: é -Z
+let WEHR=null; const WFRONT=1; // +1: a frente do modelo é +Z; -1: é -Z (confirmado em foto: o modelo olha para +Z)
 const REALN={GER:[1.9,2.0,1.8],ITA:[1.8,1.95,1.6],HUN:[1.85,1.9,1.5],ROM:[2.0,1.95,1.5],FIN:[1.9,2.0,1.9],URS:[2.2,2.0,1.45],POL:[2.0,2.0,1.6],UK:[2.2,1.95,1.3],FRA:[1.6,1.9,2.3],USA:[2.1,2.0,1.4],JAP:[2.2,1.95,1.25]}; // tom do uniforme por nação (null = original); demais nações: calculado da paleta (wwPal)
 function loadWehr(){ if(!window.THREE||!THREE.GLTFLoader||WEHR) return; WEHR={loading:true};
   const go=()=>{ const bin=Uint8Array.from(atob(window.WEHR_B64),c=>c.charCodeAt(0)).buffer;
     new THREE.GLTFLoader().parse(bin,'',g=>{ g.scene.updateMatrixWorld(true); const box=new THREE.Box3().setFromObject(g.scene), h=box.max.y-box.min.y, c=box.getCenter(new THREE.Vector3());
       g.scene.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.frustumCulled=false; if(o.material&&o.material.map) o.material.map.anisotropy=4; } });
+      const gm=[]; g.scene.traverse(o=>{ if(o.isMesh&&o.material&&o.material.name==='Gear') gm.push(o); });
+      for(const o of gm){ // separa o capacete original (triângulos acima do pescoço) numa malha própria 'wHelmet'
+        const ng=o.geometry.index?o.geometry.toNonIndexed():o.geometry, pa=ng.attributes.position, ks=Object.keys(ng.attributes), hel={}, rest={}, v=new THREE.Vector3(); ks.forEach(a=>{ hel[a]=[]; rest[a]=[]; });
+        for(let t=0;t<pa.count;t+=3){ let top=true; for(let j=0;j<3;j++){ v.fromBufferAttribute(pa,t+j).applyMatrix4(o.matrixWorld); if(v.y<.78) top=false; }
+          const tg=top?hel:rest; for(const a of ks){ const at=ng.attributes[a], n=at.itemSize; for(let j=0;j<3;j++) for(let c=0;c<n;c++) tg[a].push(at.array[(t+j)*n+c]); } }
+        const mk=d=>{ const G=new THREE.BufferGeometry(); for(const a of ks) G.setAttribute(a,new THREE.Float32BufferAttribute(d[a],ng.attributes[a].itemSize)); return G; };
+        o.geometry=mk(rest); const hm=new THREE.Mesh(mk(hel),o.material); hm.name='wHelmet'; hm.castShadow=true; hm.frustumCulled=false; hm.position.copy(o.position); hm.quaternion.copy(o.quaternion); hm.scale.copy(o.scale); o.parent.add(hm); }
       WEHR={scene:g.scene,k:13/h,minY:box.min.y,cx:c.x,cz:c.z}; },e=>{ console.warn('soldado real não carregou',e); WEHR=null; }); };
   if(window.WEHR_B64) return go(); const sc=document.createElement('script'); sc.src='models/wehrmacht-model.js?v=1'; sc.onload=go; sc.onerror=()=>WEHR=null; document.head.appendChild(sc); }
 const REALMAT={};
@@ -1663,6 +1670,8 @@ function realSoldier(own,scale=1){
   if(tint) m.traverse(o=>{ if(o.isMesh){ const k=own+o.material.uuid; if(!REALMAT[k]){ const mm=o.material.clone(); mm.color.setRGB(tint[0],tint[1],tint[2]); REALMAT[k]=mm; } o.material=REALMAT[k]; } });
   const k=WEHR.k;
   m.scale.setScalar(k); m.position.set(-WEHR.cx*k,-WEHR.minY*k,-WEHR.cz*k);
+  if(own!=='GER'){ const p=wwPal(own); m.traverse(o=>{ if(o.name==='wHelmet') o.visible=false; }); // capacete próprio de cada nação
+    const hg=new THREE.Group(); hg.position.set(0,.8,.03); hg.rotation.y=-WFRONT*Math.PI/2; hg.scale.set(.88/WEHR.k,1.3*.88/WEHR.k,.88/WEHR.k); wwHelmet(p.k,p.he,hg); m.add(hg); }
   const pivot=new THREE.Group(); pivot.add(m); pivot.rotation.y=WFRONT*Math.PI/2;
   const G=wwGeo(), rf=new THREE.Group(); // fuzil nas mãos (o modelo original vem sem arma)
   for(const [geo,col,met] of [[G.stock,'#3a2410',0],[G.barrel,'#232325',.7],[G.bolt,'#232325',.7]]){ const me=new THREE.Mesh(geo,wwMat(col,.6,met)); me.castShadow=true; rf.add(me); }
@@ -1681,12 +1690,14 @@ const WWNAT={ // túnica, calça, capacete, tipo de capacete, equipamento
  GER:{tu:'#5b6350',tr:'#4c5344',he:'#454b41',k:'stahl',gear:'#2b241c',bag:'#6b6a52',pack:'#4a3d2a'},
  UK:{tu:'#7b6e49',tr:'#756a47',he:'#59603f',k:'brodie',gear:'#8a8767',bag:'#6e6a4a',pack:'#6b6444'},
  FRA:{tu:'#6b7d92',tr:'#66788d',he:'#667384',k:'adrian',gear:'#3a2e20',bag:'#6f6a50',pack:'#4d4130'},
- ITA:{tu:'#7a785a',tr:'#6e6c50',he:'#5a5d49',k:'stahl',gear:'#3a2f22',bag:'#6e6a4e',pack:'#4d4231'},
+ ITA:{tu:'#7a785a',tr:'#6e6c50',he:'#5a5d49',k:'m33',gear:'#3a2f22',bag:'#6e6a4e',pack:'#4d4231'},
  URS:{tu:'#70693f',tr:'#4d4a3a',he:'#4a5238',k:'ssh',gear:'#3a2c1e',bag:'#6a6444',pack:'#5a4a30'},
  POL:{tu:'#6f7453',tr:'#6a6f50',he:'#4d5340',k:'adrian',gear:'#3a2e20',bag:'#6e6a4e',pack:'#55482f'},
  FIN:{tu:'#868b7e',tr:'#7e8376',he:'#5b6150',k:'stahl',gear:'#33291d',bag:'#6e6a4e',pack:'#4d4231'},
  ROM:{tu:'#7e7a52',tr:'#77734d',he:'#58604a',k:'adrian',gear:'#3a2e20',bag:'#6e6a4e',pack:'#4d4231'},
- HUN:{tu:'#7a7650',tr:'#726e4a',he:'#545a44',k:'stahl',gear:'#3a2e20',bag:'#6e6a4e',pack:'#4d4231'}};
+ HUN:{tu:'#7a7650',tr:'#726e4a',he:'#545a44',k:'stahl',gear:'#3a2e20',bag:'#6e6a4e',pack:'#4d4231'},
+ USA:{tu:'#6d6a45',tr:'#68653f',he:'#555a3a',k:'m1',gear:'#6a6444',bag:'#6e6a4a',pack:'#5a5236'},
+ JAP:{tu:'#8a7d4a',tr:'#82764a',he:'#6a6a45',k:'jap',gear:'#3a2e20',bag:'#6e6a4e',pack:'#4d4231'}};
 for(const k in WWNAT){ WWNAT[k].tu=shade(WWNAT[k].tu,.82); WWNAT[k].tr=shade(WWNAT[k].tr,.82); } // a luz do campo clareia: escurece os uniformes
 const WWM={}, WWG={};
 function wwPal(own){ const n=WWNAT[own]; if(n) return n; const b=BUNIF[own]||shade(C[own]?C[own].col:'#7a7a5a',.7);
@@ -1702,11 +1713,22 @@ function wwGeo(){ if(WWG.leg) return WWG;
   // capacetes
   const dome=(r,sx,sy,sz)=>new THREE.SphereGeometry(r,12,8,0,Math.PI*2,0,Math.PI*.55).scale(sx,sy,sz);
   WWG.stahl=dome(1.32,1.05,.9,1.15).translate(0,.25,0); WWG.stahlSkirt=new THREE.CylinderGeometry(1.45,1.62,.5,12,1,true).scale(1.05,1,1.18).translate(-.15,-.35,0);
-  WWG.brodie=dome(1.35,1.25,.62,1.25).translate(0,.3,0); WWG.brodieBrim=new THREE.CylinderGeometry(1.95,2.05,.18,16).translate(0,-.2,0);
-  WWG.adrian=dome(1.3,1.0,.95,1.05).translate(0,.3,0); WWG.adrianComb=B(2.1,.35,.35,0,1.35,0); WWG.adrianVisor=B(.9,.14,1.8,1.35,-.15,0);
-  WWG.ssh=dome(1.28,1.0,1.0,1.0).translate(0,.3,0); WWG.sshBrim=new THREE.CylinderGeometry(1.45,1.5,.14,16).translate(0,-.12,0);
+  WWG.brodie=dome(1.35,1.25,.62,1.25).translate(0,.3,0); WWG.brodieBrim=new THREE.CylinderGeometry(1.95,2.05,.18,16).translate(0,.14,0);
+  WWG.adrian=dome(1.3,1.0,.95,1.05).translate(0,.3,0); WWG.adrianComb=B(1.3,.25,.3,0,1.5,0); WWG.adrianVisor=B(.9,.14,1.8,1.3,.1,0);
+  WWG.ssh=dome(1.28,1.0,1.0,1.0).translate(0,.3,0); WWG.sshBrim=new THREE.CylinderGeometry(1.45,1.5,.14,16).translate(0,.08,0);
+  WWG.m1=dome(1.3,1.1,.85,1.12).translate(0,.28,0); WWG.m1Rim=new THREE.CylinderGeometry(1.5,1.6,.12,16).scale(1.05,1,1.2).translate(0,.1,0); // EUA M1 (panela)
+  WWG.m33=dome(1.3,1.0,.95,1.05).translate(0,.28,0); WWG.m33Rim=new THREE.CylinderGeometry(1.4,1.44,.1,16).translate(0,.08,0); // Itália M33
+  WWG.jap=dome(1.28,1.0,.9,1.0).translate(0,.28,0); WWG.japVisor=B(.6,.1,1.7,1.2,.1,0); WWG.japFlap=B(.15,.9,2.3,-1.15,-.3,0); WWG.japStar=B(.12,.35,.35,1.2,.55,0); // Japão tipo 90 (aba na nuca)
   WWG.cap=new THREE.CylinderGeometry(1.2,1.35,.8,12).translate(0,.7,0); WWG.capTop=new THREE.CylinderGeometry(1.5,1.2,.35,12).translate(0,1.25,0); WWG.capVisor=B(1,.1,1.9,1.2,.35,0);
   return WWG; }
+function wwHelmet(kind,he,head){ const G=wwGeo(), M=wwMat(he,.5,.25), add=(geo,mat=M)=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=true; head.add(m); return m; };
+  if(kind==='brodie'){ add(G.brodie); add(G.brodieBrim); }
+  else if(kind==='adrian'){ add(G.adrian); add(G.adrianComb); add(G.adrianVisor); }
+  else if(kind==='ssh'){ add(G.ssh); add(G.sshBrim); }
+  else if(kind==='m1'){ add(G.m1); add(G.m1Rim); }
+  else if(kind==='m33'){ add(G.m33); add(G.m33Rim); }
+  else if(kind==='jap'){ add(G.jap); add(G.japVisor); add(G.japFlap,wwMat('#6b6a45',.9)); add(G.japStar,wwMat('#d4b04a',.4,.6)); }
+  else { add(G.stahl); add(G.stahlSkirt); } }
 function wwSoldier(own,scale=1,officer=false){
   const G=wwGeo(), p=wwPal(own), g=new THREE.Group(), M=(h,r,m)=>wwMat(h,r,m);
   const mesh=(geo,mat,parent)=>{ const m=new THREE.Mesh(geo,mat); m.castShadow=true; parent.add(m); return m; };
@@ -1721,10 +1743,7 @@ function wwSoldier(own,scale=1,officer=false){
   for(const a of [armL,armR]){ mesh(G.arm,M(p.tu),a); mesh(G.hand,M('#d9b08c',.8),a); }
   const head=new THREE.Group(); head.position.y=5.3; torso.add(head); mesh(G.head,M('#d9b08c',.8),head);
   if(officer){ mesh(G.cap,M(p.he,.7),head); mesh(G.capTop,M(p.he,.7),head); mesh(G.capVisor,M('#17120c',.4),head); mesh(new THREE.BoxGeometry(.3,.35,.1).translate(1.2,.7,0),M('#d4b04a',.4,.6),head); }
-  else if(p.k==='brodie'){ mesh(G.brodie,M(p.he,.55,.2),head); mesh(G.brodieBrim,M(p.he,.55,.2),head); }
-  else if(p.k==='adrian'){ mesh(G.adrian,M(p.he,.5,.25),head); mesh(G.adrianComb,M(p.he,.5,.25),head); mesh(G.adrianVisor,M(p.he,.5,.25),head); }
-  else if(p.k==='ssh'){ mesh(G.ssh,M(p.he,.5,.25),head); mesh(G.sshBrim,M(p.he,.5,.25),head); }
-  else { mesh(G.stahl,M(p.he,.5,.25),head); mesh(G.stahlSkirt,M(p.he,.5,.25),head); }
+  else wwHelmet(p.k,p.he,head);
   let rifle=null;
   if(!officer){ rifle=new THREE.Group(); mesh(G.stock,M('#3a2410',.8),rifle); mesh(G.barrel,M('#232325',.35,.7),rifle); mesh(G.bolt,M('#232325',.35,.7),rifle); torso.add(rifle); }
   g.scale.setScalar(scale); g.userData={ww:true,parts:{hips,legL,legR,torso,armL,armR,head,rifle},ph:Math.random()*6.28,officer};
