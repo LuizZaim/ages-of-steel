@@ -83,6 +83,59 @@
     #mapWrap{height:60vh;flex:none} aside{width:auto;border-left:0}
   }
 </style>
+<style id="ui2">
+/* ===== painel lateral: visual renovado ===== */
+aside{background:linear-gradient(180deg,#2d2b25 0%,#24221d 100%);border-left:1px solid #000;box-shadow:-8px 0 24px #0007;scrollbar-width:thin;scrollbar-color:#5a5444 #1f1e1a}
+aside::-webkit-scrollbar{width:8px}aside::-webkit-scrollbar-thumb{background:#5a5444;border-radius:4px}aside::-webkit-scrollbar-track{background:#1f1e1a}
+.tabs{padding:6px 6px 0;gap:3px;background:linear-gradient(#1b1a16,#23211c);border-bottom:1px solid #000;box-shadow:0 4px 10px #0006}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;font:600 10.5px system-ui;letter-spacing:.03em;color:#9d9784;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;transition:.15s}
+.tabs button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.tabs button:hover:not(.on){color:#d8cfb2;background:#ffffff0a;border-color:transparent}
+.tabs button.on{color:#1c1b18;background:linear-gradient(#e6c673,#c9a13f);border:1px solid #f0d890;border-bottom:0;box-shadow:0 -2px 10px #d8b45a33}
+.pane{padding:12px}
+h3{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font:700 11px system-ui;letter-spacing:.14em;color:#e0bf6a}
+h3::before{content:"";width:3px;height:13px;border-radius:2px;background:linear-gradient(#f0d890,#a8842c)}
+h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#d8b45a55,transparent)}
+.row{background:linear-gradient(180deg,#ffffff0b,#ffffff04);border:1px solid #ffffff12;border-radius:9px;padding:8px 10px;margin:0 0 6px;gap:8px;box-shadow:0 1px 0 #0004;border-bottom:1px solid #ffffff12}
+.row.clk:hover{background:linear-gradient(180deg,#ffffff16,#ffffff08);border-color:#d8b45a66}
+.row .nm b{font:700 13px system-ui}.row .nm small{display:block;line-height:1.35;margin-top:1px}
+.row>b{font:700 14px system-ui;color:#f0e2b4;font-variant-numeric:tabular-nums}
+aside button{background:linear-gradient(#4a4638,#38352b);border:1px solid #6a6450;border-radius:7px;padding:6px 11px;font:600 12px system-ui;color:#f0e6c8;box-shadow:0 1px 0 #0006,inset 0 1px 0 #ffffff14;transition:.12s}
+aside button:hover:not(:disabled){background:linear-gradient(#5d5740,#47432f);border-color:#d8b45a;transform:translateY(-1px)}
+aside button:active:not(:disabled){transform:none}
+aside button:disabled{opacity:.38}
+aside select{width:100%;background:#1e1d19;color:var(--ink);border:1px solid #5e5a4c;border-radius:7px;padding:7px 9px;font:13px system-ui}
+.bar{height:7px;background:#12110e;border:1px solid #0008;border-radius:5px;box-shadow:inset 0 1px 2px #000a}
+.bar i{background:linear-gradient(90deg,#b88a2a,#f0d27a);border-radius:5px}
+.bar.hp i{background:linear-gradient(90deg,#3a8a3a,#7ed36a)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:4px}
+.tile{position:relative;overflow:hidden;background:linear-gradient(145deg,#ffffff10,#ffffff04);border:1px solid #ffffff14;border-radius:11px;padding:9px 11px;box-shadow:0 2px 8px #0005}
+.tile::after{content:"";position:absolute;right:-14px;top:-14px;width:52px;height:52px;border-radius:50%;background:var(--tc,#d8b45a);opacity:.12}
+.tile small{display:flex;align-items:center;gap:5px;font:600 10.5px system-ui;letter-spacing:.06em;text-transform:uppercase;color:#a8a28d}
+.tile small svg{width:14px;height:14px;fill:var(--tc,#d8b45a)}
+.tile b{display:block;margin-top:3px;font:800 21px Georgia,serif;color:#f6ecc8;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile i{display:block;font:normal 11px system-ui;color:var(--tc,#9bd08a);margin-top:1px}
+.tile.w{grid-column:1/-1}
+.city{background:linear-gradient(180deg,#ffffff0b,#ffffff04);border:1px solid #ffffff12;border-radius:10px;padding:9px 11px;margin-bottom:7px;border-bottom:1px solid #ffffff12}
+.city .n{font:700 14px Georgia}.city.key{border-color:#d8b45a44}
+.s{border-radius:6px;width:28px;height:28px}
+.tag{border-radius:9px;padding:2px 8px;font:700 10px system-ui;letter-spacing:.04em}
+.sub{line-height:1.45}
+.abil button{border-radius:8px}
+header{background:linear-gradient(#34322b,#26241f);border-bottom:1px solid #000;box-shadow:0 2px 10px #0008}
+</style>
+<style id="tipcss">
+#tip{position:fixed;z-index:9;right:352px;top:128px;width:300px;background:linear-gradient(160deg,#3a3526,#25221a);border:1px solid #d8b45a;border-radius:12px;padding:14px 16px 12px;color:#efe6c8;font:13px/1.45 system-ui,sans-serif;box-shadow:0 12px 36px #000c,0 0 0 3px #d8b45a22;animation:tipIn .35s cubic-bezier(.2,.9,.3,1.2)}
+#tip::after{content:"";position:absolute;right:-8px;top:26px;width:14px;height:14px;background:#2f2b20;border-top:1px solid #d8b45a;border-right:1px solid #d8b45a;transform:rotate(45deg)}
+#tip.mid{right:auto;left:50%;top:auto;bottom:120px;transform:translateX(-50%);width:380px;max-width:92vw}#tip.mid::after{display:none}
+#tip h4{margin:0 0 6px;font:700 14px Georgia,serif;color:#f0d27a;display:flex;gap:8px;align-items:center}
+#tip ul{margin:6px 0 10px;padding-left:18px}#tip li{margin:3px 0}#tip b{color:#ffe9a8}
+#tip .tb{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#tip button{background:linear-gradient(#e6c673,#c9a13f);color:#1c1b18;border:0;border-radius:7px;padding:6px 14px;font:700 12px system-ui;cursor:pointer}
+#tip a{color:#a39d89;font-size:11px;cursor:pointer;text-decoration:underline}
+@keyframes tipIn{from{opacity:0;transform:translateX(12px) scale(.96)}to{opacity:1;transform:none}}
+@media(max-width:800px){#tip{right:10px;left:10px;width:auto;top:auto;bottom:70px}#tip::after{display:none}}
+</style>
 </head>
 <body>
 <div id="start">
@@ -179,6 +232,7 @@
     <span class="sp"></span>
     <button onclick="openSaves()" title="Salvar ou carregar partida">💾 Salvar / Carregar</button>
     <button onclick="sndInit();bMusic();this.textContent=SND.music?'🎵 Música':'🔇 Música'" title="Ligar/desligar música">🎵 Música</button>
+    <button id="tipBtn" onclick="tipReset()" title="Mostrar a dica desta aba novamente">💡 Dica</button>
     <button id="logBtn" onclick="document.getElementById('log').classList.toggle('open')" title="Diário de guerra">📜 Diário</button>
     <button class="main" id="endTurn">Fim de turno ▶</button>
   </header>
@@ -211,13 +265,15 @@
   @keyframes cqTitle{from{opacity:0;transform:scale(1.5);letter-spacing:.5em;filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
   @keyframes cqRaise{from{transform:translateY(70px) scaleX(.2)}to{transform:none}} @keyframes cqWave{0%,100%{transform:skewY(0)}50%{transform:skewY(3deg) scaleX(.96)}}
 </style>
+<style>.ic{vertical-align:-3px;margin-right:6px}</style>
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
 <script src="provinces.js?v=1"></script>
-<script src="eco.js?v=5"></script>
+<script src="eco.js?v=12"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=1"></script>
-<script src="save.js?v=2"></script>
+<script src="save.js?v=4"></script>
+<script src="naval.js?v=3"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -289,6 +345,10 @@ const ABIL={
  reagrupar:{n:'Reagrupar',d:'Divisões aqui recuperam 40% da vida',cd:3,icon:'✚'},
 };
 const MONTHS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+// zonas de mar jogáveis (frotas): [nome, lon, lat, vizinhas]
+const NZ=[{n:'Atlântico Norte',c:[-17,50],nb:[1,2,3]},{n:'Golfo da Biscaia',c:[-8,44.5],nb:[0,6]},{n:'Mar do Norte',c:[3,56.5],nb:[0,3,5]},{n:'Mar da Noruega',c:[3,66.5],nb:[0,2,4]},
+ {n:'Mar de Barents',c:[33,71.5],nb:[3]},{n:'Mar Báltico',c:[19.5,57.3],nb:[2]},{n:'Mediterrâneo Ocidental',c:[3,39],nb:[1,7]},{n:'Mediterrâneo Central',c:[15,35.3],nb:[6,8,9]},
+ {n:'Mediterrâneo Oriental',c:[30,34.5],nb:[7,9]},{n:'Mar Egeu',c:[25,38.8],nb:[7,8,10]},{n:'Mar Negro',c:[34,43.3],nb:[9]}];
 const SEAS=[['OCEANO ATLÂNTICO',-17,47,14],['MAR DO NORTE',3,56.5,9],['MAR MEDITERRÂNEO',17,35.3,11],['MAR NEGRO',34,43.3,9],['MAR BÁLTICO',19.5,57.3,7],['MAR DA NORUEGA',2,66,9],['MAR TIRRENO',11.5,40,6],['MAR EGEU',25,38.8,6]];
 
 // =================== MAPA ===================
@@ -317,6 +377,10 @@ function loadMap(){
   for(const t in C){ let best=P.find((p,i)=>p.owner===t&&d3.geoContains(g.features[i],C[t].cap));
     if(!best){ let m=1e9; for(const p of P) if(p.owner===t){const d=Math.hypot(p.ll[0]-C[t].cap[0],p.ll[1]-C[t].cap[1]); if(d<m){m=d;best=p;}} }
     if(best){best.cap=t; best.name=CAPNAME[t]; best.xy=proj(C[t].cap); C[t].capProv=best.id;} }
+  // províncias costeiras: arestas sem vizinho dão a zona de mar mais próxima
+  NZ.forEach(z=>z.xy=proj(z.c)); { const vote={}; for(const e of seg.values()) if(e.j===undefined){ const m=[(e.a[0]+e.b[0])/2,(e.a[1]+e.b[1])/2]; let bi=-1,bd=1e9;
+      NZ.forEach((z,i)=>{ const d=Math.hypot((m[0]-z.c[0])*Math.cos(m[1]*Math.PI/180),m[1]-z.c[1]); if(d<bd){bd=d;bi=i;} }); if(bd<11){ const v=vote[e.i]=vote[e.i]||{}; v[bi]=(v[bi]||0)+1; } }
+    for(const id in vote){ const v=vote[id], best=Object.keys(v).sort((a,b)=>v[b]-v[a])[0]; if(v[best]>=2) P[id].sea=+best; } }
   ECO.initProvinces();
   P.grat=path(d3.geoGraticule().step([5,5])());
 }
@@ -337,7 +401,7 @@ const owned=t=>P.filter(p=>p.owner===t);
 const armiesAt=id=>S.armies.filter(a=>a.prov===id);
 const gensAt=id=>S.gens.filter(g=>g.prov===id);
 const inWar=t=>[...S.wars].some(k=>k.split('|').includes(t));
-const income=t=>Math.round(C[t].ic*S.ctry[t].ind+owned(t).length*0.6+(owned(t).length-P.filter(p=>p.core===t&&p.owner===t).length)*0.4+ECO.ecoIncome(t));
+const income=t=>Math.round((C[t].ic*S.ctry[t].ind+owned(t).length*0.6+(owned(t).length-P.filter(p=>p.core===t&&p.owner===t).length)*0.4+ECO.ecoIncome(t))*(t==='GER'&&t!==S.me?1.4:1)); // indústria alemã (IA) mais forte
 const fx=(prov,type,t)=>S.fx.some(e=>e.prov===prov&&e.type===type&&e.owner===t&&e.until>=S.turn);
 const findU=s=>s&&(s.k==='a'?S.armies.find(x=>x.id===s.id):S.gens.find(x=>x.id===s.id));
 
@@ -365,7 +429,7 @@ const HIST={GER:[[16.5,53.8],[20.5,54],[17.5,51],[19,49.6],[7.5,49.5],[6.8,51.2]
  GRE:[[20.8,39.8],[23.7,38],[25,41]], TUR:[[28,41.2],[32.8,39.9],[40,40]], FIN:[[29,61],[25,60.5]], ESP:[[-3.7,40.4],[-1,42.5]]};
 function nearOwn(t,[x,y]){ let b=null,bd=1e9; for(const p of owned(t)){const d=(p.ll[0]-x)**2+(p.ll[1]-y)**2; if(d<bd){bd=d;b=p;}} return b; }
 function initWorld(){
-  S={me:null,month:8,year:1939,turn:0,wars:new Set(),dead:new Set(),armies:[],gens:[],queue:[],builds:[],ctry:{},fx:[],axisActive:false};
+  S={me:null,month:8,year:1939,turn:0,wars:new Set(),dead:new Set(),armies:[],gens:[],queue:[],builds:[],ctry:{},fx:[],fleets:[],fid:1,axisActive:false};
   for(const t in C){
     S.ctry[t]={money:100+C[t].ic*2,ind:1,stab:70,ws:C[t].fac?60:30};
     const own=owned(t); if(!own.length){S.dead.add(t);continue;}
@@ -381,6 +445,10 @@ function initWorld(){
     }
   }
   ['POL','UK','FRA'].forEach(t=>S.wars.add(key('GER',t)));
+  // frotas de 1939 (aproximadas): [zona, navios]
+  const NSTART={UK:[[2,'bb,bb,cru,cru,cru,dd,dd,dd,sub'],[0,'bb,cru,dd,dd,trn']],GER:[[5,'cru,cru,dd,dd,dd,trn'],[0,'sub,sub,sub,sub,sub']],FRA:[[1,'bb,cru,cru,dd,dd,dd,sub'],[6,'cru,dd,dd,sub']],ITA:[[7,'bb,bb,cru,cru,cru,dd,dd,dd,sub,sub,sub,trn']],
+    URS:[[5,'cru,cru,dd,dd,sub,sub,sub'],[10,'cru,dd,dd,sub,sub']],TUR:[[9,'cru,dd,dd,sub']],ESP:[[6,'cru,cru,dd,dd,sub']],SWE:[[5,'cru,dd,dd,sub,sub']],NED:[[2,'cru,dd,sub']],NOR:[[3,'dd,dd,sub']],DEN:[[2,'dd,sub']],GRE:[[9,'cru,dd,dd,sub']],POR:[[1,'dd,sub']],ROM:[[10,'dd,dd,sub']],POL:[[5,'dd,dd,sub']],YUG:[[7,'dd,sub']],FIN:[[5,'dd,sub']]};
+  for(const t in NSTART) if(C[t]&&!S.dead.has(t)) for(const [z,l] of NSTART[t]) S.fleets.push({id:S.fid++,owner:t,z,ships:l.split(',').map(k=>({t:k,hp:ECO.SHIPS[k].hp})),mp:1});
   autoAttach();
 }
 let mode='intro', pickSel=null;
@@ -411,7 +479,7 @@ function makePeace(a,b){ S.wars.delete(key(a,b)); log(`🕊 Paz entre ${C[a].n} 
   [...S.armies,...S.gens].forEach(x=>{ if((x.owner===a&&P[x.prov].owner===b)||(x.owner===b&&P[x.prov].owner===a)) x.prov=C[x.owner].capProv; }); }
 function capitulate(loser,winner){
   const st={prov:0,pop:0,civ:0,mil:0,road:0,rail:0}, lost=P.filter(p=>p.owner===loser); // o que passa para o vencedor
-  lost.forEach(p=>{ st.prov++; st.pop+=p.pop; st.civ+=p.civ; st.mil+=p.mil; if((p.infra||0)>=2) st.rail++; else if((p.infra||0)>=1) st.road++; });
+  lost.forEach(p=>{ st.prov++; st.pop+=p.pop; st.civ+=p.civ; st.mil+=p.mil; if((p.infra||0)>=3) st.rail++; else if((p.infra||0)>=1) st.road++; });
   P.forEach(p=>{ if(p.owner===loser){ p.owner=winner; ECO.onConquer(p,winner); } });
   S.armies=S.armies.filter(a=>a.owner!==loser); S.gens=S.gens.filter(g=>g.owner!==loser);
   [...S.wars].forEach(k=>{ if(k.split('|').includes(loser)) S.wars.delete(k); });
@@ -431,12 +499,13 @@ function sidePower(armies,gens,mode,prov,enemyDivs){
   if(!armies.length&&!gens.length) return 0;
   const owner=(armies[0]||gens[0]).owner; const hasAT=enemyDivs.some(d=>d.t==='at'); const blitzG=gens.some(g=>g.trait==='blitz');
   let s=0;
-  for(const a of armies) for(const d of a.divs){ let v=UNITS[d.t][mode]*vet(d)[mode]*(d.hp/maxHpD(d))*(a.org/100)*(1+a.xp*0.05);
+  for(const a of armies) for(const d of a.divs){ let v=UNITS[d.t][mode]*ECO.ulMul(owner,d.t)*vet(d)[mode]*(d.hp/maxHpD(d))*(a.org/100)*(1+a.xp*0.05);
     if(mode==='atk'&&d.t==='tank') v*=hasAT?0.7:1.15;
     if(mode==='atk'&&blitzG&&(d.t==='tank'||d.t==='mot')) v*=1.25;
     s+=v; }
   for(const g of gens) s+=g[mode]*(g.hp/g.maxHp);
   s*=genBonus(gens,mode);
+  { const pa=armies[0]&&P[armies[0].prov], air=pa&&pa.owner===owner?ECO.facLvl(pa,'air'):0; s*=1+.06*air+.02*ECO.techLvl(owner); } // aeroporto da cidade e pesquisa do país
   if(mode==='atk'&&fx(prov,'inspirar',owner)) s*=1.2+(gens.some(g=>g.trait==='inspirador')?.1:0);
   if(mode==='def'&&fx(prov,'entrinch',owner)) s*=1.4;
   return s;
@@ -446,8 +515,9 @@ function attack(armies,gens,from,to){
   const p=P[to], o=(armies[0]||gens[0]).owner;
   const dA=armiesAt(to).filter(x=>atWar(x.owner,o)), dG=gensAt(to).filter(x=>atWar(x.owner,o));
   const allD=dA.flatMap(a=>a.divs), allA=armies.flatMap(a=>a.divs);
-  const terr=(p.cap?1.25:1.1);
-  const ap=sidePower(armies,gens,'atk',from,allD)*rnd(.85,1.2), dp=sidePower(dA,dG,'def',to,allA)*terr*rnd(.85,1.2);
+  const terr=(p.cap?1.4:p.owner===p.core?1.25:1.1); // defender em casa leva vantagem
+  const hist=(o==='GER'&&o!==S.me&&S.year<=1942?1.18:1), histD=(dA[0]&&dA[0].owner==='GER'&&dA[0].owner!==S.me?1.15:1); // Wehrmacht: ofensiva forte no início, defesa tenaz depois
+  const ap=sidePower(armies,gens,'atk',from,allD)*rnd(.85,1.2)*hist*(window.__landing?.85:1), dp=sidePower(dA,dG,'def',to,allA)*terr*rnd(.85,1.2)*histD;
   const win=ap>dp;
   const r={prov:p.name,win,terr,
     att:{t:o,gens:gens.map(g=>g.name),divs:count(allA),p:Math.round(ap)},
@@ -481,9 +551,9 @@ function killGen(g,why){ S.gens=S.gens.filter(x=>x!==g); (S.deadGens=S.deadGens|
 function levelUp(g){ if(!S.gens.includes(g)) return; while(g.xp>=g.lvl*1.2&&g.lvl<5){ g.xp-=g.lvl*1.2; g.lvl++; g.maxHp+=4; g.hp+=4; g.atk+=1.5; g.def+=1; if(g.owner===S.me) log(`⭐ ${g.name} subiu para o nível ${g.lvl}!`);} }
 
 // =================== MOVIMENTO ===================
-function move(u,to){
+function move(u,to,sea){
   const p=P[to];
-  if(u.mp<=0||!P[u.prov].nb.includes(to)||!canEnter(u.owner,p)) return false;
+  if(u.mp<=0||(!sea&&!P[u.prov].nb.includes(to))||!canEnter(u.owner,p)) return false;
   const from=u.prov, isArmy=!!u.divs;
   // generais que acompanham este exército
   const escort=isArmy?S.gens.filter(g=>g.prov===from&&g.owner===u.owner&&g.attach===u.id):[];
@@ -499,7 +569,8 @@ function move(u,to){
     if(u.owner===S.me){ startTactical(A,G,from,to,win=>{ advance(u,escort,to,win); if(win&&!isArmy) A.forEach(a=>{ if(S.armies.includes(a)) a.prov=to; }); sel=null; render(); checkWin(); }); return true; }
     advance(u,escort,to,attack(A,G,from,to)); return true;
   }
-  const mc=ECO.moveCost(u.owner,from,to); u.mp=Math.max(0,u.mp-mc); escort.forEach(g=>g.mp=Math.max(0,g.mp-mc));
+  if(isArmy&&armiesAt(to).filter(x=>x.owner===u.owner).reduce((n,x)=>n+x.divs.length,0)+u.divs.length>ECO.PROV_CAP){ if(u.owner===S.me) log(`Limite de ${ECO.PROV_CAP} divisões por província em ${p.name}.`); return false; }
+  const mc=sea?1:ECO.moveCost(u.owner,from,to); u.mp=Math.max(0,u.mp-mc); escort.forEach(g=>g.mp=Math.max(0,g.mp-mc));
   advance(u,escort,to,true); return true;
 }
 function advance(u,escort,to,win){
@@ -516,7 +587,7 @@ function advance(u,escort,to,win){
 function checkCapitulation(t,by){ if(!alive(t)) return;
   const core=P.filter(p=>p.core===t), held=core.filter(p=>p.owner===t).length;
   const capLost=P[C[t].capProv].owner!==t;
-  if(!owned(t).length||(capLost&&(held<core.length*0.5||!S.armies.some(a=>a.owner===t)))) capitulate(t,by); }
+  if(!owned(t).length||(capLost&&(held<core.length*0.4||!S.armies.some(a=>a.owner===t)))) capitulate(t,by); }
 function autoAttach(){ for(const g of S.gens){ const a=S.armies.find(x=>x.id===g.attach);
   if(!a||a.prov!==g.prov){ const here=armiesAt(g.prov).filter(x=>x.owner===g.owner&&!S.gens.some(o=>o!==g&&o.attach===x.id));
     g.attach=here.length?here.reduce((x,y)=>x.divs.length>=y.divs.length?x:y).id:null; } } }
@@ -562,7 +633,8 @@ function aiWarPlan(t){
   const mine=strength(t), edge=(C[t].ideo==='Democracia'?.8:C[t].ideo==='Fascismo'?.35:.5)*(idle>12?.6:1);
   // histórico: só potências expansionistas começam guerras por conta própria; democracias só contra o Eixo; neutros pequenos (Suíça, Suécia, Irlanda...) nunca
   const AGG=['GER','ITA','URS'];
-  const cand=[...nb].filter(o=>(AGG.includes(t)||((t==='UK'||t==='FRA')&&C[o].fac==='Eixo'))&&alive(o)&&!histBlocked(t,o)&&!atWar(t,o)&&!allied(t,o)&&mine>=strength(o)*(calm?.25:edge)&&!(o===S.me&&S.turn<6));
+  const AXL=['GER','ITA','HUN','ROM','BUL','SVK','FIN'];
+  const cand=[...nb].filter(o=>((t==='URS'?AXL.includes(o):AGG.includes(t))||((t==='UK'||t==='FRA')&&C[o].fac==='Eixo'))&&alive(o)&&!histBlocked(t,o)&&!atWar(t,o)&&!allied(t,o)&&mine>=strength(o)*(calm?.25:edge)&&!(o===S.me&&S.turn<6));
   if(!cand.length) return;
   // pesos: ressentimento (províncias nossas nas mãos deles) e fraqueza do alvo
   const w=cand.map(o=>(1+P.filter(q=>q.core===t&&q.owner===o).length)*Math.min(3,mine/Math.max(1,strength(o))));
@@ -586,9 +658,22 @@ function aiHistory(t){ if(t===S.me) return; S.hist=S.hist||{}; const now=S.year*
     if(e.req&&!atWar(e.req[0],e.req[1])) return; if(e.t===S.me&&S.turn<2) return; // dá um respiro ao jogador no começo
     declareWar(t,e.t,t==='URS'); S.hist[i]=1; }); }
 // doutrina histórica: quanto menor, mais disposto a atacar com vantagem pequena (blitzkrieg alemão, defensiva francesa/soviética no início)
-const aiDoc=t=>{ const y=S.year; return t==='GER'?(y<=1942?.8:1):t==='URS'?(y<=1941?1.25:y>=1943?.8:1):t==='ITA'?1.25:t==='FRA'?1.25:t==='UK'?1.1:t==='POL'?1.15:t==='FIN'?.95:1; };
+const aiDoc=t=>{ const y=S.year, ov=1+Math.max(0,(owned(t).length-70)/55); /* excesso de território: o império perde fôlego */ return ov*(t==='GER'?(y<=1942?.8:1):t==='URS'?(y<=1942?1.4:y>=1944?.85:1.1):t==='ITA'?1.25:t==='FRA'?1.25:t==='UK'?1.1:t==='POL'?1.15:t==='FIN'?.95:1); };
+// IA junta exércitos pequenos na mesma província (até 10 divisões), em vez de deixar dezenas de pilhas paradas
+function aiMerge(t){ const by={}; S.armies.filter(a=>a.owner===t).forEach(a=>(by[a.prov]=by[a.prov]||[]).push(a));
+  for(const id in by){ const as=by[id].sort((x,y)=>y.divs.length-x.divs.length); if(as.length<2) continue;
+    for(let i=0;i<as.length;i++){ const m=as[i]; if(!S.armies.includes(m)) continue; for(let j=as.length-1;j>i;j--){ const a=as[j]; if(!S.armies.includes(a)||m.divs.length+a.divs.length>10) continue;
+      m.divs.push(...a.divs); m.org=Math.min(m.org,a.org); m.mp=Math.min(m.mp,a.mp); m.xp=Math.max(m.xp||0,a.xp||0); S.armies=S.armies.filter(x=>x!==a); } } }
+  autoAttach(); }
+// neutros históricos entram na guerra pelo calendário, ao lado de um bloco (Espanha → Eixo; Portugal, Turquia, Suécia → Aliados), atacando o inimigo mais fraco que toca suas fronteiras
+const BAND={ESP:{s:'Eixo',d:[1940,9]},POR:{s:'Aliados',d:[1941,9]},TUR:{s:'Aliados',d:[1943,6]},SWE:{s:'Aliados',d:[1943,9]},NOR:{s:'Aliados',d:[1941,0]},DEN:{s:'Aliados',d:[1941,0]},SUI:null,IRL:null};
+function aiBand(t){ const b=BAND[t]; if(!b||t===S.me||!alive(t)||S.year*12+S.month<b.d[0]*12+b.d[1]||Math.random()>.2||inWar(t)) return;
+  const foesF=b.s==='Eixo'?'Aliados':'Eixo'; const nb=new Set(owned(t).flatMap(q=>q.nb.flatMap(j=>[P[j].owner,...P[j].nb.map(k=>P[k].owner)]))); nb.delete(t);
+  const AX=['GER','ITA','HUN','ROM','BUL','SVK','FIN'], isFoe=o=>b.s==='Eixo'?(C[o].fac==='Aliados'||['UK','FRA','POR','GRE'].includes(o)):(AX.includes(o)||C[o].fac==='Eixo'||[...S.wars].some(w=>w.split('|').includes(o)&&w.split('|').some(x=>x!==o&&(C[x].fac==='Aliados'||x==='UK'||x==='FRA'))&&o==='ESP'));
+  const cand=[...nb].filter(o=>alive(o)&&isFoe(o)&&!allied(t,o)&&!atWar(t,o)&&!(o===S.me&&S.turn<8)&&strength(t)>=strength(o)*.45).sort((x,y)=>strength(x)-strength(y));
+  if(cand.length) declareWar(t,cand[0],true); }
 function aiTurn(t){
-  const c=S.ctry[t];
+  const c=S.ctry[t]; aiMerge(t); aiBand(t);
   aiHistory(t);
   aiWarPlan(t);
   if(t==='ITA'&&S.year===1940&&S.month===5&&!S.axisActive){S.axisActive=true;declareWar('ITA','FRA');declareWar('ITA','UK');}
@@ -601,8 +686,11 @@ function aiTurn(t){
     const spot=mine.filter(p=>ECO.canBuild(t,p.id,kind)).sort((a,b)=>(b.slots-b.civ-b.mil)-(a.slots-a.civ-a.mil)||b.pop-a.pop)[0];
     if(spot) ECO.startBuild(t,spot.id,kind); else break;
   }
+  aiNavy(t);
+  if(c.money>=450&&Math.random()<.12){ const k=['tank','inf','art','at','mot'].sort((a,b)=>ECO.unitLvl(t,a)-ECO.unitLvl(t,b)||Math.random()-.5).find(x=>ECO.canUpg(t,x)); if(k) ECO.upgrade(t,k); } // IA moderniza tropas
+  if(c.money>=300&&Math.random()<.1){ const k=['ins','dep','air'][Math.floor(Math.random()*3)], q=owned(t).filter(x=>ECO.canFac(t,x.id,k)).sort((a,b)=>b.pop-a.pop)[0]; if(q) ECO.startFac(t,q.id,k); } // IA investe em instalações
   if(c.money>=260&&Math.random()<.12){ const fr=q=>q.nb.filter(j=>atWar(t,P[j].owner)).length; // IA liga a rede de estradas a partir da capital, priorizando a frente
-    const sp=owned(t).filter(q=>ECO.canInfra(t,q.id)&&(q.cap||q.nb.some(j=>P[j].owner===t&&ECO.infraLvl(P[j])>=1))).sort((a,b)=>fr(b)-fr(a)||b.pop-a.pop)[0]; if(sp) ECO.startInfra(t,sp.id); }
+    const sp=owned(t).filter(q=>ECO.canInfra(t,q.id)&&ECO.infraLvl(q)<(c.money>1200?5:3)&&(q.cap||q.nb.some(j=>P[j].owner===t&&ECO.infraLvl(P[j])>=1))).sort((a,b)=>fr(b)-fr(a)||b.pop-a.pop)[0]; if(sp) ECO.startInfra(t,sp.id); }
   for(let guard=0;guard<12&&c.money>=UNITS.inf.cost*.6&&(war||S.armies.filter(a=>a.owner===t).length<C[t].arm+3);guard++){
     const r=Math.random(); let u=C[t].ic>=25&&c.money>=100&&r<.25?'tank':c.money>=60&&r<.4?'mot':c.money>=50&&r<.6?'art':r<.75?'at':'inf';
     let pool=owned(t).filter(p=>ECO.canRecruit(t,p.id,u)); if(!pool.length){ u='inf'; pool=owned(t).filter(p=>ECO.canRecruit(t,p.id,u)); }
@@ -616,23 +704,28 @@ function aiTurn(t){
     if(front&&myA.length){ const weak=myA.some(a=>a.divs.some(d=>d.hp<maxHpD(d)*.5));
       if(weak&&!g.cd.reagrupar) useAbility(g,'reagrupar');
       else if(!g.cd.inspirar) useAbility(g,'inspirar');
-      else if(P[g.prov].nb.some(j=>threat(j,t)>myA.reduce((s,a)=>s+a.divs.length,0))&&!g.cd.entrinch) useAbility(g,'entrinch'); }
-    if(!myA.length){ const step=bfsStep(g.prov,p=>armiesAt(p.id).some(a=>a.owner===t&&!S.gens.some(o=>o.attach===a.id)),t);
-      if(step!==null&&!threat(step,t)) move(g,step); }
+      else if(P[g.prov].nb.some(j=>threat(j,t)>myA.reduce((s,a)=>s+a.divs.length,0))&&!g.cd.entrinch) useAbility(g,'entrinch');
+      if(war&&!g.cd.blitz&&myA.some(a=>a.org>=50)&&P[g.prov].nb.some(j=>atWar(t,P[j].owner))&&Math.random()<.7) useAbility(g,'blitz'); } // ordem de avanço antes de atacar
+    if(!myA.length){ // general sem tropas corre para o exército mais próximo da frente (prefere os que já estão ao lado do inimigo)
+      const free=p=>armiesAt(p.id).some(a=>a.owner===t&&!S.gens.some(o=>o!==g&&o.attach===a.id));
+      const step=bfsStep(g.prov,p=>free(p)&&p.nb.some(j=>atWar(t,P[j].owner)),t)??bfsStep(g.prov,free,t);
+      if(step!==null&&(!threat(step,t)||war)) move(g,step); }
   }
   for(const a of S.armies.filter(a=>a.owner===t)){
     while(S.armies.includes(a)&&a.mp>0){
       const here=P[a.prov];
       const targets=here.nb.map(j=>P[j]).filter(p=>atWar(t,p.owner));
+      const exposed=(to)=>armiesAt(a.prov).filter(x=>x.owner===t).length===1&&here.nb.some(j=>j!==to&&threat(j,t)>=a.divs.length*.5); // não abandona uma província ameaçada
+      const lead=S.gens.find(g=>g.attach===a.id), gk=lead?(lead.trait==='ofensiva'||lead.trait==='raposa'||lead.trait==='blitz'?.8:lead.lvl>=2?.88:.94):1; // general no comando deixa o exército mais agressivo
       const mine=sidePower([a],S.gens.filter(g=>g.attach===a.id),'atk',a.prov,[]);
       if(targets.length){
         const sc=targets.map(p=>({p,e:sidePower(armiesAt(p.id).filter(x=>atWar(x.owner,t)),gensAt(p.id).filter(x=>atWar(x.owner,t)),'def',p.id,[])})).sort((x,y)=>x.e-y.e);
-        if(sc[0].e===0||mine>sc[0].e*(war&&S.turn-(S.lastWar||0)>6?.95:1.1)*aiDoc(t)){ move(a,sc[0].p.id); continue; }
+        if(sc[0].e===0||mine>sc[0].e*(war&&S.turn-(S.lastWar||0)>6?.95:1.1)*aiDoc(t)*gk){ if(!exposed(sc[0].p.id)){ if(move(a,sc[0].p.id)) continue; break; } }
         break;
       }
       if(!war||a.org<35) break;
-      const step=bfsStep(a.prov,p=>atWar(t,p.owner),t); if(step===null) break;
-      if(threat(step,t)&&mine<=sidePower(armiesAt(step).filter(x=>atWar(x.owner,t)),gensAt(step).filter(x=>atWar(x.owner,t)),'def',step,[])*1.05*aiDoc(t)) break;
+      const step=bfsStep(a.prov,p=>atWar(t,p.owner),t); if(step===null||exposed(step)) break;
+      if(threat(step,t)&&mine<=sidePower(armiesAt(step).filter(x=>atWar(x.owner,t)),gensAt(step).filter(x=>atWar(x.owner,t)),'def',step,[])*1.05*aiDoc(t)*gk) break;
       if(!move(a,step)) break;
     }
   }
@@ -654,21 +747,72 @@ function runPending(next){
   focus(P[b.to].xy); log(`⚠ ${C[b.u.owner].n} está atacando ${P[b.to].name}! Defenda sua posição.`);
   startTactical(A,G,b.from,b.to,win=>{ advance(b.u,b.escort,b.to,win); if(win&&!b.isArmy) A.forEach(a=>{ if(S.armies.includes(a)) a.prov=b.to; }); render(); runPending(next); });
 }
+// =================== MARINHA ===================
+const fleetsAt=z=>S.fleets.filter(f=>f.ships.length&&f.z===z);
+function addShip(t,provId,k){ const z=P[provId].sea; if(z===undefined) return; let f=S.fleets.find(x=>x.owner===t&&x.z===z);
+  if(!f){ f={id:S.fid++,owner:t,z,ships:[],mp:1}; S.fleets.push(f); } f.ships.push({t:k,hp:ECO.SHIPS[k].hp}); if(t===S.me) log(`${ECO.SHIPS[k].n} pronto em ${P[provId].name}.`); }
+const shipMax=s=>ECO.SHIPS[s.t].hp, fleetHp=f=>f.ships.reduce((n,s)=>n+s.hp,0)/Math.max(1,f.ships.reduce((n,s)=>n+shipMax(s),0));
+function fleetPow(f,vs){ return f.ships.reduce((n,s)=>{ const d=ECO.SHIPS[s.t]; let a=d.atk*(s.hp/d.hp); if(s.t==='sub'&&vs) a*=vs.ships.some(x=>x.t==='dd')?.7:1.4; if(vs&&vs.ships.every(x=>x.t==='sub')&&s.t==='dd') a*=1.5; return n+a+d.def*.4*(s.hp/d.hp); },0); }
+function navalFight(A,D){ for(let r=0;r<10&&A.ships.length&&D.ships.length;r++){
+    const a=fleetPow(A,D)*.28*(.7+Math.random()*.6), d=fleetPow(D,A)*.28*(.7+Math.random()*.6);
+    for(const [fl,dm] of [[D,a],[A,d]]){ let left=dm; while(left>0&&fl.ships.length){ const s=fl.ships[Math.floor(Math.random()*fl.ships.length)], x=Math.min(left,s.hp,3+Math.random()*3); s.hp-=x; left-=x; if(s.hp<=.01) fl.ships.splice(fl.ships.indexOf(s),1); } } }
+  S.fleets=S.fleets.filter(f=>f.ships.length); return A.ships.length&&!D.ships.length; }
+function moveFleet(f,z){ if(f.mp<=0||!NZ[f.z].nb.includes(z)) return false; const from=f.z; f.mp=0;
+  const foe=fleetsAt(z).find(x=>atWar(x.owner,f.owner));
+  if(foe&&(f.owner===S.me||foe.owner===S.me)&&window.NAVAL&&!NAVAL.active&&!(T&&!T.over&&document.getElementById('tac')&&!document.getElementById('tac').hidden)){ // batalha naval 3D quando você participa
+    const me=f.owner===S.me?'a':'d'; NAVAL.start({a:{owner:f.owner,ships:f.ships},d:{owner:foe.owner,ships:foe.ships},me,zone:NZ[z].n,seed:S.turn+z,done:r=>{
+      f.ships=r.a; foe.ships=r.d; S.fleets=S.fleets.filter(x=>x.ships.length); const won=r.win==='a'&&f.ships.length>0; if(won&&foe.ships.length){ const out=NZ[z].nb.find(q=>q!==from); if(out!==undefined) foe.z=out; else { foe.ships=[]; S.fleets=S.fleets.filter(x=>x.ships.length); } }
+      log(`⚓ Batalha naval em ${NZ[z].n}: ${won?(f.owner===S.me?'vitória!':'sua frota foi vencida.'):f.ships.length?(f.owner===S.me?'frota inimiga resistiu.':'ataque repelido.'):'frota atacante destruída.'}`);
+      if(won) f.z=z; else if(f.ships.length) f.z=from; render(); } }); return true; }
+  if(foe){ const nm=`${C[f.owner].n} × ${C[foe.owner].n} em ${NZ[z].n}`; const won=navalFight(f,foe);
+    if(f.owner===S.me||foe.owner===S.me) log(`⚓ Batalha naval: ${nm}. ${won?(f.owner===S.me?'Vitória!':'Derrota: frota destruída ou expulsa.'):(f.ships.length?(f.owner===S.me?'A frota inimiga resistiu e você recuou.':'Ataque repelido.'):(f.owner===S.me?'Sua frota foi destruída.':'Ataque inimigo destruído.'))}`);
+    if(f.ships.length&&won) f.z=z; else if(f.ships.length) f.z=from; return true; }
+  f.z=z; const m=S.fleets.find(x=>x!==f&&x.owner===f.owner&&x.z===z); if(m){ m.ships.push(...f.ships); f.ships=[]; S.fleets=S.fleets.filter(x=>x!==f); if(selFleet===f.id) selFleet=m.id; } return true; }
+let selFleet=null;
+function clickSea(z){ if(svg.dataset.jd) return; const f=S.fleets.find(x=>x.id===selFleet);
+  if(f&&f.owner===S.me&&f.z!==z&&NZ[f.z].nb.includes(z)){ if(f.mp<=0) log('Esta frota já se moveu neste turno.'); else moveFleet(f,z); render(); return; }
+  selFleet=null; render(); }
+function clickFleet(e,id){ e.stopPropagation(); const f=S.fleets.find(x=>x.id===id); if(!f) return; if(f.owner===S.me){ selFleet=id; sel=null; tab='prov'; render(); tip('fleet'); } else { const m=S.fleets.find(x=>x.id===selFleet); if(m&&m.owner===S.me&&NZ[m.z].nb.includes(f.z)) clickSea(f.z); } }
+// ---------- desembarque anfíbio e bloqueio ----------
+const fleetCap=f=>f.ships.filter(s=>s.t==='trn').length*4;
+function landFleet(u){ const z=P[u.prov].sea; if(z===undefined||u.mp<=0) return null; if(fleetsAt(z).some(x=>atWar(x.owner,u.owner))) return null; return S.fleets.find(f=>f.owner===u.owner&&f.z===z&&f.mp>0&&fleetCap(f)>=u.divs.length)||null; }
+function landTargets(u){ if(!u||!u.divs||!landFleet(u)) return []; const z=P[u.prov].sea; return P.filter(q=>q.sea!==undefined&&q.id!==u.prov&&!P[u.prov].nb.includes(q.id)&&(q.sea===z||NZ[z].nb.includes(q.sea))&&canEnter(u.owner,q)&&!(q.owner===u.owner&&P[u.prov].owner===u.owner&&false)).map(q=>q.id); }
+function amphib(u,id){ const f=landFleet(u); if(!f||!landTargets(u).includes(id)) return false; f.mp=0; window.__landing=true; const n=P[id].name, ok=move(u,id,true); window.__landing=false; if(S.armies.includes(u)) u.mp=0; if(u.owner===S.me) log(`🚢 Desembarque anfíbio em ${n}.`); return ok; }
+function nzNext(a,b){ if(a===b) return undefined; const prev=new Map([[a,null]]), q=[a]; while(q.length){ const x=q.shift(); if(x===b) break; for(const y of NZ[x].nb) if(!prev.has(y)){ prev.set(y,x); q.push(y); } } if(!prev.has(b)) return undefined; let c=b; while(prev.get(c)!==a) c=prev.get(c); return c; }
+const NHOME={GER:2,UK:2,FRA:1,ITA:7,URS:5,SWE:5,TUR:9,ESP:6,POR:1,NOR:3,DEN:2,FIN:5,POL:5,ROM:10,BUL:10,GRE:9,YUG:7,NED:2,BEL:2,IRL:0};
+function aiNavy(t){ const c=S.ctry[t], war=inWar(t), ports=owned(t).filter(p=>p.sea!==undefined);
+  if(!ports.length) return;
+  if(c.money>=500&&Math.random()<.15){ const q=ports.filter(p=>ECO.canPort(t,p.id)).sort((a,b)=>(b.port||0)-(a.port||0)||b.pop-a.pop).filter(p=>(p.port||0)<(c.money>1200?4:2))[0]; if(q) ECO.startPort(t,q.id); }
+  if(c.money>=250&&(war||S.fleets.filter(f=>f.owner===t).length<2)&&Math.random()<(war?.38:.14)){ const ks=Object.keys(ECO.SHIPS).filter(k=>c.money>=ECO.SHIPS[k].cost*1.5), k=ks[Math.floor(Math.random()*ks.length)], q=ports.filter(p=>k&&ECO.canShip(t,p.id,k)).sort(()=>Math.random()-.5)[0]; if(q) ECO.startShip(t,q.id,k); }
+  // transportes e desembarque da IA
+  if(war&&c.money>=200&&Math.random()<.12&&!S.fleets.some(f=>f.owner===t&&fleetCap(f)>0)){ const q=ports.filter(p=>ECO.canShip(t,p.id,'trn'))[0]; if(q) ECO.startShip(t,q.id,'trn'); }
+  for(const f of S.fleets.filter(x=>x.owner===t&&x.mp>0&&fleetCap(x)>0)){ if(Math.random()>.35) continue; const a=S.armies.find(x=>x.owner===t&&x.mp>0&&P[x.prov].sea===f.z&&x.divs.length>=3&&fleetCap(f)>=x.divs.length); if(!a) continue;
+    const mine=sidePower([a],[],'atk',a.prov,[]), tg=landTargets(a).filter(id=>atWar(t,P[id].owner)).map(id=>({id,e:sidePower(armiesAt(id).filter(x=>atWar(x.owner,t)),[],'def',id,[])})).filter(x=>mine>x.e*1.3).sort((x,y)=>x.e-y.e)[0]; if(tg) amphib(a,tg.id); }
+  for(const f of S.fleets.filter(x=>x.owner===t&&x.mp>0&&x.ships.length)){ const foes=S.fleets.filter(x=>atWar(x.owner,t)&&x.ships.length);
+    if(!foes.length||!NZ[f.z].nb.some(z=>fleetsAt(z).some(x=>atWar(x.owner,t)))){ // sem inimigo à vista: bloqueia o porto inimigo mais próximo ou volta à zona de patrulha
+      if(f.ships.every(s=>s.t==='trn')) continue; let goal=t==='GER'&&f.ships.every(s=>s.t==='sub')&&S.year>=1940?0:NHOME[t];
+      if(war){ const ez=P.filter(q=>q.sea!==undefined&&(q.port||0)>=1&&atWar(t,q.owner)).map(q=>q.sea); let best=null; for(const z of ez){ let d=0,x=f.z; while(x!==z&&d<12){ const n2=nzNext(x,z); if(n2===undefined) break; x=n2; d++; } if(x===z&&(best===null||d<best.d)) best={z,d}; } if(best&&fleetPow(f)>=6) goal=best.z; }
+      if(goal!==undefined&&goal!==f.z){ const st=nzNext(f.z,goal); if(st!==undefined&&!fleetsAt(st).some(x=>atWar(x.owner,t)&&fleetPow(x,f)>fleetPow(f,x)*.9)) moveFleet(f,st); } continue; }
+    const near=NZ[f.z].nb.map(z=>fleetsAt(z).find(x=>atWar(x.owner,t))).filter(Boolean).sort((a,b)=>fleetPow(a)-fleetPow(b))[0];
+    if(near&&fleetPow(f,near)>fleetPow(near,f)*1.25) moveFleet(f,near.z); } }
 function endTurnRest(){
   for(const q of [...S.queue]){ if(--q.left>0) continue; S.queue.splice(S.queue.indexOf(q),1); if(!alive(q.t)) continue;
+    if(q.ship){ if(P[q.prov].owner===q.t) addShip(q.t,q.prov,q.u); continue; }
     const cap=C[q.t].capProv; const at=(q.prov!==undefined&&P[q.prov].owner===q.t)?q.prov:P[cap].owner===q.t?cap:(owned(q.t)[0]||{}).id; if(at===undefined) continue;
     const ex=armiesAt(at).find(a=>a.owner===q.t&&a.divs.length<10);
     const xp0=ECO.startXp(at); if(ex) ex.divs.push(newDiv(q.u,xp0)); else { const na=addArmy(q.t,at,[q.u]); na.divs[0].xp=xp0; }
     if(q.t===S.me) log(`Nova divisão de ${UNITS[q.u].n} pronta em ${P[at].name}.`); }
   ECO.tickBuilds();
-  for(const t in C){ if(!alive(t)) continue; const c=S.ctry[t]; ECO.growMonth(t); c.money+=income(t);
+  for(const t in C){ if(!alive(t)) continue; const c=S.ctry[t]; ECO.growMonth(t); ECO.techTick(t); c.money+=income(t);
     const w=inWar(t); c.stab=Math.max(0,Math.min(100,c.stab+(w?(c.ws<40?-2:0):1))); c.ws=Math.max(0,Math.min(100,c.ws+(w?-0.5:0))); }
   S.turn++;
   for(const a of S.armies){ const home=P[a.prov].owner===a.owner||allied(a.owner,P[a.prov].owner);
     const log2=S.gens.some(g=>g.attach===a.id&&g.trait==='logistico')?2:1;
-    a.org=Math.min(100,a.org+(home?12:5)*log2);
-    if(home) a.divs.forEach(d=>d.hp=Math.min(maxHpD(d),d.hp+UNITS[d.t].hp*(0.08+0.04*Math.min(3,ECO.milOf(P[a.prov])))));
+    const dep=P[a.prov].owner===a.owner?ECO.facLvl(P[a.prov],'dep'):0;
+    a.org=Math.min(100,a.org+(home?12:5)*log2+3*dep);
+    if(home) a.divs.forEach(d=>d.hp=Math.min(maxHpD(d),d.hp+UNITS[d.t].hp*(0.08+0.04*Math.min(3,ECO.milOf(P[a.prov]))+0.03*dep)));
     a.mp=speed(a); }
+  for(const f of S.fleets) f.mp=1;
   for(const g of S.gens){ g.mp=2+(g.trait==='raposa'?1:0); g.hp=Math.min(g.maxHp,g.hp+2); for(const k in g.cd) if(g.cd[k]>0) g.cd[k]--; }
   S.fx=S.fx.filter(e=>e.until>=S.turn);
   autoAttach();
@@ -711,9 +855,10 @@ function setupMap(){
     <path id="roads" fill="none" stroke="#6e4f2c" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
     <path id="rails" fill="none" stroke="#1d1b17" stroke-width="3.4" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
     <path id="railsd" fill="none" stroke="#e8e0c0" stroke-width="1.3" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" pointer-events="none"/>
+    <g id="infraB" pointer-events="none"></g>
     <g id="hl"></g>
     <g id="seas" font-family="Georgia" font-style="italic" fill="#e9f1ee" fill-opacity=".55" text-anchor="middle" pointer-events="none">${SEAS.map(([n,lo,la,s])=>{const [x,y]=proj([lo,la]);return `<text x="${x}" y="${y}" font-size="${s}" letter-spacing="${s*.35}">${n}</text>`;}).join('')}</g>
-    <g id="labels"></g><g id="units"></g>
+    <g id="seaN"></g><g id="labels"></g><g id="units"></g>
   </g>`;
   setVB0();
   let drag=null;
@@ -758,10 +903,12 @@ function renderMapLayers(){
   for(const k in BORD){ const [i,j]=k.split('-').map(Number); const oi=P[i].owner,oj=P[j].owner;
     if(oi!==oj){ if((oi===me&&atWar(me,oj))||(oj===me&&atWar(me,oi))) fr+=BORD[k]; else b+=BORD[k]; } }
   document.getElementById('borders').setAttribute('d',b); document.getElementById('front').setAttribute('d',fr);
-  { let rd='',rl=''; for(const q of P){ const a=ECO.infraLvl(q); if(!a) continue; for(const j of q.nb){ if(j<q.id) continue; const l=Math.min(a,ECO.infraLvl(P[j])); if(!l) continue; const seg=`M${q.xy[0]},${q.xy[1]}L${P[j].xy[0]},${P[j].xy[1]}`; if(l>=2) rl+=seg; else rd+=seg; } }
+  { let rd='',rl=''; for(const q of P){ const a=ECO.infraLvl(q); if(!a) continue; for(const j of q.nb){ if(j<q.id) continue; const l=Math.min(a,ECO.infraLvl(P[j])); if(!l) continue; const seg=`M${q.xy[0]},${q.xy[1]}L${P[j].xy[0]},${P[j].xy[1]}`; if(l>=3) rl+=seg; else rd+=seg; } }
+    { const zz=VB.w/1000, r0=Math.max(2.4,6.4*zz); document.getElementById('infraB').innerHTML=zz<2?P.filter(q=>(q.infra||0)>=1&&(q.owner===me||allied(me,q.owner))).map(q=>`<g transform="translate(${q.xy[0]+r0*1.5},${q.xy[1]+r0*1.5})"><circle r="${r0}" fill="${q.infra>=3?'#2a2a28':'#6e4f2c'}" stroke="#e8e0c0" stroke-width="${r0*.18}"/><text y="${r0*.38}" text-anchor="middle" font-size="${r0*1.15}" font-weight="700" fill="#fff" font-family="system-ui">${q.infra}</text></g>`).join(''):''; } // selo de nível da infraestrutura
     document.getElementById('roads').setAttribute('d',rd); document.getElementById('rails').setAttribute('d',rl); document.getElementById('railsd').setAttribute('d',rl); }
   const tg=u&&u.mp>0?P[u.prov].nb.filter(j=>canEnter(u.owner,P[j])):[];
-  document.getElementById('hl').innerHTML=tg.map(j=>`<path class="${atWar(me,P[j].owner)||armiesAt(j).some(x=>atWar(x.owner,me))?'atk':'tgt'}" d="${P[j].d}"/>`).join('');
+  const lt=u&&u.divs&&u.owner===me?landTargets(u):[];
+  document.getElementById('hl').innerHTML=lt.map(j=>`<path d="${P[j].d}" fill="#3a9ad040" stroke="#5ab4e8" stroke-width="1.8" stroke-dasharray="6 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`).join('')+tg.map(j=>`<path class="${atWar(me,P[j].owner)||armiesAt(j).some(x=>atWar(x.owner,me))?'atk':'tgt'}" d="${P[j].d}"/>`).join('');
   const z=VB.w/1000, us=Math.max(3.2,9*z);
   if(mode==='pick'){ // escolha: nome grande + bandeira em destaque no centro de cada país
     document.getElementById('units').innerHTML='';
@@ -784,20 +931,29 @@ function renderMapLayers(){
       +(p.civ?`<rect x="${x+us*.15}" y="${y+us*.2}" width="${us*.55}" height="${us*1.1}" fill="#7fa3d1"/><text x="${x+us*.95}" y="${y+us*1.1}" font-size="${us*.85}" fill="#ece6d4" font-family="system-ui" font-weight="700">${p.civ}</text>`:'')
       +(p.mil?`<rect x="${x+us*1.75}" y="${y+us*.2}" width="${us*.55}" height="${us*1.1}" fill="#d9776f"/><text x="${x+us*2.5}" y="${y+us*1.1}" font-size="${us*.85}" fill="#ece6d4" font-family="system-ui" font-weight="700">${p.mil}</text>`:'')+'</g>'; }).join('');
   const byProv={}; S.armies.forEach(x=>(byProv[x.prov]=byProv[x.prov]||[]).push(x));
-  let h='';
+  let h=z<1.2?P.filter(q=>q.slots>=5||q.cap||(q.port||0)>=1).map(q=>{ const [x,y]=q.xy, r=us*(q.cap?.75:q.slots>=7?.62:.5), col=C[q.owner].col, big=q.slots>=7||q.cap;
+    return `<g pointer-events="none"><circle cx="${x}" cy="${y}" r="${r*1.25}" fill="#1c1810" opacity=".55"/><circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="#f1e6c2" stroke-width="${us*.09}"/>`
+      +(q.cap?`<path d="${star(x,y,r*.72)}" fill="#f4d56a" stroke="#4a3810" stroke-width="${us*.05}"/>`:`<path d="M${x-r*.5} ${y+r*.4}V${y-r*.1}L${x-r*.2} ${y-r*.1}V${y-r*.45}L${x+r*.1} ${y-r*.45}V${y-r*.1}L${x+r*.5} ${y-r*.1}V${y+r*.4}Z" fill="#f4eed8" stroke="#1c1810" stroke-width="${us*.04}"/>${big?`<path d="M${x-r*.5} ${y-r*.1}L${x} ${y-r*.72}L${x+r*.5} ${y-r*.1}" fill="none" stroke="#f4eed8" stroke-width="${us*.07}"/>`:''}`)
+      +((q.port||0)>=1?(()=>{ const bk=ECO.blockaded(q); return `<circle cx="${x+r*1.25}" cy="${y+r*1.05}" r="${us*.62}" fill="${bk?'#7a1f1f':'#16465c'}" stroke="#e8f4f8" stroke-width="${us*.07}"/>${icoG('port',x+r*1.25,y+r*1.05,us*.85,'#e8f4f8')}${bk?`<path d="M${x+r*1.25-us*.5} ${y+r*1.05-us*.5}L${x+r*1.25+us*.5} ${y+r*1.05+us*.5}" stroke="#ff8a7a" stroke-width="${us*.14}"/>`:''}`; })():'')
+      +(q.owner===me?[['fab',q.civ+q.mil>0],['air',(q.air||0)>0],['ins',(q.ins||0)>0],['dep',(q.dep||0)>0]].filter(e=>e[1]).map((e,i)=>`<circle cx="${x-r*1.25-i*us*1.25}" cy="${y+r*1.05}" r="${us*.62}" fill="#2a2418" stroke="#d8b45a" stroke-width="${us*.07}"/>${icoG(e[0],x-r*1.25-i*us*1.25,y+r*1.05,us*.85,e[0]==='fab'?'#e0a24a':'#9fc4de')}`).join(''):'')+`</g>`; }).join(''):'';
   for(const id in byProv) byProv[id].forEach((x,k)=>{
+    if(k>3) return; // pilhas enormes: mostra só 4
     const [cx,cy]=P[id].xy, ox=cx-us*1.5+k*us*.5, oy=cy-us*.4-k*us*.5, w=us*2.5, hh=us*1.4;
-    const main=x.divs.some(d=>d.t==='tank')?'tank':x.divs.some(d=>d.t==='mot')?'mot':x.divs.filter(d=>d.t==='art').length>x.divs.length/2?'art':'inf';
+    const main=x.divs.some(d=>d.t==='tank')?'tank':x.divs.some(d=>d.t==='mot')?'mot':x.divs.filter(d=>d.t==='art').length>x.divs.length/2?'art':x.divs.filter(d=>d.t==='at').length>x.divs.length/2?'at':'inf';
     const sw=us*.09, bx=ox+w*.04, bw=w*.38;
-    const sym=main==='inf'?`<path d="M${bx} ${oy+hh*.1}L${bx+bw} ${oy+hh*.9}M${bx+bw} ${oy+hh*.1}L${bx} ${oy+hh*.9}" stroke="#111" stroke-width="${sw}"/>`
-      :main==='tank'?`<rect x="${bx+bw*.1}" y="${oy+hh*.3}" width="${bw*.8}" height="${hh*.4}" rx="${hh*.2}" fill="none" stroke="#111" stroke-width="${sw}"/>`
-      :main==='mot'?`<path d="M${bx} ${oy+hh*.1}L${bx+bw} ${oy+hh*.9}M${bx+bw} ${oy+hh*.1}L${bx} ${oy+hh*.9}" stroke="#111" stroke-width="${sw}"/><path d="M${bx+bw/2} ${oy+hh*.1}V${oy+hh*.9}" stroke="#111" stroke-width="${sw}"/>`
-      :`<circle cx="${bx+bw/2}" cy="${oy+hh/2}" r="${hh*.17}" fill="#111"/>`;
+    const cx2=bx+bw/2, cy2=oy+hh/2, sk=`stroke="#111" stroke-width="${sw}" fill="none" stroke-linecap="round"`;
+    const sym=main==='inf'?`<path d="M${bx+bw*.1} ${oy+hh*.18}L${bx+bw*.9} ${oy+hh*.82}M${bx+bw*.9} ${oy+hh*.18}L${bx+bw*.1} ${oy+hh*.82}" ${sk}/>`
+      :main==='tank'?`<ellipse cx="${cx2}" cy="${cy2}" rx="${bw*.4}" ry="${hh*.22}" ${sk}/><path d="M${cx2-bw*.22} ${cy2}H${cx2+bw*.22}" ${sk}/>`
+      :main==='mot'?`<path d="M${bx+bw*.1} ${oy+hh*.18}L${bx+bw*.9} ${oy+hh*.82}M${bx+bw*.9} ${oy+hh*.18}L${bx+bw*.1} ${oy+hh*.82}" ${sk}/><circle cx="${cx2}" cy="${cy2}" r="${hh*.14}" fill="#111"/>`
+      :main==='at'?`<path d="M${bx+bw*.12} ${oy+hh*.82}L${cx2} ${oy+hh*.18}L${bx+bw*.88} ${oy+hh*.82}" ${sk}/>`
+      :`<circle cx="${cx2}" cy="${cy2}" r="${hh*.22}" fill="#111"/><path d="M${cx2} ${oy+hh*.12}V${cy2-hh*.22}" ${sk}/>`;
     const hp=x.divs.reduce((s,d)=>s+d.hp,0)/x.divs.reduce((s,d)=>s+maxHpD(d),0);
     h+=`<g class="unit${sel&&sel.k==='a'&&sel.id===x.id?' sel':''}" onclick="clickUnit(event,'a',${x.id})" opacity="${x.owner===me&&x.mp<=0?.6:1}">
       <rect x="${ox+us*.12}" y="${oy+us*.12}" width="${w}" height="${hh}" fill="#0006" rx="${us*.1}"/>
       <rect class="b" x="${ox}" y="${oy}" width="${w}" height="${hh}" fill="${C[x.owner].col}" stroke="#111" stroke-width="${us*.08}" rx="${us*.1}"/>
-      <rect x="${bx}" y="${oy+hh*.1}" width="${bw}" height="${hh*.8}" fill="#f2ead3" stroke="#111" stroke-width="${us*.05}"/>${sym}
+      <rect x="${bx}" y="${oy+hh*.1}" width="${bw}" height="${hh*.8}" fill="#f4eed8" stroke="#111" stroke-width="${us*.05}" rx="${us*.06}"/>${sym}
+      <rect x="${ox+us*.05}" y="${oy+us*.05}" width="${w-us*.1}" height="${hh*.32}" fill="#fff" opacity=".18" rx="${us*.08}" pointer-events="none"/>
+      <rect x="${ox+us*.07}" y="${oy+us*.07}" width="${w-us*.14}" height="${hh-us*.14}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="${us*.04}" rx="${us*.07}" pointer-events="none"/>
       <text x="${ox+w*.72}" y="${oy+hh*.72}" font-size="${us*.85}" text-anchor="middle" font-family="system-ui" font-weight="800" fill="#111">${x.divs.length}</text>
       <rect x="${ox}" y="${oy+hh+us*.05}" width="${w}" height="${us*.2}" fill="#111"/>
       <rect x="${ox}" y="${oy+hh+us*.05}" width="${w*hp}" height="${us*.2}" fill="#4a9a4a"/>
@@ -816,8 +972,23 @@ function renderMapLayers(){
       <rect x="${x-r}" y="${y+r*1.15}" width="${r*2}" height="${us*.18}" fill="#111"/><rect x="${x-r}" y="${y+r*1.15}" width="${r*2*g.hp/g.maxHp}" height="${us*.18}" fill="#e05a3a"/>
       ${z<0.6?`<text x="${x}" y="${y-r*1.3}" font-size="${us*.5}" text-anchor="middle" fill="#2a2010" stroke="#efe3c2" stroke-width="${us*.1}" paint-order="stroke" font-family="Georgia" font-weight="700" pointer-events="none">${g.name} ${'★'.repeat(g.lvl)}</text>`:''}</g>`;
   });
-  document.getElementById('units').innerHTML=h;
+  document.getElementById('units').innerHTML=h+fleetLayer(us,z);
+  document.getElementById('seaN').innerHTML=seaLayer(us,z);
 }
+// zonas de mar: marcador clicável (destaque nas vizinhas da frota selecionada)
+function seaLayer(us,z){ if(mode==='pick') return ''; const f=S.fleets.find(x=>x.id===selFleet), tg=f&&f.owner===S.me&&f.mp>0?NZ[f.z].nb:[];
+  return NZ.map((q,i)=>{ const [x,y]=q.xy, on=tg.includes(i), r=us*(on?1.5:1);
+    return `<g onclick="clickSea(${i})" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${r}" fill="${on?'#ffe27a':'#0b2a3a'}" fill-opacity="${on?.35:.22}" stroke="${on?'#ffe27a':'#cfe6ee'}" stroke-opacity="${on?.95:.5}" stroke-width="${us*.1}" stroke-dasharray="${on?'':us*.3+' '+us*.2}"/>`
+      +`<path transform="translate(${x} ${y}) scale(${us/10})" d="M0-6.5a1.7 1.7 0 110 3.4 1.7 1.7 0 010-3.4zM-.9-3v6.2a4 4 0 01-3.8-2.6l-1.2.7 2-3.6 1.6 1.2-.9.7a2.4 2.4 0 002.3 1.5 2.4 2.4 0 002.3-1.5l-.9-.7 1.6-1.2 2 3.6-1.2-.7a4 4 0 01-3.8 2.6V-3z" fill="#dff1f6" fill-opacity=".7" pointer-events="none"/>`
+      +(z<.5?`<text x="${x}" y="${y+r+us*.6}" font-size="${us*.5}" text-anchor="middle" fill="#e4f1f4" font-family="Georgia" font-style="italic" pointer-events="none">${q.n}</text>`:'')+`</g>`; }).join(''); }
+// frotas no mapa: contador com silhueta de navio
+function fleetLayer(us,z){ const cnt={}; return S.fleets.filter(f=>f.ships.length).map(f=>{ const k=cnt[f.z]=(cnt[f.z]||0); cnt[f.z]++; const [cx,cy]=NZ[f.z].xy, w=us*2.9, hh=us*1.5, ox=cx-w/2+k*us*.6, oy=cy+us*1.1+k*us*.55, on=f.id===selFleet, hp=fleetHp(f);
+  return `<g class="unit${on?' sel':''}" onclick="clickFleet(event,${f.id})" opacity="${f.owner===S.me&&f.mp<=0?.6:1}"><rect x="${ox+us*.12}" y="${oy+us*.12}" width="${w}" height="${hh}" fill="#0006" rx="${us*.15}"/>
+   <rect class="b" x="${ox}" y="${oy}" width="${w}" height="${hh}" fill="${C[f.owner].col}" stroke="${on?'#ffe27a':'#111'}" stroke-width="${us*(on?.16:.08)}" rx="${us*.15}"/>
+   <rect x="${ox+w*.05}" y="${oy+hh*.1}" width="${w*.58}" height="${hh*.8}" fill="#e8f0f2" stroke="#111" stroke-width="${us*.05}" rx="${us*.08}"/>
+   <path transform="translate(${ox+w*.34} ${oy+hh*.52}) scale(${hh/16})" d="M-9 1h18l-3 4h-12zM-4-1v-3h6v3zM-1-4v-3h1v3zM3-1v-2h3v2z" fill="#16313c" stroke="#16313c" stroke-width=".3" stroke-linejoin="round"/>
+   <text x="${ox+w*.82}" y="${oy+hh*.72}" font-size="${us*.85}" text-anchor="middle" font-family="system-ui" font-weight="800" fill="#111">${f.ships.length}</text>
+   <rect x="${ox}" y="${oy+hh+us*.05}" width="${w}" height="${us*.2}" fill="#111"/><rect x="${ox}" y="${oy+hh+us*.05}" width="${w*hp}" height="${us*.2}" fill="#4a9a4a"/></g>`; }).join(''); }
 // retrato ilustrado do general (uniforme e quepe da cor do país); traços variam pelo nome
 const UNIF={GER:'#5b6050',UK:'#8a7a52',FRA:'#5a6f8c',ITA:'#6f6b4c',URS:'#66683c',POL:'#6a6e55',FIN:'#7a7e74',ESP:'#7d7350'};
 function portrait(g,clip){
@@ -858,6 +1029,7 @@ function clickUnit(e,k,id){ e.stopPropagation(); if(svg.dataset.jd) return;
 function clickProv(id){ if(svg.dataset.jd) return;
   if(mode==='pick'){ pickSel=P[id].owner; return render(); }
   const u=findU(sel);
+  if(u&&u.divs&&u.owner===S.me&&landTargets(u).includes(id)){ amphib(u,id); sel=null; selProv=id; render(); return; }
   if(u&&id!==u.prov&&P[u.prov].nb.includes(id)){
     if(!canEnter(u.owner,P[id])) log(`Você não está em guerra com ${C[P[id].owner].n}. Declare guerra na aba Diplomacia.`);
     else if(u.mp<=0) log('Esta unidade não tem mais movimento neste turno.');
@@ -869,7 +1041,26 @@ function clickProv(id){ if(svg.dataset.jd) return;
   sel=null; selProv=id; tab='prov'; render(); }
 
 // =================== PAINEL ===================
+// ---------- dicas contextuais: aparecem uma vez, na primeira vez que você abre uma aba ou vê algo novo ----------
+const TIPS={
+ prov:['📍','Província',['Clique numa <b>província</b> para ver população, fábricas, infraestrutura, instalações e porto.','Clique num <b>exército</b> (retângulo) e depois numa província vizinha: <b>branco</b> = mover, <b>vermelho</b> = atacar.','Generais junto do exército dão bônus e habilidades.']],
+ eco:['💰','Economia',['O topo mostra seu <b>dinheiro</b>, renda mensal, população, tropas e pesquisa.','Fábrica <b>civil</b> rende dinheiro e homens; <b>militar</b> libera recrutamento e barateia tropas.','Construa nas cidades grandes: elas têm mais vagas.']],
+ prod:['🏭','Produção',['Escolha a cidade onde recrutar (precisa de fábrica militar).','<b>Modernização</b>: melhora um tipo de divisão em todo o país, mas exige pesquisa dos <b>Institutos</b>.','Limite: 130 divisões no país e 30 por província.']],
+ dip:['🤝','Diplomacia',['Veja cada nação, sua força e relação com você.','Aqui você declara guerra, faz paz e acompanha alianças.','Declarar guerra a quem não é seu inimigo custa estabilidade.']],
+ pol:['⚖','Política',['<b>Estabilidade</b> e <b>apoio à guerra</b> mantêm o país firme. Propaganda sobe o apoio.','A <b>Academia militar</b> promove generais: cada um dá bônus às tropas que comanda.']],
+ tac:['⚔','Batalha 3D — como jogar',['<b>1. Posicione:</b> antes de começar, arraste para selecionar tropas e clique no chão para movê-las. Botão direito arrastado desenha a linha; a barra de baixo troca a formação.','<b>2. Comece:</b> aperte <b>⚔ Começar batalha</b>. Clique num inimigo avistado para atacar; <b>Carga geral</b> manda todos; <b>Segurar</b> mantém posição.','<b>3. Use o terreno:</b> florestas escondem tropas (<b>emboscada</b>), 🔭 reconhece o mapa e o <b>objetivo</b> aparece no topo.','<b>4. Cuide da moral:</b> unidades feridas podem <b>recuar</b>. A batalha termina por vitória, debandada ou tempo. Espaço pausa; ⏩ muda a velocidade.']],
+ nav:['⚓','Batalha naval — como jogar',['<b>Selecionar:</b> clique no seu navio (Shift soma). <b>Selecionar todos</b> pega a frota.','<b>Mover:</b> clique na água. <b>Focar fogo:</b> clique num navio inimigo.','Cada classe luta de um jeito: <b>encouraçado</b> canhões pesados, <b>destróier</b> caça submarinos, <b>submarino</b> torpedos, <b>porta-aviões</b> bombardeiros.','<b>Retirar frota</b> salva os navios. Botão direito arrastado gira a câmera, roda dá zoom e a câmera automática acompanha a ação.']],
+ fleet:['⚓','Frotas',['Construa <b>portos</b> em cidades costeiras e navios nelas (aba Província).','Clique na frota e depois numa <b>zona de mar destacada</b> para mover.','Entrar numa zona com frota inimiga abre a <b>batalha naval 3D</b>.','Frota inimiga no mar do porto = <b>bloqueio</b> (sem renda nem navios). <b>Transportes</b> levam 4 divisões para <b>desembarque</b> em costas azuis.']]};
+const tipSeen=()=>{ try{ return JSON.parse(localStorage.getItem('aos_tips')||'{}'); }catch(e){ return {}; } };
+function tip(k,mid){ if(!TIPS[k]||document.getElementById('tip')) return; const sn=tipSeen(); if(sn._off||sn[k]) return;
+  const [ic,t,l]=TIPS[k], el=document.createElement('div'); el.id='tip'; if(mid) el.className='mid';
+  el.innerHTML=`<h4><span>${ic}</span>${t}</h4><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul><div class="tb"><a onclick="tipOff()">Desativar dicas</a><button onclick="tipClose('${k}')">Entendi</button></div>`;
+  document.body.appendChild(el); }
+function tipClose(k){ try{ const sn=tipSeen(); sn[k]=1; localStorage.setItem('aos_tips',JSON.stringify(sn)); }catch(e){} const el=document.getElementById('tip'); if(el) el.remove(); }
+function tipOff(){ try{ const sn=tipSeen(); sn._off=1; localStorage.setItem('aos_tips',JSON.stringify(sn)); }catch(e){} const el=document.getElementById('tip'); if(el) el.remove(); }
+function tipReset(){ try{ localStorage.removeItem('aos_tips'); }catch(e){} const el=document.getElementById('tip'); if(el) el.remove(); tip(tab); }
 const TABS={prov:'Província',eco:'Economia',prod:'Produção',dip:'Diplomacia',pol:'Política'};
+const TABICO={prov:'<path d="M8 14.5s5-4.3 5-8.2a5 5 0 10-10 0c0 3.9 5 8.2 5 8.2z"/><circle cx="8" cy="6.3" r="1.7"/>',eco:'<circle cx="8" cy="8" r="6"/><path d="M8 4.2v7.6M10 6.2c-.4-.8-1.2-1.2-2-1.2-1.2 0-2 .7-2 1.6s.8 1.4 2 1.6 2 .7 2 1.7-.8 1.6-2 1.6c-.9 0-1.7-.5-2.1-1.3"/>',prod:'<path d="M2 14V7l4 2.5V7l4 2.5V3h2v11zM12 5.5h2V14"/>',dip:'<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2.600 4 2.600 6S10 12 8 14c-2-2-2.600-4-2.600-6S6 4 8 2z"/>',pol:'<path d="M8 2v12M3 14h10M3.500 4.500h9M3.500 4.500L1.500 9a2.200 2.200 0 004 0zM12.500 4.500L10.500 9a2.200 2.200 0 004 0z"/>'};
 function armyCard(a){ const me=S.me, g=S.gens.find(x=>x.attach===a.id);
   const s=sel&&sel.k==='a'&&sel.id===a.id;
   return `<div class="row clk" onclick="sel=${a.owner===me?`{k:'a',id:${a.id}}`:'null'};render()" style="${s?'background:#ffffff10':''}">${flag(a.owner,22,14)}<div class="nm">
@@ -888,26 +1079,48 @@ function genCard(g){ const me=S.me, s=sel&&sel.k==='g'&&sel.id===g.id; const a=S
   return h; }
 const ICON_CIV='<svg viewBox="0 0 16 16" fill="#7fa3d1"><path d="M1 14V7l4 2V7l4 2V4h2v10zM12 14V2h3v12z"/></svg>';
 const ICON_MIL='<svg viewBox="0 0 16 16" fill="#d9776f"><path d="M8 1l1.2 2.1 2.4-.5.3 2.4 2.3.9-1 2.2 1.6 1.8-2 1.4.1 2.4-2.4-.1L8 15l-1.5-2.4-2.4.1.1-2.4-2-1.4L4 7.1l-1-2.2 2.3-.9.3-2.4 2.4.5zM8 6a2 2 0 100 4 2 2 0 000-4z"/></svg>';
+// ícones vetoriais (16×16): fábrica, porto, aeroporto, instituto, depósito, estrada/ferrovia
+const ICOP={fab:'<path d="M1 14V7.5l4 2.6V7.5l4 2.6V3.5h2.2V14zM12.2 5h2v9h-2z"/><rect x="2.5" y="11" width="1.6" height="1.6" fill="#0008"/><rect x="6.5" y="11" width="1.6" height="1.6" fill="#0008"/>',
+ port:'<circle cx="8" cy="3" r="1.7"/><path d="M7.2 4.5h1.6V12a4.6 4.6 0 004-3.2l-1.3.7 2.2-3.2 1.4 3.4-1.3-.5A6.6 6.6 0 018.8 14H7.2A6.6 6.6 0 012.4 9.2l-1.3.5 1.4-3.4 2.2 3.2-1.3-.7a4.6 4.6 0 004 3.2z"/>',
+ air:'<path d="M8 .8c.7 0 1.1.7 1.1 1.5V6l6 3.7v1.6L9.1 9.8V13l1.7 1.3V15.4L8 14.6l-2.8.8v-1.1L6.9 13V9.8L.9 11.3V9.7l6-3.7V2.3C6.9 1.5 7.3.8 8 .8z"/>',
+ ins:'<circle cx="8" cy="8" r="1.7"/><g fill="none" stroke="currentColor" stroke-width="1.1"><ellipse cx="8" cy="8" rx="7" ry="2.7"/><ellipse cx="8" cy="8" rx="7" ry="2.7" transform="rotate(60 8 8)"/><ellipse cx="8" cy="8" rx="7" ry="2.7" transform="rotate(120 8 8)"/></g>',
+ dep:'<path d="M1.5 5L8 1.5 14.5 5v9h-13z"/><path d="M8 5.5v6M5 8.5h6" stroke="#fff" stroke-width="1.7" fill="none"/>',
+ via:'<path d="M5.4 15L7 1h2l1.6 14zM7.6 3.2h.8v2h-.8zm0 4h.8v2h-.8zm0 4h.8v2h-.8z" fill-rule="evenodd"/>'};
+const ico=(k,c='#d8b45a')=>`<svg class="ic" viewBox="0 0 16 16" width="16" height="16" fill="${c}" style="color:${c}">${ICOP[k]}</svg>`;
+const icoG=(k,x,y,sz,c)=>`<g transform="translate(${x-sz/2} ${y-sz/2}) scale(${sz/16})" fill="${c}" style="color:${c}">${ICOP[k]}</g>`;
 const fmtPop=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+' mi':Math.round(n)+' mil';
-function slotsHtml(p){ const pend=S.builds.filter(b=>b.prov===p.id&&b.kind!=='infra');
+function slotsHtml(p){ const pend=S.builds.filter(b=>b.prov===p.id&&(b.kind==='civ'||b.kind==='mil'));
   return '<span class="sl">'+Array.from({length:p.slots},(_,i)=>i<p.civ?`<span class="s c" title="Fábrica civil">${ICON_CIV}</span>`:i<p.civ+p.mil?`<span class="s m" title="Fábrica militar">${ICON_MIL}</span>`:i<p.civ+p.mil+pend.length?`<span class="s e" title="Em obras">…</span>`:'<span class="s e">+</span>').join('')+'</span>'; }
-function buildBtns(p){ const free=p.civ+p.mil+S.builds.filter(b=>b.prov===p.id&&b.kind!=='infra').length<p.slots;
+function buildBtns(p){ const free=p.civ+p.mil+S.builds.filter(b=>b.prov===p.id&&(b.kind==='civ'||b.kind==='mil')).length<p.slots;
   if(!free) return '<button disabled>Sem espaço</button>';
   return `<button onclick="buildFab(${p.id},'civ')" ${ECO.canBuild(S.me,p.id,'civ')?'':'disabled'}>Civil $${ECO.COST.civ}</button><button onclick="buildFab(${p.id},'mil')" ${ECO.canBuild(S.me,p.id,'mil')?'':'disabled'}>Militar $${ECO.COST.mil}</button>`; }
-function infraRow(p){ const l=ECO.infraLvl(p), obra=S.builds.some(b=>b.prov===p.id&&b.kind==='infra');
-  return `<div class="row"><span class="nm">Infraestrutura<br><small>${ECO.INFRA_NAME[l]}${obra?' · em obras':''} — tropas gastam menos movimento entre vizinhas amigas com estrada (½) ou ferrovia (¼); vale o nível mais baixo dos dois lados</small></span>${p.owner===S.me&&l<2?`<button onclick="buildInfra(${p.id})" ${ECO.canInfra(S.me,p.id)?'':'disabled'}>${l?'Ferrovia':'Estrada'} $${ECO.INFRA_COST[l+1]}</button>`:''}</div>`; }
-function buildInfra(id){ if(ECO.startInfra(S.me,id)){ log(`Obra de ${ECO.infraLvl(P[id])?'ferrovia':'estrada'} iniciada em ${P[id].name}.`); render(); } }
+function infraRow(p){ const l=ECO.infraLvl(p), obra=S.builds.some(b=>b.prov===p.id&&b.kind==='infra'), inc=Math.round(l*(1.2+p.pop/500)), ef=[`renda +${inc}/mês`,`homens +${l*8}% teto, +${l*12}% crescimento`,l>=1?'movimento ⅓ entre vizinhas amigas':'',l>=3?'ferrovia: movimento quase grátis · recrutamento −1 mês':''].filter(Boolean).join(' · ');
+  return `<div class="row"><span class="nm">${ico('via','#b9a06a')}Infraestrutura · nível ${l}/${ECO.INFRA_MAX}<br><small>${ECO.INFRA_NAME[l]}${obra?' · em obras':''}${ef?' — '+ef:''}. Vale o nível mais baixo dos dois lados da rota.</small></span>${p.owner===S.me&&l<ECO.INFRA_MAX?`<button onclick="buildInfra(${p.id})" ${ECO.canInfra(S.me,p.id)?'':'disabled'}>Nível ${l+1} $${ECO.INFRA_COST[l+1]}</button>`:''}</div>`; }
+function facRows(p){ return Object.keys(ECO.FAC).map(k=>{ const f=ECO.FAC[k], l=ECO.facLvl(p,k), m=ECO.facMax(p), obra=S.builds.some(b=>b.prov===p.id&&b.kind===k);
+  return `<div class="row"><span class="nm">${ico({air:'air',ins:'ins',dep:'dep'}[k],'#9fc4de')}${f.n} · nível ${l}/${m}<br><small>${obra?'em obras · ':''}${f.d}</small></span>${p.owner===S.me&&l<m?`<button onclick="buildFac(${p.id},'${k}')" ${ECO.canFac(S.me,p.id,k)?'':'disabled'}>Nível ${l+1} $${ECO.facCost(p,k)}</button>`:''}</div>`; }).join(''); }
+function portRow(p){ if(p.sea===undefined) return ''; const l=ECO.portLvl(p), obra=S.builds.some(b=>b.prov===p.id&&b.kind==='port'), own=p.owner===S.me;
+  let h=`<div class="row"><span class="nm">${ico('port','#6fb4d4')}Porto · nível ${l}/${ECO.PORT_MAX}<br><small>${NZ[p.sea].n}${ECO.blockaded(p)?' · <b style="color:#ff8a7a">BLOQUEADO</b> (sem renda nem navios)':''}${obra?' · em obras':''}${l?` — renda +${l*3}/mês · estaleiro: ${Object.entries(ECO.SHIPS).filter(([k,u])=>u.req<=l).map(([k,u])=>u.n).join(', ')}`:' — sem porto'}</small></span>${own&&l<ECO.PORT_MAX?`<button onclick="buildPort(${p.id})" ${ECO.canPort(S.me,p.id)?'':'disabled'}>Nível ${l+1} $${ECO.PORT_COST[l+1]}</button>`:''}</div>`;
+  if(own&&l>=1) h+=`<div class="row"><span class="nm"><small>Construir navio aqui (${p.idle>0?'cidade parada':'sai na zona '+NZ[p.sea].n}):</small></span><span class="bb">`+Object.entries(ECO.SHIPS).filter(([k,u])=>u.req<=l).map(([k,u])=>`<button title="ataque ${u.atk} · defesa ${u.def} · vida ${u.hp} · ${u.time} meses" onclick="buildShip(${p.id},'${k}')" ${ECO.canShip(S.me,p.id,k)?'':'disabled'}>${u.s} $${ECO.shipCost(p.id,k)}</button>`).join('')+`</span></div>`;
+  return h; }
+function buildPort(id){ const n=ECO.portLvl(P[id])+1; if(ECO.startPort(S.me,id)){ log(`Porto nível ${n} em obras em ${P[id].name}.`); render(); } }
+function buildShip(id,k){ if(ECO.startShip(S.me,id,k)){ log(`${ECO.SHIPS[k].n} em construção em ${P[id].name}.`); render(); } }
+function fleetCards(){ const mine=S.fleets.filter(f=>f.owner===S.me&&f.ships.length); if(!mine.length) return '';
+  return '<h3>Frotas</h3>'+mine.map(f=>`<div class="row clk" onclick="selFleet=${f.id};sel=null;render()" style="${f.id===selFleet?'background:#ffffff10':''}">${flag(f.owner,22,14)}<div class="nm"><b>${NZ[f.z].n}</b><br><small>${f.ships.map(s=>ECO.SHIPS[s.t].s).join(' · ')} · vida ${Math.round(fleetHp(f)*100)}% · mov ${f.mp}${f.id===selFleet?'<br>Clique numa zona de mar destacada para mover; vermelho = frota inimiga adjacente.':''}</small></div></div>`).join(''); }
+function upgUnit(k){ if(ECO.upgrade(S.me,k)){ log(`${UNITS[k].n} modernizados para o nível ${ECO.unitLvl(S.me,k)}.`); render(); } }
+function buildFac(id,k){ if(ECO.startFac(S.me,id,k)){ log(`${ECO.FAC[k].n} em obras em ${P[id].name}.`); render(); } }
+function buildInfra(id){ const n=ECO.infraLvl(P[id])+1; if(ECO.startInfra(S.me,id)){ log(`Infraestrutura nível ${n} em obras em ${P[id].name}.`); render(); } }
 const factRow=p=>`<div class="sl2">${slotsHtml(p)}<span class="bb">${buildBtns(p)}</span></div>`;
 function cityCard(p){ return `<div class="city${p.slots>1?' key':''}"><div class="hd"><span class="n clk" onclick="selProv=${p.id};tab='prov';focus(P[${p.id}].xy);render()">${p.cap?'★ ':''}${p.name}</span>${p.idle>0?'<span class="tag war">parada '+p.idle+'</span>':''}<span class="p">${fmtPop(p.pop)}</span></div><div class="bar"><i style="width:${Math.min(100,p.pop/p.popCap*100)}%"></i></div>${factRow(p)}</div>`; }
 function renderPanel(){
-  document.getElementById('tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';renderPanel()">${v}</button>`).join('');
+  if(S&&S.me&&mode==='play') setTimeout(()=>tip(tab),250);
+  document.getElementById('tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';renderPanel()"><svg viewBox="0 0 16 16">${TABICO[k]}</svg>${v}</button>`).join('');
   const me=S.me,c=S.ctry[me]; let h='';
   if(tab==='prov'){
-    if(selProv===null) h='<small>Clique numa província, num exército (retângulo) ou num general (★).</small>';
+    if(selProv===null) h='<small>Clique numa província, num exército (retângulo) ou num general (★).</small>'+fleetCards();
     else { const p=P[selProv];
       const ef=S.fx.filter(e=>e.prov===p.id&&e.until>=S.turn).map(e=>({inspirar:'📣 Tropas inspiradas',entrinch:'⛏ Entrincheirada',blitz:'⚡ Ordem de avanço'})[e.type]);
       h=`<div class="row">${flag(p.owner,26,17)}<div class="nm"><b>${p.cap?'★ ':''}${p.name}</b><br><small>${C[p.owner].n}${p.core!==p.owner?' · ocupada (núcleo: '+C[p.core].n+')':''}${ef.length?'<br>'+ef.join(' · '):''}</small></div></div>`;
-      h+=`<h3>População e fábricas</h3><div class="row"><span class="nm">População<br><small>teto ${fmtPop(p.popCap)}</small></span><b>${fmtPop(p.pop)}</b></div>`+(p.owner===me?factRow(p):`<div class="row"><span class="nm">Fábricas</span>${slotsHtml(p)}</div>`)+infraRow(p);
+      h+=`<h3>População e fábricas</h3><div class="row"><span class="nm">População<br><small>teto ${fmtPop(p.popCap)}</small></span><b>${fmtPop(p.pop)}</b></div>`+(p.owner===me?factRow(p):`<div class="row"><span class="nm">Fábricas</span>${slotsHtml(p)}</div>`)+infraRow(p)+facRows(p)+portRow(p);
       if(p.owner===me){ const mo=ECO.milOf(p); h+=`<h3>Recrutar aqui</h3>`+(mo>=1?`<div class="row"><span class="nm"><small>${mo} fábrica${mo>1?'s':''} militar${mo>1?'es':''} · homens: ${fmtPop(p.pop)}${p.idle>0?' · parada '+p.idle:''}</small></span></div><div>${Object.keys(UNITS).map(k=>`<button onclick="prodProv=${p.id};build('${k}',${p.id})" ${ECO.canRecruit(me,p.id,k)?'':'disabled'} title="${ECO.recruitTime(p.id,k)} mês(es)${ECO.REQ[k]>1?' · exige '+ECO.REQ[k]+' fábricas militares':''}">${UNITS[k].s} $${ECO.unitCost(p.id,k)}</button>`).join(' ')}</div>`:'<small>Sem fábrica militar nesta cidade: construa uma para recrutar aqui.</small>'); }
       const gs=gensAt(p.id), as=armiesAt(p.id);
       h+='<h3>Generais</h3>'+(gs.length?gs.map(genCard).join(''):'<small>Nenhum.</small>');
@@ -915,6 +1128,8 @@ function renderPanel(){
       const mine=as.filter(a=>a.owner===me);
       if(mine.length>1) h+=`<p><button onclick="mergeHere(${p.id})">Fundir exércitos aqui</button></p>`;
       const sa=findU(sel); if(sa&&sa.divs&&sa.divs.length>1&&sa.prov===p.id) h+=`<p><button onclick="splitArmy(${sa.id})">Dividir exército selecionado</button></p>`;
+      h+=fleetCards();
+      { const sa2=findU(sel); if(sa2&&sa2.divs&&sa2.owner===me&&P[sa2.prov].sea!==undefined){ const lt2=landTargets(sa2); h+=lt2.length?`<p><small>🚢 <b>Desembarque:</b> há uma frota com transportes aqui. Clique numa costa destacada em azul para desembarcar (${lt2.length} alvos).</small></p>`:`<p><small>🚢 Para desembarcar por mar: tenha uma frota com <b>Transportes</b> (cada um leva 4 divisões) nesta zona de mar, sem inimigos.</small></p>`; } }
       if(sel) h+='<p><small>Clique numa província vizinha: branco = mover, vermelho = atacar. Para mover só parte do exército, toque nas divisões (ficam douradas) e depois na província. Generais junto de um exército o acompanham e lutam com ele.</small></p>';
     }
   }
@@ -922,23 +1137,31 @@ function renderPanel(){
     const mine=owned(me), core=P.filter(p=>p.core===me).length, pop=mine.reduce((n,p)=>n+p.pop,0);
     const civ=mine.reduce((n,p)=>n+p.civ,0), mil=mine.reduce((n,p)=>n+p.mil,0);
     const cities=mine.filter(p=>p.slots>1||p.civ+p.mil>0).sort((a,b)=>b.pop-a.pop).slice(0,12);
-    h=`<h3>Resumo</h3><div class="row"><span class="nm">Dinheiro</span><b>$${Math.round(c.money)}</b></div>
-      <div class="row"><span class="nm">Renda mensal</span><b>+$${income(me)}</b></div>
-      <div class="row"><span class="nm">População</span><b>${fmtPop(pop)}</b></div>
-      <div class="row"><span class="nm">Fábricas</span><span class="s c">${ICON_CIV}</span><b>${civ}</b><span class="s m">${ICON_MIL}</span><b>${mil}</b></div>
-      <div class="row"><span class="nm">Províncias (núcleo/total)</span><b>${mine.filter(p=>p.core===me).length}/${core} · ${mine.length}</b></div>
+    const tl=ECO.techLvl(me), fl=S.fleets.filter(f=>f.owner===me).reduce((n,f)=>n+f.ships.length,0), tile=(c,svg,lab,val,sub,w)=>`<div class="tile${w?' w':''}" style="--tc:${c}"><small><svg viewBox="0 0 16 16">${svg}</svg>${lab}</small><b>${val}</b>${sub?`<i>${sub}</i>`:''}</div>`;
+    h=`<h3>Resumo</h3><div class="tiles">`
+      +tile('#e8c14e','<circle cx="8" cy="8" r="6.500"/>','Dinheiro','$'+Math.round(c.money),'+$'+income(me)+' por mês')
+      +tile('#7fb8e8','<circle cx="5" cy="5" r="2.500"/><circle cx="11" cy="5" r="2.500"/><path d="M1 13c0-2.800 1.800-4 4-4s4 1.200 4 4zM7.500 13c0-2.800 1.800-4 3.500-4s4 1.200 4 4z"/>','População',fmtPop(pop),'')
+      +tile('#7fa3d1','<path d="M1 14V7.500l4 2.600V7.500l4 2.600V3.500h2.200V14z"/>','Fábricas civis',civ,'renda e homens')
+      +tile('#e0766c','<path d="M1 14V7.500l4 2.600V7.500l4 2.600V3.500h2.200V14z"/>','Fábricas militares',mil,'recrutamento')
+      +tile('#9bd08a','<path d="M8 1l1.800 4.200L14 6l-3 3 .8 4.500L8 11.300 4.200 13.500 5 9 2 6l4.200-.8z"/>','Tropas',ECO.troopTotal(me)+'/'+ECO.TROOP_CAP,'divisões')
+      +tile('#9fc4de','<circle cx="8" cy="8" r="1.700"/><ellipse cx="8" cy="8" rx="7" ry="2.700" fill="none" stroke="currentColor"/>','Pesquisa','nível '+tl,'Institutos')
+      +tile('#6fb4d4','<circle cx="8" cy="3" r="1.700"/><path d="M7.200 4.500h1.600V12a4.600 4.600 0 004-3.200l-1.300.7 2.200-3.200 1.400 3.400-1.300-.5A6.600 6.600 0 018.800 14H7.200A6.600 6.600 0 012.400 9.200l-1.300.5 1.400-3.400 2.200 3.200-1.300-.7a4.600 4.600 0 004 3.200z"/>','Frota',fl,'navios')
+      +tile('#c9a13f','<path d="M8 14.500s5-4.300 5-8.200a5 5 0 10-10 0c0 3.900 5 8.200 5 8.200z"/>','Províncias',mine.length,mine.filter(p=>p.core===me).length+' de '+core+' do núcleo')
+      +`</div>
       <h3>Cidades industriais</h3>`+cities.map(cityCard).join('')+`<p class="sub"><span style="color:#7fa3d1">Azul</span> = civil (+população, +renda) · <span style="color:#d9776f">vermelho</span> = militar (permite recrutar).</p>`;
   }
   if(tab==='prod'){
     const spots=owned(me).filter(p=>ECO.milOf(p)>=1).sort((a,b)=>b.pop-a.pop);
     if(!spots.find(p=>p.id===prodProv)) prodProv=spots.length?spots[0].id:null;
     const pp=prodProv===null?null:P[prodProv];
-    h='<h3>Recrutar em</h3>'+(pp?`<select onchange="prodProv=+this.value;render()" style="width:100%;margin-bottom:4px">${spots.map(p=>`<option value="${p.id}"${p.id===prodProv?' selected':''}>${p.cap?'★ ':''}${p.name} · ${fmtPop(p.pop)} · ${ECO.milOf(p)} mil.</option>`).join('')}</select><small>Ficam prontas na cidade escolhida e gastam homens dela. Cada fábrica militar ali: −10% de custo (até −40%), 2+ fábricas: −1 mês, 3+: tropa já sai Regular, 5+: Veterana, e cura mais rápido as tropas. Só cidades com fábrica militar aparecem.</small>`:'<small>Nenhuma cidade com fábrica militar.</small>');
+    h=`<div class="row"><span class="nm">Tropas<br><small>limite: ${ECO.TROOP_CAP} no país · ${ECO.PROV_CAP} por província</small></span><b>${ECO.troopTotal(me)}/${ECO.TROOP_CAP}</b></div>`+'<h3>Recrutar em</h3>'+(pp?`<select onchange="prodProv=+this.value;render()" style="width:100%;margin-bottom:4px">${spots.map(p=>`<option value="${p.id}"${p.id===prodProv?' selected':''}>${p.cap?'★ ':''}${p.name} · ${fmtPop(p.pop)} · ${ECO.milOf(p)} mil.</option>`).join('')}</select><small>Ficam prontas na cidade escolhida e gastam homens dela. Cada fábrica militar ali: −10% de custo (até −40%), 2+ fábricas: −1 mês, 3+: tropa já sai Regular, 5+: Veterana, e cura mais rápido as tropas. Só cidades com fábrica militar aparecem.</small>`:'<small>Nenhuma cidade com fábrica militar.</small>');
+    h+='<h3>Modernização</h3>'+Object.entries(UNITS).map(([k,u])=>{ const l=ECO.unitLvl(me,k), nx=l+1, can=ECO.canUpg(me,k), need=ECO.ulNeed(nx);
+      return `<div class="row"><span class="nm"><b>${u.n} · nível ${l}/${ECO.UL_MAX}</b><br><small>+${(l-1)*12}% ataque e defesa${nx<=ECO.UL_MAX?` · próximo nível exige pesquisa ${need} (você: ${ECO.techLvl(me)})`:' · máximo'}</small></span>${nx<=ECO.UL_MAX?`<button onclick="upgUnit('${k}')" ${can?'':'disabled'}>Nível ${nx} $${ECO.ulCost(k,nx)}</button>`:''}</div>`; }).join('')+'<small>A pesquisa vem dos Institutos (aba Província, em cidades).</small>';
     h+='<h3>Divisões</h3>'+Object.entries(UNITS).map(([k,u])=>{ const tm=pp?ECO.recruitTime(pp.id,k):u.time; return `<div class="row"><span class="nm"><b>${u.n}</b><br><small>ataque ${u.atk} · defesa ${u.def} · vida ${u.hp} · velocidade ${u.spd} · ${tm} ${tm>1?'meses':'mês'} · ${ECO.menCost(k)} mil homens${ECO.REQ[k]>1?' · exige '+ECO.REQ[k]+' fábricas militares':''}${k==='at'?'<br>Reduz 30% o ataque de blindados inimigos':''}</small></span><button onclick="build('${k}',${prodProv})" ${pp&&ECO.canRecruit(me,pp.id,k)?'':'disabled'}>$${pp?ECO.unitCost(pp.id,k):u.cost}</button></div>`; }).join('');
     const q=S.queue.filter(x=>x.t===me);
-    h+='<h3>Em produção</h3>'+(q.length?q.map(x=>`<div class="row"><span class="nm">${UNITS[x.u].n}<br><small>${x.prov!==undefined?P[x.prov].name:''}</small></span><small>${x.left} ${x.left>1?'meses':'mês'}</small></div>`).join(''):'<small>Nada.</small>');
+    h+='<h3>Em produção</h3>'+(q.length?q.map(x=>`<div class="row"><span class="nm">${(UNITS[x.u]||ECO.SHIPS[x.u]).n}<br><small>${x.prov!==undefined?P[x.prov].name:''}</small></span><small>${x.left} ${x.left>1?'meses':'mês'}</small></div>`).join(''):'<small>Nada.</small>');
     const ob=S.builds.filter(b=>b.t===me);
-    if(ob.length) h+='<h3>Obras</h3>'+ob.map(b=>`<div class="row"><span class="nm">Fábrica ${b.kind==='civ'?'civil':'militar'}<br><small>${P[b.prov].name}</small></span><small>${b.left} ${b.left>1?'meses':'mês'}</small></div>`).join('');
+    if(ob.length) h+='<h3>Obras</h3>'+ob.map(b=>`<div class="row"><span class="nm">${b.kind==='infra'?'Infraestrutura':b.kind==='port'?'Porto':ECO.FAC[b.kind]?ECO.FAC[b.kind].n:'Fábrica '+(b.kind==='civ'?'civil':'militar')}<br><small>${P[b.prov].name}</small></span><small>${b.left} ${b.left>1?'meses':'mês'}</small></div>`).join('');
   }
   if(tab==='dip'){
     h='<h3>Nações</h3>'+Object.keys(C).filter(t=>t!==me&&alive(t)).sort((a,b)=>atWar(me,b)-atWar(me,a)||C[b].ic-C[a].ic).map(t=>{
@@ -1091,6 +1314,7 @@ function objText(side){ const ob=T.obj; if(!ob) return ''; const zone=ob.type===
   if(ob.type==='hold') return atk?'🎯 Quebrar a defesa antes do tempo acabar':'🛡 Resistir até o fim do tempo';
   return '⚔ Destruir o inimigo (vence quem tiver mais força no fim)'; }
 function startTactical(A,G,from,to,done){
+  setTimeout(()=>{ const el=document.getElementById('tip'); if(el) el.remove(); tip('tac',true); },900);
   loadWehr();
   const p=P[to], o=(A[0]||G[0]).owner;
   const dA=armiesAt(to).filter(x=>atWar(x.owner,o)), dG=gensAt(to).filter(x=>atWar(x.owner,o));
@@ -1185,9 +1409,9 @@ function auraRT(u){ const gs=T.us.filter(g=>g.t==='gen'&&g.side===u.side&&uAlive
   if(gs.length){ const g=gs.reduce((a,b)=>a.g.lvl>=b.g.lvl?a:b).g; m=1.08+.05*g.lvl; if(g.trait==='ofensiva') m+=.15; if(g.trait==='blitz'&&(u.t==='tank'||u.t==='mot')) m+=.2; }
   if(T.insp[u.side]>T.t) m*=1.3; return m; }
 function shoot(u,v){
-  let A=(u.t==='gen'?u.g.atk:UNITS[u.t].atk*vet(u.div).atk)*(.4+.6*hpOf(u)/maxOf(u))*auraRT(u)*(T.mor[u.side]<=0?.6:1);
+  let A=(u.t==='gen'?u.g.atk:UNITS[u.t].atk*ECO.ulMul(u.side==='a'?T.o:T.def,u.t)*vet(u.div).atk)*(.4+.6*hpOf(u)/maxOf(u))*auraRT(u)*(T.mor[u.side]<=0?.6:1);
   if(u.t==='tank'&&v.t==='at') A*=.6; if(u.t==='at'&&(v.t==='tank'||v.t==='mot')) A*=2.3; if(u.t==='art'&&dst(u,v)<90) A*=.5;
-  const D=(v.t==='gen'?v.g.def:UNITS[v.t].def*vet(v.div).def)*TDEF[terAt(v.x,v.y)]*(v.side==='d'?1.1:1);
+  const D=(v.t==='gen'?v.g.def:UNITS[v.t].def*ECO.ulMul(v.side==='a'?T.o:T.def,v.t)*vet(v.div).def)*TDEF[terAt(v.x,v.y)]*(v.side==='d'?1.1:1);
   // flanco e retaguarda: compara a direção do tiro com para onde o alvo está virado
   const hitAng=Math.abs(angDiff(v.face||0,Math.atan2(u.y-v.y,u.x-v.x))), side=v.t==='gen'?1:hitAng>2.1?1.5:hitAng>1.05?1.25:1;
   if(side>1&&u.side===T.me&&!T.flankMsg||side>1&&performance.now()-(T.flankMsg||0)>6000&&u.side===T.me){ T.flankMsg=performance.now(); note(side>1.3?'Ataque pelas costas! +50% de dano':'Ataque pelo flanco! +25% de dano'); }
@@ -1199,7 +1423,7 @@ function shoot(u,v){
   sfx(u.t==='inf'||u.t==='mot'||u.t==='gen'?'rifle':u.t,u.x,u.y);
   T.shots.push({x1:u.x,y1:u.y,x2:v.x+rnd2(-10,10),y2:v.y+rnd2(-10,10),t:u.t==='art'?.6:.12,art:u.t==='art',tank:u.t==='tank'});
   if(u.t==='art'||u.t==='tank'){ const hx=v.x+rnd2(-14,14), hy=v.y+rnd2(-14,14); T.fx.push({x:hx,y:hy,t:0,big:u.t==='art'}); if(u.t==='art'){ T.shake=performance.now()+160; T.crN=(T.crN||0)+1; const g=T.terrain.gx; g.fillStyle='#3a2e1e88'; g.beginPath(); g.ellipse(hx,hy,9,9,0,0,7); g.fill(); g.fillStyle='#1e180f66'; g.beginPath(); g.ellipse(hx,hy,5,5,0,0,7); g.fill(); } }
-  u.flash=.12; v.hit=.25; puff(u.x+Math.cos(u.face)*16,u.y+Math.sin(u.face)*16,{c:'220,215,200',a:u.t==='inf'?.18:.35,r:u.t==='art'?7:3,up:20,life:1}); T.mor[v.side]=Math.max(-20,T.mor[v.side]-dmg*.25);
+  T.lastDmg=T.t; u.flash=.12; v.hit=.25; puff(u.x+Math.cos(u.face)*16,u.y+Math.sin(u.face)*16,{c:'220,215,200',a:u.t==='inf'?.18:.35,r:u.t==='art'?7:3,up:20,life:1}); T.mor[v.side]=Math.max(-20,T.mor[v.side]-dmg*.25);
   if(!uAlive(v)){ if(u.div) u.div.k=(u.div.k||0)+1; T.killed[v.side]++; T.mor[v.side]-=v.t==='gen'?30:10; T.mor[u.side]=Math.min(130,T.mor[u.side]+3); T.sel.delete(v.id);
     if(v.t==='tank'||v.t==='mot'||v.t==='art') (T.wrecks=T.wrecks||[]).push({x:v.x,y:v.y,face:v.face,t:v.t,col:v.side==='a'?T.o:T.def});
     for(let k=0;k<8;k++) T.fx.push({x:v.x+rnd2(-20,20),y:v.y+rnd2(-15,15),t:-k*.05,big:k<2});
@@ -1380,10 +1604,13 @@ function loop(now){
     for(const w of T.wrecks||[]) if(Math.random()<dt*4) puff(w.x+rnd2(-4,4),w.y,{c:'40,38,36',a:.45,r:5,up:38,g:3,life:3.2});
     T.cloud=(T.cloud||0)+dt*8;
     T.shots=T.shots.filter(s=>(s.t-=dt)>0); T.fx=T.fx.filter(f=>(f.t+=dt)<.9);
+    T.rout=T.rout||{a:0,d:0}; for(const sd of ['a','d']){ const ot=sd==='a'?'d':'a'; T.rout[sd]=(T.mor[sd]<=0&&T.mor[ot]>25)||power(sd)<power(ot)*.12?T.rout[sd]+dt:0; } // debandada: moral zerada ou força muito inferior
     const na=T.us.some(u=>u.side==='a'&&uAlive(u)), nd=T.us.some(u=>u.side==='d'&&uAlive(u)), ob=T.obj; let objWin=false;
     if(ob&&ob.x!==undefined){ let oa=0,od=0; for(const u of T.us){ if(!uAlive(u)||u.t==='gen'||u.retreat) continue; if(Math.hypot(u.x-ob.x,u.y-ob.y)<=ob.r){ if(u.side==='a') oa++; else od++; } }
       ob.occ={a:oa,d:od}; if(oa>0&&od===0) ob.prog=Math.min(ob.need,ob.prog+dt); else if(od>0&&oa===0) ob.prog=Math.max(0,ob.prog-dt*.5); objWin=ob.prog>=ob.need; }
     if(!na) endRT(false); else if(!nd) endRT(true); else if(objWin) endRT(true,ob.type==='city'?'Objetivo cumprido: a cidade foi tomada.':'Objetivo cumprido: a ponte foi tomada.');
+    else if(T.rout&&(T.rout.a>8||T.rout.d>8)) endRT(T.rout.d>8,T.rout.d>8?'Moral inimiga colapsou: as tropas debandaram.':'Moral do atacante colapsou: as tropas debandaram.');
+    else if(T.t>90&&T.t-(T.lastDmg||0)>45&&!(ob&&ob.x!==undefined&&ob.prog>0)){ if(ob&&ob.type!=='kill') endRT(false,'Impasse: sem combate há muito tempo, o defensor manteve a posição.'); else endRT(power('a')>power('d'),'Impasse: sem combate há muito tempo.'); }
     else if(T.t>=TLIM){ if(ob&&ob.type!=='kill') endRT(false,ob.type==='hold'?'Tempo esgotado: o defensor resistiu e manteve a posição.':`Tempo esgotado: o defensor manteve ${ob.type==='city'?'a cidade':'a ponte'}.`); else endRT(power('a')>power('d')); }
     if(Math.floor(T.t*4)!==T.hb){T.hb=Math.floor(T.t*4); hud();} }
   if(!T.noDraw) draw(); requestAnimationFrame(loop);
@@ -1819,7 +2046,7 @@ function compose3D(){ const g3=T.g3, x=g3.comp.getContext('2d'); x.setTransform(
 function overlayTex(u){ const c=document.createElement('canvas'); c.width=200; c.height=74; const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; return t; }
 // soldado que perde a vida cai para trás, fica no chão uns 6 s e só então some (nada some de repente)
 function soldierDeath(m){ const d=m.userData; if(d.deadAt===undefined){ d.deadAt=T.t; d.s0=m.scale.x; } const t=T.t-d.deadAt; if(t>7.2){ m.visible=false; return; } m.visible=true;
-  const f=Math.min(1,t/.55), e=f*f*(3-2*f); m.rotation.z=1.5*e; m.position.y=-.35*e; if(d.real&&d.rf) d.rf.visible=false; if(d.real&&d.legs) realLegs(d,0,0);
+  const f=Math.min(1,t/.55), e=f*f*(3-2*f); m.rotation.z=1.5*e; m.position.y=(m.userData.gy||0)-.35*e; if(d.real&&d.rf) d.rf.visible=false; if(d.real&&d.legs) realLegs(d,0,0);
   if(t>6.4) m.scale.setScalar(Math.max(.01,1-(t-6.4)/.8)*d.s0); }
 function drawOverlay(o,u,hp){ const c=o.tex.image, x=c.getContext('2d'); x.clearRect(0,0,200,74);
   const name=u.t==='gen'?u.g.name:UNITS[u.t].s+(vetLvl(u.div)?' '+vet(u.div).s:''), tb=TBADGE[terAt(u.x,u.y)];
@@ -1857,6 +2084,8 @@ function makeVis(u){
 function poolSprite(arr,i,tex,blend){ let s=arr[i]; if(!s){ s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,blending:blend||THREE.NormalBlending})); arr[i]=s; T.g3.S3.add(s); } s.visible=true; return s; }
 function setLines(l,segs){ const a=l.geometry.attributes.position, n=Math.min(segs.length,a.count/2); for(let i=0;i<n;i++){ const s=segs[i]; a.setXYZ(i*2,s[0],s[1],s[2]); a.setXYZ(i*2+1,s[3],s[4],s[5]); } a.needsUpdate=true; l.geometry.setDrawRange(0,n*2); }
 const V3=(x,y,up=0)=>[x-BW/2,hAt(x,y)+up,y-BH/2];
+// altura do terreno sob cada soldado/blindado da formação em relação ao centro da unidade (evita bonecos flutuando em colinas)
+function gyAt(u,m){ const d=m.userData; if(d.bx===undefined){ d.bx=m.position.x; d.bz=m.position.z; } const th=-u.face, c=Math.cos(th), s=Math.sin(th); return hAt(u.x+d.bx*c+d.bz*s,u.y-d.bx*s+d.bz*c)-hAt(u.x,u.y); }
 function draw3D(){
   const g3=T.g3, c3=g3.cam3, dt=1/60, now=performance.now(), rdt=Math.min(.05,(now-(g3.lt||now))/1000), sdt=T.paused||T.over?0:rdt*T.speed; g3.lt=now;
   g3.S3.traverseVisible?0:0; for(const [,o] of g3.vis) if(o.root.visible) o.root.traverse(c=>{ if(c.userData.mix) c.userData.mix.update(sdt); });
@@ -1889,9 +2118,9 @@ function draw3D(){
     o.lab.visible=on; o.lab.material.opacity=sh?1:.55; if(!on) o.ring.visible=false;
     const hp=hpOf(u)/maxOf(u), [X,Y,Z]=V3(u.x,u.y), moving=!!u.moving;
     o.root.position.set(X,Y,Z); o.body.rotation.y=-u.face; o.ring.visible=T.sel.has(u.id);
-    if(o.men.length){ const n=on?Math.max(1,Math.ceil(hp*o.men.length)):0; o.men.forEach((m,i)=>{ if(i>=n){ soldierDeath(m); return; } m.visible=true; if(m.userData.real){ realAnim(m,T.t,moving,i,!moving&&!!u.tgt); } else if(m.userData.ww){ const run=u.retreat||u.spd>32, aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1; wwAnim(m,T.t,moving,i,aim,aim&&u.flash>0?Math.max(0,1-ph*6):0,run); } else if(m.userData.human){ const run=u.retreat||u.spd>32; setAnim(m,moving?(run?'Run':'Walk'):'Idle'); m.userData.mix.timeScale=moving?Math.max(.6,Math.min(1.6,u.spd/(run?40:22))):1; if(m.visible){ const aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1, fire=aim&&u.flash>0&&(i+Math.floor(T.t*9))%3===0; poseSoldier(m,aim,aim?Math.max(0,1-ph*6)*(u.flash>0?1:.0):0,fire); } } else { const b=m.userData.body, bob=moving?Math.abs(Math.sin(T.t*9+i))*1.2:0; for(const p of b) p.position.y=bob; } }); }
+    if(o.men.length){ const n=on?Math.max(1,Math.ceil(hp*o.men.length)):0; o.men.forEach((m,i)=>{ m.userData.gy=gyAt(u,m); if(i>=n){ soldierDeath(m); return; } m.visible=true; m.position.y=m.userData.gy; if(m.userData.real){ const aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1; realAnim(m,T.t,moving,i,aim,u.spd,aim&&u.flash>0?Math.max(0,1-ph*6):0); } else if(m.userData.ww){ const run=u.retreat||u.spd>32, aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1; wwAnim(m,T.t,moving,i,aim,aim&&u.flash>0?Math.max(0,1-ph*6):0,run); } else if(m.userData.human){ const run=u.retreat||u.spd>32; setAnim(m,moving?(run?'Run':'Walk'):'Idle'); m.userData.mix.timeScale=moving?Math.max(.6,Math.min(1.6,u.spd/(run?40:22))):1; if(m.visible){ const aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1, fire=aim&&u.flash>0&&(i+Math.floor(T.t*9))%3===0; poseSoldier(m,aim,aim?Math.max(0,1-ph*6)*(u.flash>0?1:.0):0,fire); } } else { const b=m.userData.body, bob=moving?Math.abs(Math.sin(T.t*9+i))*1.2:0; for(const p of b) p.position.y=bob; } }); }
     if(!on&&o.genMan) soldierDeath(o.genMan); else if(o.genMan&&o.genMan.userData.real) realAnim(o.genMan,T.t,moving,0,false); else if(o.genMan&&o.genMan.userData.ww) wwAnim(o.genMan,T.t,moving,0,false); else if(o.genMan&&o.genMan.userData.human) setAnim(o.genMan,moving?'Walk':'Idle');
-    if(o.tanks.length){ const n=Math.max(1,Math.ceil(hp*4)); o.tanks.forEach((t,i)=>{ t.visible=i<n; t.position.y=moving?Math.sin(T.t*14+i)*.3:0; }); }
+    if(o.tanks.length){ const n=Math.max(1,Math.ceil(hp*4)); o.tanks.forEach((t,i)=>{ t.visible=i<n; t.position.y=gyAt(u,t)+(moving?Math.sin(T.t*14+i)*.3:0); }); }
     if(o.guns.length){ const n=Math.max(1,Math.ceil(hp*3)); o.guns.forEach((t,i)=>t.visible=i<n); }
     for(const m of o.muzzle) m.visible=u.flash>0&&Math.random()<.8;
     if(o.flag) o.flag.rotation.y=Math.sin(T.t*4+u.id)*.35;
@@ -2020,11 +2249,14 @@ function realLegs(d,ph,amp){ const L=WEHR&&WEHR.leg; if(!L||!d.legs) return; con
   const sn=Math.sin(ph), idx=L.idx, w=L.w, sd=L.sd; d.legOn=true;
   for(let k=0;k<idx.length;k++){ const i=idx[k]*3, f=sn*amp*sd[k]*w[k], c=Math.cos(f), s=Math.sin(f), y=b[i+1]-YH, z=b[i+2]; a[i]=b[i]; a[i+1]=YH+y*c-z*s; a[i+2]=z*c+y*s; }
   pa.needsUpdate=true; }
-function realAnim(g,t,moving,i,aim){ const d=g.userData, ph=t*(moving?8:1.4)+d.ph+i;
-  d.legAmp+=((moving?.55:0)-d.legAmp)*.2; realLegs(d,ph,d.legAmp);
-  const by=moving?Math.abs(Math.sin(ph))*.5:Math.sin(ph)*.05; d.pivot.position.y=by; d.rf.position.y=6.4+by;
-  d.rf.rotation.z=aim?0:.35; if(aim) d.rf.position.y=7.4+by;
-  d.pivot.rotation.z=moving?Math.sin(ph)*.07:0; d.pivot.rotation.x=moving?.05:0; }
+// animação única para os dois lados: passo proporcional à velocidade, mira suave, coice do tiro e leve balanço do corpo
+function realAnim(g,t,moving,i,aim,spd,rc){ const d=g.userData, dt=Math.min(.1,Math.max(0,t-(d.lt===undefined?t:d.lt))); d.lt=t;
+  const run=moving?Math.max(.55,Math.min(1.9,(spd||22)/22)):0; d.acc=(d.acc||0)+dt*(moving?8*run:1.4); const ph=d.acc+d.ph+i;
+  d.legAmp+=((moving?.4+.3*Math.min(1,run/1.5):0)-d.legAmp)*Math.min(1,dt*9); realLegs(d,ph,d.legAmp);
+  d.aimK=(d.aimK||0)+((aim?1:0)-(d.aimK||0))*Math.min(1,dt*8); const ak=d.aimK, k=rc||0;
+  const by=moving?Math.abs(Math.sin(ph))*(.35+.2*run):Math.sin(ph)*.05; d.pivot.position.y=by-k*.12;
+  d.rf.rotation.z=.35*(1-ak)+k*.12; d.rf.position.y=6.4+by+ak*1.0; d.rf.position.x=1.3-k*.7;
+  d.pivot.rotation.z=moving?Math.sin(ph)*(.05+.03*run):0; d.pivot.rotation.x=(moving?.05+.04*run:0)-k*.09; }
 
 
 // =================== SOLDADOS DA 2ª GUERRA (procedurais, por nação) ===================

@@ -5,11 +5,11 @@ const ok=s=>SLOTS.includes(String(s));
 function pack(S,P,C,nextId){
   const s=Object.assign({},S,{wars:[...S.wars],dead:[...S.dead],pending:undefined});
   const fac={}; for(const t in C) fac[t]=C[t].fac===undefined?null:C[t].fac;
-  return {v:VER,S:s,P:P.map(p=>({id:p.id,owner:p.owner,pop:p.pop,popCap:p.popCap,popBase:p.popBase,civ:p.civ,mil:p.mil,idle:p.idle,infra:p.infra||0})),fac,nextId};
+  return {v:VER,S:s,P:P.map(p=>({id:p.id,owner:p.owner,pop:p.pop,popCap:p.popCap,popBase:p.popBase,civ:p.civ,mil:p.mil,idle:p.idle,infra:p.infra||0,air:p.air||0,ins:p.ins||0,dep:p.dep||0,port:p.port||0})),fac,nextId};
 }
 function unpack(o,P,C){
   if(!o||o.v!==VER) throw new Error('save incompatível');
-  for(const q of o.P){ const p=P[q.id]; if(p) Object.assign(p,{owner:q.owner,pop:q.pop,popCap:q.popCap,popBase:q.popBase,civ:q.civ,mil:q.mil,idle:q.idle,infra:q.infra||0}); }
+  for(const q of o.P){ const p=P[q.id]; if(p) Object.assign(p,{owner:q.owner,pop:q.pop,popCap:q.popCap,popBase:q.popBase,civ:q.civ,mil:q.mil,idle:q.idle,infra:q.infra||0,air:q.air||0,ins:q.ins||0,dep:q.dep||0,port:q.port||0}); }
   for(const t in o.fac) if(C[t]) C[t].fac=o.fac[t]===null?undefined:o.fac[t];
   const S=Object.assign({},o.S,{wars:new Set(o.S.wars),dead:new Set(o.S.dead)});
   return {S,nextId:o.nextId};
