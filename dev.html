@@ -44,6 +44,10 @@
   h3{margin:12px 0 6px;font-size:12px;text-transform:uppercase;color:var(--gold);letter-spacing:1px}
   .row{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #3a372f}
   .row .nm{flex:1;min-width:0}
+  .city{padding:8px 0;border-bottom:1px solid #3a372f}.city .hd{display:flex;align-items:baseline;gap:6px}.city .n{font:700 15px Georgia}.city .p{margin-left:auto;font-variant-numeric:tabular-nums}
+  .city .bar{margin:4px 0 6px;height:4px;border-radius:0}.sl2{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 0}.sl{display:flex;gap:4px}.bb{margin-left:auto;display:flex;gap:4px}.bb button{padding:3px 7px;font-size:12px}
+  .s{width:26px;height:26px;border:1px solid #5e5a4c;background:#1f1e1a;display:inline-grid;place-items:center}.s svg{width:16px;height:16px}.s.c{border-color:#4f7096}.s.m{border-color:#a8453f}.s.e{border-style:dashed;color:#7d7863;font-size:15px}
+  .sub{color:var(--muted);font-size:11px}
   .clk{cursor:pointer}.clk:hover{background:#ffffff08}
   .tag{font-size:10px;padding:1px 5px;border-radius:3px;margin-left:4px}
   .war{background:#8a2a2a}.peace{background:#4a4a3d}.ally{background:#2d4a6d}.gold{background:#6d5a2a}
@@ -169,6 +173,7 @@
     <span>🎖 <b id="divs"></b> divisões</span>
     <span>⭐ <b id="gens"></b> generais</span>
     <span>⚖ <b id="stab"></b></span>
+    <span title="Países que ainda faltam conquistar para zerar o jogo">🌍 <b id="left"></b></span>
     <span class="sp"></span>
     <button onclick="sndInit();bMusic();this.textContent=SND.music?'🎵 Música':'🔇 Música'" title="Ligar/desligar música">🎵 Música</button>
     <button id="logBtn" onclick="document.getElementById('log').classList.toggle('open')" title="Diário de guerra">📜 Diário</button>
@@ -188,6 +193,7 @@
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
 <script src="provinces.js?v=1"></script>
+<script src="eco.js?v=2"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -287,6 +293,7 @@ function loadMap(){
   for(const t in C){ let best=P.find((p,i)=>p.owner===t&&d3.geoContains(g.features[i],C[t].cap));
     if(!best){ let m=1e9; for(const p of P) if(p.owner===t){const d=Math.hypot(p.ll[0]-C[t].cap[0],p.ll[1]-C[t].cap[1]); if(d<m){m=d;best=p;}} }
     if(best){best.cap=t; best.name=CAPNAME[t]; best.xy=proj(C[t].cap); C[t].capProv=best.id;} }
+  ECO.initProvinces();
   P.grat=path(d3.geoGraticule().step([5,5])());
 }
 const dist=(a,b)=>Math.hypot(a.xy[0]-b.xy[0],a.xy[1]-b.xy[1]);
@@ -296,7 +303,7 @@ function components(){ const seen=new Set(),out=[]; for(const p of P){ if(seen.h
   while(st.length){const i=st.pop();c.push(i);for(const j of P[i].nb) if(!seen.has(j)){seen.add(j);st.push(j);}} out.push(c);} return out; }
 
 // =================== ESTADO ===================
-let S, sel=null, tab='prov', selProv=null, nextId=1;
+let S, sel=null, tab='prov', selProv=null, nextId=1, prodProv=null;
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)];
 const key=(a,b)=>[a,b].sort().join('|');
 const atWar=(a,b)=>a!==b&&S.wars.has(key(a,b));
@@ -306,7 +313,7 @@ const owned=t=>P.filter(p=>p.owner===t);
 const armiesAt=id=>S.armies.filter(a=>a.prov===id);
 const gensAt=id=>S.gens.filter(g=>g.prov===id);
 const inWar=t=>[...S.wars].some(k=>k.split('|').includes(t));
-const income=t=>Math.round(C[t].ic*S.ctry[t].ind+owned(t).length*0.6+(owned(t).length-P.filter(p=>p.core===t&&p.owner===t).length)*0.4);
+const income=t=>Math.round(C[t].ic*S.ctry[t].ind+owned(t).length*0.6+(owned(t).length-P.filter(p=>p.core===t&&p.owner===t).length)*0.4+ECO.ecoIncome(t));
 const fx=(prov,type,t)=>S.fx.some(e=>e.prov===prov&&e.type===type&&e.owner===t&&e.until>=S.turn);
 const findU=s=>s&&(s.k==='a'?S.armies.find(x=>x.id===s.id):S.gens.find(x=>x.id===s.id));
 
@@ -327,7 +334,7 @@ const HIST={GER:[[16.5,53.8],[20.5,54],[17.5,51],[19,49.6],[7.5,49.5],[6.8,51.2]
  GRE:[[20.8,39.8],[23.7,38],[25,41]], TUR:[[28,41.2],[32.8,39.9],[40,40]], FIN:[[29,61],[25,60.5]], ESP:[[-3.7,40.4],[-1,42.5]]};
 function nearOwn(t,[x,y]){ let b=null,bd=1e9; for(const p of owned(t)){const d=(p.ll[0]-x)**2+(p.ll[1]-y)**2; if(d<bd){bd=d;b=p;}} return b; }
 function initWorld(){
-  S={me:null,month:8,year:1939,turn:0,wars:new Set(),dead:new Set(),armies:[],gens:[],queue:[],ctry:{},fx:[],axisActive:false};
+  S={me:null,month:8,year:1939,turn:0,wars:new Set(),dead:new Set(),armies:[],gens:[],queue:[],builds:[],ctry:{},fx:[],axisActive:false};
   for(const t in C){
     S.ctry[t]={money:100+C[t].ic*2,ind:1,stab:70,ws:C[t].fac?60:30};
     const own=owned(t); if(!own.length){S.dead.add(t);continue;}
@@ -371,7 +378,7 @@ function declareWar(a,b){
 function makePeace(a,b){ S.wars.delete(key(a,b)); log(`🕊 Paz entre ${C[a].n} e ${C[b].n}.`);
   [...S.armies,...S.gens].forEach(x=>{ if((x.owner===a&&P[x.prov].owner===b)||(x.owner===b&&P[x.prov].owner===a)) x.prov=C[x.owner].capProv; }); }
 function capitulate(loser,winner){
-  P.forEach(p=>{ if(p.owner===loser) p.owner=winner; });
+  P.forEach(p=>{ if(p.owner===loser){ p.owner=winner; ECO.onConquer(p,winner); } });
   S.armies=S.armies.filter(a=>a.owner!==loser); S.gens=S.gens.filter(g=>g.owner!==loser);
   [...S.wars].forEach(k=>{ if(k.split('|').includes(loser)) S.wars.delete(k); });
   S.dead.add(loser);
@@ -466,7 +473,7 @@ function advance(u,escort,to,win){
   escort=escort.filter(g=>S.gens.includes(g));
   u.prov=to; escort.forEach(g=>g.prov=to);
   if(!isArmy) u.attach=null;
-  if(atWar(u.owner,p.owner)){ u.mp=0; const old=p.owner; p.owner=u.owner; checkCapitulation(old,u.owner); }
+  if(atWar(u.owner,p.owner)){ u.mp=0; const old=p.owner; p.owner=u.owner; ECO.onConquer(p,u.owner); checkCapitulation(old,u.owner); }
   autoAttach();
 }
 // capitula quando perde a capital E mais da metade do território de origem (ou fica sem exércitos)
@@ -504,9 +511,17 @@ function aiTurn(t){
   if(t==='ITA'&&S.year===1940&&S.month===5&&!S.axisActive){S.axisActive=true;declareWar('ITA','FRA');declareWar('ITA','UK');}
   if(t==='GER'&&S.year===1941&&S.month===5&&alive('URS')&&!atWar('GER','URS')) declareWar('GER','URS');
   const war=inWar(t);
+  if(c.money>=200){ // fábricas: militar em guerra ou enquanto faltam, senão civil
+    const mine=owned(t), milN=mine.reduce((n,p)=>n+p.mil,0);
+    const kind=(war||milN<2)?'mil':'civ';
+    const spot=mine.filter(p=>ECO.canBuild(t,p.id,kind)).sort((a,b)=>(b.slots-b.civ-b.mil)-(a.slots-a.civ-a.mil)||b.pop-a.pop)[0];
+    if(spot) ECO.startBuild(t,spot.id,kind);
+  }
   while(c.money>=UNITS.inf.cost&&(war||S.armies.filter(a=>a.owner===t).length<C[t].arm+1)){
     const r=Math.random(), u=C[t].ic>=25&&c.money>=120&&r<.25?'tank':c.money>=70&&r<.4?'mot':c.money>=60&&r<.6?'art':r<.75?'at':'inf';
-    c.money-=UNITS[u].cost; S.queue.push({t,u,left:UNITS[u].time});
+    const from=owned(t).filter(p=>ECO.canRecruit(t,p.id,u)).sort((a,b)=>b.pop-a.pop)[0];
+    if(!from) break;
+    ECO.recruit(t,from.id,u);
   }
   // generais: habilidades e posicionamento
   for(const g of S.gens.filter(g=>g.owner===t)){
@@ -554,11 +569,12 @@ function runPending(next){
 }
 function endTurnRest(){
   for(const q of [...S.queue]){ if(--q.left>0) continue; S.queue.splice(S.queue.indexOf(q),1); if(!alive(q.t)) continue;
-    const cap=C[q.t].capProv; const at=P[cap].owner===q.t?cap:(owned(q.t)[0]||{}).id; if(at===undefined) continue;
+    const cap=C[q.t].capProv; const at=(q.prov!==undefined&&P[q.prov].owner===q.t)?q.prov:P[cap].owner===q.t?cap:(owned(q.t)[0]||{}).id; if(at===undefined) continue;
     const ex=armiesAt(at).find(a=>a.owner===q.t&&a.divs.length<10);
     if(ex) ex.divs.push(newDiv(q.u)); else addArmy(q.t,at,[q.u]);
     if(q.t===S.me) log(`Nova divisão de ${UNITS[q.u].n} pronta em ${P[at].name}.`); }
-  for(const t in C){ if(!alive(t)) continue; const c=S.ctry[t]; c.money+=income(t);
+  ECO.tickBuilds();
+  for(const t in C){ if(!alive(t)) continue; const c=S.ctry[t]; ECO.growMonth(t); c.money+=income(t);
     const w=inWar(t); c.stab=Math.max(0,Math.min(100,c.stab+(w?(c.ws<40?-2:0):1))); c.ws=Math.max(0,Math.min(100,c.ws+(w?-0.5:0))); }
   S.turn++;
   for(const a of S.armies){ const home=P[a.prov].owner===a.owner||allied(a.owner,P[a.prov].owner);
@@ -572,8 +588,8 @@ function endTurnRest(){
   if(++S.month>11){S.month=0;S.year++;}
   sel=null; render(); checkWin();
 }
-function checkWin(){ if(!alive(S.me)) return; const w=inWar(S.me); if(S.hadWar&&!w) end(true); if(w) S.hadWar=true; }
-function end(win){ modal(`<h2>${win?'Vitória!':'Derrota'}</h2><p>${win?`${C[S.me].n} venceu todos os seus inimigos em ${MONTHS[S.month]} de ${S.year}.`:`${C[S.me].n} capitulou em ${MONTHS[S.month]} de ${S.year}.`}</p><button class="main" onclick="location.reload()">Nova partida</button>`); }
+function checkWin(){ if(!alive(S.me)||S.won) return; if(Object.keys(C).every(t=>t===S.me||!alive(t))){ S.won=true; end(true); } }
+function end(win){ modal(`<h2>${win?'Vitória!':'Derrota'}</h2><p>${win?`${C[S.me].n} conquistou o mundo inteiro em ${MONTHS[S.month]} de ${S.year}.`:`${C[S.me].n} capitulou em ${MONTHS[S.month]} de ${S.year}.`}</p><button class="main" onclick="location.reload()">Nova partida</button>`); }
 
 // =================== DESENHO ===================
 function flag(t,w=30,h=20){
@@ -670,7 +686,11 @@ function renderMapLayers(){
     return;
   }
   document.getElementById('labels').innerHTML=P.filter(p=>p.cap&&alive(p.cap)).map(p=>`<g pointer-events="none"><rect x="${p.xy[0]-us*.95+us*.12}" y="${p.xy[1]-us*3.05+us*.12}" width="${us*1.9}" height="${us*1.27}" fill="#0006"/>${flag(p.cap,us*1.9,us*1.27).replace('<svg class="flag"',`<svg x="${p.xy[0]-us*.95}" y="${p.xy[1]-us*3.05}" style="overflow:visible"`)}<rect x="${p.xy[0]-us*.95}" y="${p.xy[1]-us*3.05}" width="${us*1.9}" height="${us*1.27}" fill="none" stroke="#2a2010" stroke-width="${us*.06}"/><circle cx="${p.xy[0]}" cy="${p.xy[1]}" r="${us*.28}" fill="#2a2010" stroke="#efe3c2" stroke-width="${us*.08}"/><text x="${p.xy[0]}" y="${p.xy[1]-us*.5}" font-size="${us*0.95}" text-anchor="middle" fill="#2a2010" stroke="#efe3c2" stroke-width="${us*.18}" paint-order="stroke" font-weight="700" font-family="Georgia">${p.name}</text></g>`).join('')
-    + (z<0.45?P.filter(p=>!p.cap).map(p=>`<text x="${p.xy[0]}" y="${p.xy[1]+us*2.2}" font-size="${us*0.55}" text-anchor="middle" fill="#3a362b" opacity=".75" font-family="Georgia" font-style="italic" pointer-events="none">${p.name}</text>`).join(''):'');
+    + (z<0.45?P.filter(p=>!p.cap).map(p=>`<text x="${p.xy[0]}" y="${p.xy[1]+us*2.2}" font-size="${us*0.55}" text-anchor="middle" fill="#3a362b" opacity=".75" font-family="Georgia" font-style="italic" pointer-events="none">${p.name}</text>`).join(''):'')
+    + P.filter(p=>p.owner===S.me&&p.civ+p.mil>0).map(p=>{ const x=p.xy[0]+us*1.5, y=p.xy[1]-us*1.1, w=us*3.1, h=us*1.5;
+      return `<g pointer-events="none"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${us*.12}" fill="#1f1e1a" stroke="#d8b45a" stroke-width="${us*.12}"/>`
+      +(p.civ?`<rect x="${x+us*.15}" y="${y+us*.2}" width="${us*.55}" height="${us*1.1}" fill="#7fa3d1"/><text x="${x+us*.95}" y="${y+us*1.1}" font-size="${us*.85}" fill="#ece6d4" font-family="system-ui" font-weight="700">${p.civ}</text>`:'')
+      +(p.mil?`<rect x="${x+us*1.75}" y="${y+us*.2}" width="${us*.55}" height="${us*1.1}" fill="#d9776f"/><text x="${x+us*2.5}" y="${y+us*1.1}" font-size="${us*.85}" fill="#ece6d4" font-family="system-ui" font-weight="700">${p.mil}</text>`:'')+'</g>'; }).join('');
   const byProv={}; S.armies.forEach(x=>(byProv[x.prov]=byProv[x.prov]||[]).push(x));
   let h='';
   for(const id in byProv) byProv[id].forEach((x,k)=>{
@@ -733,7 +753,9 @@ function renderHeader(){ const me=S.me,c=S.ctry[me];
   document.getElementById('income').textContent=`(+${income(me)}/mês)`;
   document.getElementById('divs').textContent=S.armies.filter(a=>a.owner===me).reduce((s,a)=>s+a.divs.length,0);
   document.getElementById('gens').textContent=S.gens.filter(g=>g.owner===me).length;
-  document.getElementById('stab').textContent='Estab. '+Math.round(c.stab)+'%'; }
+  document.getElementById('stab').textContent='Estab. '+Math.round(c.stab)+'%';
+  const tot=Object.keys(C).length-1, left=Object.keys(C).filter(t=>t!==me&&alive(t)).length;
+  document.getElementById('left').textContent=`${tot-left}/${tot} conquistados · faltam ${left}`; }
 
 function clickUnit(e,k,id){ e.stopPropagation(); if(svg.dataset.jd) return;
   const u=k==='a'?S.armies.find(x=>x.id===id):S.gens.find(x=>x.id===id);
@@ -769,6 +791,16 @@ function genCard(g){ const me=S.me, s=sel&&sel.k==='g'&&sel.id===g.id; const a=S
     <small>${g.trait?`<b style="color:var(--gold)">${TRAITS[g.trait].n}</b>: ${TRAITS[g.trait].d}<br>`:''}${a?'Comandando o exército desta província (+'+Math.round((genBonus([g],'atk')-1)*100)+'% ataque)':'Sem exército (fica junto de um para dar bônus)'}</small></div></div>`;
   if(g.owner===me) h+=`<div class="abil">${Object.entries(ABIL).map(([k,A])=>`<button onclick="useAbility(S.gens.find(x=>x.id===${g.id}),'${k}');render()" ${g.cd[k]>0?'disabled':''} title="${A.d}">${A.icon} ${A.n}<small>${g.cd[k]>0?'recarga: '+g.cd[k]+' turno(s)':A.d}</small></button>`).join('')}</div>`;
   return h; }
+const ICON_CIV='<svg viewBox="0 0 16 16" fill="#7fa3d1"><path d="M1 14V7l4 2V7l4 2V4h2v10zM12 14V2h3v12z"/></svg>';
+const ICON_MIL='<svg viewBox="0 0 16 16" fill="#d9776f"><path d="M8 1l1.2 2.1 2.4-.5.3 2.4 2.3.9-1 2.2 1.6 1.8-2 1.4.1 2.4-2.4-.1L8 15l-1.5-2.4-2.4.1.1-2.4-2-1.4L4 7.1l-1-2.2 2.3-.9.3-2.4 2.4.5zM8 6a2 2 0 100 4 2 2 0 000-4z"/></svg>';
+const fmtPop=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+' mi':Math.round(n)+' mil';
+function slotsHtml(p){ const pend=S.builds.filter(b=>b.prov===p.id);
+  return '<span class="sl">'+Array.from({length:p.slots},(_,i)=>i<p.civ?`<span class="s c" title="Fábrica civil">${ICON_CIV}</span>`:i<p.civ+p.mil?`<span class="s m" title="Fábrica militar">${ICON_MIL}</span>`:i<p.civ+p.mil+pend.length?`<span class="s e" title="Em obras">…</span>`:'<span class="s e">+</span>').join('')+'</span>'; }
+function buildBtns(p){ const free=p.civ+p.mil+S.builds.filter(b=>b.prov===p.id).length<p.slots;
+  if(!free) return '<button disabled>Sem espaço</button>';
+  return `<button onclick="buildFab(${p.id},'civ')" ${ECO.canBuild(S.me,p.id,'civ')?'':'disabled'}>Civil $${ECO.COST.civ}</button><button onclick="buildFab(${p.id},'mil')" ${ECO.canBuild(S.me,p.id,'mil')?'':'disabled'}>Militar $${ECO.COST.mil}</button>`; }
+const factRow=p=>`<div class="sl2">${slotsHtml(p)}<span class="bb">${buildBtns(p)}</span></div>`;
+function cityCard(p){ return `<div class="city${p.slots>1?' key':''}"><div class="hd"><span class="n clk" onclick="selProv=${p.id};tab='prov';focus(P[${p.id}].xy);render()">${p.cap?'★ ':''}${p.name}</span>${p.idle>0?'<span class="tag war">parada '+p.idle+'</span>':''}<span class="p">${fmtPop(p.pop)}</span></div><div class="bar"><i style="width:${Math.min(100,p.pop/p.popCap*100)}%"></i></div>${factRow(p)}</div>`; }
 function renderPanel(){
   document.getElementById('tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';renderPanel()">${v}</button>`).join('');
   const me=S.me,c=S.ctry[me]; let h='';
@@ -777,6 +809,7 @@ function renderPanel(){
     else { const p=P[selProv];
       const ef=S.fx.filter(e=>e.prov===p.id&&e.until>=S.turn).map(e=>({inspirar:'📣 Tropas inspiradas',entrinch:'⛏ Entrincheirada',blitz:'⚡ Ordem de avanço'})[e.type]);
       h=`<div class="row">${flag(p.owner,26,17)}<div class="nm"><b>${p.cap?'★ ':''}${p.name}</b><br><small>${C[p.owner].n}${p.core!==p.owner?' · ocupada (núcleo: '+C[p.core].n+')':''}${ef.length?'<br>'+ef.join(' · '):''}</small></div></div>`;
+      h+=`<h3>População e fábricas</h3><div class="row"><span class="nm">População<br><small>teto ${fmtPop(p.popCap)}</small></span><b>${fmtPop(p.pop)}</b></div>`+(p.owner===me?factRow(p):`<div class="row"><span class="nm">Fábricas</span>${slotsHtml(p)}</div>`);
       const gs=gensAt(p.id), as=armiesAt(p.id);
       h+='<h3>Generais</h3>'+(gs.length?gs.map(genCard).join(''):'<small>Nenhum.</small>');
       h+='<h3>Exércitos</h3>'+(as.length?as.map(armyCard).join(''):'<small>Nenhum.</small>');
@@ -787,38 +820,45 @@ function renderPanel(){
     }
   }
   if(tab==='eco'){
-    const core=P.filter(p=>p.core===me).length;
+    const mine=owned(me), core=P.filter(p=>p.core===me).length, pop=mine.reduce((n,p)=>n+p.pop,0);
+    const civ=mine.reduce((n,p)=>n+p.civ,0), mil=mine.reduce((n,p)=>n+p.mil,0);
+    const cities=mine.filter(p=>p.slots>1||p.civ+p.mil>0).sort((a,b)=>b.pop-a.pop).slice(0,12);
     h=`<h3>Resumo</h3><div class="row"><span class="nm">Dinheiro</span><b>$${Math.round(c.money)}</b></div>
       <div class="row"><span class="nm">Renda mensal</span><b>+$${income(me)}</b></div>
-      <div class="row"><span class="nm">Indústria base</span><b>${(C[me].ic*c.ind).toFixed(0)}</b></div>
-      <div class="row"><span class="nm">Províncias (núcleo/total)</span><b>${owned(me).filter(p=>p.core===me).length}/${core} · ${owned(me).length}</b></div>
-      <h3>Investimentos</h3>
-      <div class="row"><span class="nm">Expandir indústria (+10%)<br><small>Aumenta a renda permanentemente</small></span><button onclick="invest()" ${c.money<150?'disabled':''}>$150</button></div>
-      <div class="row"><span class="nm">Propaganda<br><small>+8 apoio à guerra</small></span><button onclick="prop()" ${c.money<60?'disabled':''}>$60</button></div>
-      <div class="row"><span class="nm">Academia militar<br><small>Novo general (se houver disponível)</small></span><button onclick="hireGen()" ${c.money<200||!freeGen(me)?'disabled':''}>$200</button></div>`;
+      <div class="row"><span class="nm">População</span><b>${fmtPop(pop)}</b></div>
+      <div class="row"><span class="nm">Fábricas</span><span class="s c">${ICON_CIV}</span><b>${civ}</b><span class="s m">${ICON_MIL}</span><b>${mil}</b></div>
+      <div class="row"><span class="nm">Províncias (núcleo/total)</span><b>${mine.filter(p=>p.core===me).length}/${core} · ${mine.length}</b></div>
+      <h3>Cidades industriais</h3>`+cities.map(cityCard).join('')+`<p class="sub"><span style="color:#7fa3d1">Azul</span> = civil (+população, +renda) · <span style="color:#d9776f">vermelho</span> = militar (permite recrutar).</p>`;
   }
   if(tab==='prod'){
-    h='<h3>Recrutar divisões</h3><small>Ficam prontas na capital após o tempo indicado.</small>'+Object.entries(UNITS).map(([k,u])=>`<div class="row"><span class="nm"><b>${u.n}</b><br><small>ataque ${u.atk} · defesa ${u.def} · vida ${u.hp} · velocidade ${u.spd} · ${u.time} ${u.time>1?'meses':'mês'}${k==='at'?'<br>Reduz 30% o ataque de blindados inimigos':''}</small></span><button onclick="build('${k}')" ${c.money<u.cost||P[C[me].capProv].owner!==me?'disabled':''}>$${u.cost}</button></div>`).join('');
+    const spots=owned(me).filter(p=>ECO.milOf(p)>=1).sort((a,b)=>b.pop-a.pop);
+    if(!spots.find(p=>p.id===prodProv)) prodProv=spots.length?spots[0].id:null;
+    const pp=prodProv===null?null:P[prodProv];
+    h='<h3>Recrutar em</h3>'+(pp?`<select onchange="prodProv=+this.value;render()" style="width:100%;margin-bottom:4px">${spots.map(p=>`<option value="${p.id}"${p.id===prodProv?' selected':''}>${p.cap?'★ ':''}${p.name} · ${fmtPop(p.pop)} · ${ECO.milOf(p)} mil.</option>`).join('')}</select><small>Ficam prontas na cidade escolhida. Cada divisão gasta homens dela.</small>`:'<small>Nenhuma cidade com fábrica militar.</small>');
+    h+='<h3>Divisões</h3>'+Object.entries(UNITS).map(([k,u])=>{ const tm=pp?ECO.recruitTime(pp.id,k):u.time; return `<div class="row"><span class="nm"><b>${u.n}</b><br><small>ataque ${u.atk} · defesa ${u.def} · vida ${u.hp} · velocidade ${u.spd} · ${tm} ${tm>1?'meses':'mês'} · ${ECO.menCost(k)} mil homens${k==='at'?'<br>Reduz 30% o ataque de blindados inimigos':''}</small></span><button onclick="build('${k}',${prodProv})" ${pp&&ECO.canRecruit(me,pp.id,k)?'':'disabled'}>$${u.cost}</button></div>`; }).join('');
     const q=S.queue.filter(x=>x.t===me);
-    h+='<h3>Em produção</h3>'+(q.length?q.map(x=>`<div class="row"><span class="nm">${UNITS[x.u].n}</span><small>${x.left} ${x.left>1?'meses':'mês'}</small></div>`).join(''):'<small>Nada.</small>');
+    h+='<h3>Em produção</h3>'+(q.length?q.map(x=>`<div class="row"><span class="nm">${UNITS[x.u].n}<br><small>${x.prov!==undefined?P[x.prov].name:''}</small></span><small>${x.left} ${x.left>1?'meses':'mês'}</small></div>`).join(''):'<small>Nada.</small>');
+    const ob=S.builds.filter(b=>b.t===me);
+    if(ob.length) h+='<h3>Obras</h3>'+ob.map(b=>`<div class="row"><span class="nm">Fábrica ${b.kind==='civ'?'civil':'militar'}<br><small>${P[b.prov].name}</small></span><small>${b.left} ${b.left>1?'meses':'mês'}</small></div>`).join('');
   }
   if(tab==='dip'){
     h='<h3>Nações</h3>'+Object.keys(C).filter(t=>t!==me&&alive(t)).sort((a,b)=>atWar(me,b)-atWar(me,a)||C[b].ic-C[a].ic).map(t=>{
       const w=atWar(me,t),al=allied(me,t);
       const tag=w?'<span class="tag war">Guerra</span>':al?'<span class="tag ally">Aliado</span>':'<span class="tag peace">Paz</span>';
-      const btn=w?`<button onclick="askPeace('${t}')">Paz</button>`:al?'':`<button onclick="askWar('${t}')">Guerra</button>`;
+      const btn=w?`<button onclick="askPeace('${t}')">Paz</button>`:al?`<button onclick="askWar('${t}')" title="Romper a aliança e declarar guerra">Trair</button>`:`<button onclick="askWar('${t}')">Guerra</button>`;
       return `<div class="row">${flag(t,24,16)}<div class="nm">${C[t].n}${tag}<br><small>${C[t].t} ${C[t].l}${C[t].fac?' · '+C[t].fac:''}</small></div>${btn}</div>`; }).join('');
   }
   if(tab==='pol'){
     h=`<div class="row">${flag(me,45,30)}<div class="nm"><b>${C[me].l}</b><br><small>${C[me].t} · ${C[me].ideo}${C[me].fac?' · facção: '+C[me].fac:''}</small></div></div>
       <h3>Estabilidade ${Math.round(c.stab)}%</h3><div class="bar"><i style="width:${c.stab}%"></i></div>
       <h3>Apoio à guerra ${Math.round(c.ws)}%</h3><div class="bar"><i style="width:${c.ws}%"></i></div>
-      <h3>Alto comando</h3>`+S.gens.filter(g=>g.owner===me).map(g=>`<div class="row clk" onclick="sel={k:'g',id:${g.id}};selProv=${g.prov};tab='prov';focus(P[${g.prov}].xy);render()"><span class="nm">★ ${g.name} ${'★'.repeat(g.lvl)}<br><small>${P[g.prov].name}${g.trait?' · '+TRAITS[g.trait].n:''}</small></span></div>`).join('');
+      <div class="row"><span class="nm">Propaganda<br><small>+8 apoio à guerra</small></span><button onclick="prop()" ${c.money<60?'disabled':''}>$60</button></div>
+      <h3>Alto comando</h3><div class="row"><span class="nm">Academia militar<br><small>Novo general (se houver disponível)</small></span><button onclick="hireGen()" ${c.money<200||!freeGen(me)?'disabled':''}>$200</button></div>`+S.gens.filter(g=>g.owner===me).map(g=>`<div class="row clk" onclick="sel={k:'g',id:${g.id}};selProv=${g.prov};tab='prov';focus(P[${g.prov}].xy);render()"><span class="nm">★ ${g.name} ${'★'.repeat(g.lvl)}<br><small>${P[g.prov].name}${g.trait?' · '+TRAITS[g.trait].n:''}</small></span></div>`).join('');
   }
   document.getElementById('pane').innerHTML=h;
 }
-function build(u){ S.ctry[S.me].money-=UNITS[u].cost; S.queue.push({t:S.me,u,left:UNITS[u].time}); render(); }
-function invest(){ const c=S.ctry[S.me]; c.money-=150; c.ind*=1.1; log('Indústria expandida.'); render(); }
+function build(u,provId){ if(provId===undefined) provId=C[S.me].capProv; if(ECO.recruit(S.me,provId,u)) render(); }
+function buildFab(provId,kind){ if(ECO.startBuild(S.me,provId,kind)){ log(`Obra de fábrica ${kind==='civ'?'civil':'militar'} iniciada em ${P[provId].name}.`); render(); } }
 function prop(){ const c=S.ctry[S.me]; c.money-=60; c.ws=Math.min(100,c.ws+8); render(); }
 const freeGen=t=>C[t].g.find(n=>!S.gens.some(g=>g.owner===t&&g.name===n)&&!(S.deadGens||[]).includes(n));
 function hireGen(){ const me=S.me,n=freeGen(me); if(!n) return; S.ctry[me].money-=200; addGen(me,n,C[me].capProv); autoAttach(); log(`⭐ General ${n} assumiu um comando em ${P[C[me].capProv].name}.`); render(); }
@@ -831,7 +871,7 @@ function askWar(t){
   const joins=C[t].fac?Object.keys(C).filter(x=>x!==t&&alive(x)&&allied(x,t)&&!atWar(x,S.me)):[];
   modal(`<h2>Declarar guerra?</h2><div class="row">${flag(S.me,45,30)}<span style="font-size:22px;padding:0 8px">⚔</span>${flag(t,45,30)}<div class="nm"><b>${C[t].n}</b><br><small>${C[t].t} ${C[t].l}</small></div></div>
     <p><small>${C[S.me].ideo==='Democracia'?'Sua estabilidade cai 10 pontos. ':''}${joins.length?'Também entram na guerra: '+joins.map(x=>C[x].n).join(', ')+'.':''}</small></p>
-    <div style="display:flex;gap:8px"><button class="main" style="flex:1" onclick="declareWar(S.me,'${t}');closeModal();render()">Declarar guerra</button><button style="flex:1" onclick="closeModal()">Cancelar</button></div>`); }
+    <div style="display:flex;gap:8px"><button class="main" style="flex:1" onclick="if(allied(S.me,'${t}')) C[S.me].fac=null;declareWar(S.me,'${t}');closeModal();render()">${allied(S.me,t)?'Romper aliança e declarar guerra':'Declarar guerra'}</button><button style="flex:1" onclick="closeModal()">Cancelar</button></div>`); }
 function askPeace(t){ const me=S.me; const theirs=owned(t).length/Math.max(1,P.filter(p=>p.core===t).length);
   if(theirs<0.7||Math.random()<0.15) makePeace(me,t); else log(`${C[t].t} ${C[t].l} recusou a paz.`); render(); }
 
