@@ -54,6 +54,12 @@ const {chromium}=require('playwright'), path=require('path');
     const foesHid=(()=>{ me0.x=Math.max(20,v.x-100); updateVis(); return foes(me0).includes(v); })();
     bAuto(); return {fogStart,hudHidden,hid100,seen30,foesHid,over:!!T.over}; });
   console.log(JSON.stringify(bt)); if(bt.err||!bt.fogStart||!bt.hudHidden||!bt.hid100||!bt.seen30||bt.foesHid||!bt.over){console.log('FAIL batalha',bt);process.exit(1);}
+  await p.reload(); await p.waitForTimeout(1500);
+  const ai=await p.evaluate(()=>{ initWorld(); newGame('SUI'); let decl=0; const d0=declareWar; window.declareWar=function(a,b){ const had=atWar(a,b); d0(a,b); if(!had&&atWar(a,b)) decl++; };
+    let zero=0; for(let i=0;i<48;i++){ for(const k in C) if(k!==S.me&&alive(k)) aiTurn(k); endTurnRest(); if(S.wars.size===0) zero++; }
+    const g=GEN.cap('GER'); S.gens=S.gens.filter(x=>x.owner!=='GER'); let n=0; while(freeGen('GER')){ addGen('GER',freeGen('GER'),0); n++; if(n>99) break; }
+    return {decl,zero,genCapOk:n===g&&freeGen('GER')===null}; });
+  console.log(JSON.stringify(ai)); if(ai.decl<6||ai.zero>6||!ai.genCapOk){console.log('FAIL IA/generais',ai);process.exit(1);}
   console.log(JSON.stringify(sp)); if(!sp.skip&&(!sp.inA||sp.left!==sp.before-1||!sp.movedRest)){console.log('FAIL split',sp);process.exit(1);}
   console.log(JSON.stringify(w)); if(w.afterOne||!w.final){console.log('FAIL vitória',w);process.exit(1);}
   console.log(JSON.stringify(r)); 

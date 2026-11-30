@@ -198,6 +198,7 @@
 <script src="provinces.js?v=1"></script>
 <script src="eco.js?v=2"></script>
 <script src="vis.js?v=1"></script>
+<script src="generals.js?v=1"></script>
 <script src="save.js?v=1"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
@@ -376,8 +377,9 @@ function newGame(me){
 // =================== GUERRA / DIPLOMACIA ===================
 function declareWar(a,b){
   if(atWar(a,b)||allied(a,b)) return;
-  S.wars.add(key(a,b)); log(`⚔ ${C[a].n} declarou guerra a ${C[b].n}!`);
+  S.wars.add(key(a,b)); S.lastWar=S.turn; log(`⚔ ${C[a].n} declarou guerra a ${C[b].n}!`);
   S.ctry[a].stab-=C[a].ideo==='Democracia'?10:3;
+  if(C[a].fac) for(const t in C) if(t!==a&&t!==S.me&&alive(t)&&allied(t,a)&&!allied(t,b)&&!atWar(t,b)){ S.wars.add(key(t,b)); log(`${C[t].n} entra na guerra ao lado de ${C[a].n}.`); }
   if(C[b].fac) for(const t in C) if(t!==b&&alive(t)&&allied(t,b)&&!atWar(t,a)){S.wars.add(key(t,a));log(`${C[t].n} entra na guerra ao lado de ${C[b].n}.`);}
 }
 function makePeace(a,b){ S.wars.delete(key(a,b)); log(`🕊 Paz entre ${C[a].n} e ${C[b].n}.`);
@@ -506,16 +508,34 @@ function bfsStep(from,isTarget,o){ const prev=new Map([[from,null]]),q=[from];
   while(q.length){const i=q.shift(); if(i!==from&&isTarget(P[i])){let s=i;while(prev.get(s)!==from)s=prev.get(s);return s;}
     for(const j of P[i].nb) if(!prev.has(j)&&canEnter(o,P[j])){prev.set(j,i);q.push(j);}} return null; }
 const threat=(id,o)=>armiesAt(id).filter(x=>atWar(x.owner,o)).reduce((s,x)=>s+x.divs.length,0);
+// força relativa de um país (economia + exércitos)
+const strength=t=>C[t].ic*S.ctry[t].ind+S.armies.filter(a=>a.owner===t).reduce((n,a)=>n+a.divs.length,0)*1.5;
+// IA decide sozinha atacar um vizinho: mais agressiva quanto mais tempo o mundo ficou em paz
+function aiWarPlan(t){
+  if(t===S.me) return;
+  const wars=[...S.wars].filter(k=>k.split('|').includes(t)).length; if(wars>=2) return;
+  const base={Fascismo:.10,Comunismo:.07,Autoritarismo:.05,Democracia:.015}[C[t].ideo]||.03;
+  const size=Math.min(1.5,Math.max(.3,C[t].ic*S.ctry[t].ind/25));
+  const idle=S.turn-(S.lastWar||0);
+  const calm=S.wars.size===0; // mundo em paz total: alguém precisa começar
+  const p=Math.min(.6,base*size*(1+Math.min(3,idle/10))*(wars?.5:1)*(calm?4:1));
+  if(Math.random()>=p) return;
+  const nb=new Set(owned(t).flatMap(q=>q.nb.map(j=>P[j].owner))); nb.delete(t);
+  const mine=strength(t), edge=C[t].ideo==='Democracia'?1.1:C[t].ideo==='Fascismo'?.6:.8;
+  const cand=[...nb].filter(o=>alive(o)&&!atWar(t,o)&&!allied(t,o)&&mine>=strength(o)*(calm?.4:edge)&&!(o===S.me&&S.turn<6));
+  if(!cand.length) return;
+  // pesos: ressentimento (províncias nossas nas mãos deles) e fraqueza do alvo
+  const w=cand.map(o=>(1+P.filter(q=>q.core===t&&q.owner===o).length)*Math.min(3,mine/Math.max(1,strength(o))));
+  let r=Math.random()*w.reduce((a,b)=>a+b,0), k=0; while(k<cand.length-1&&(r-=w[k])>0) k++;
+  declareWar(t,cand[k]);
+}
 function aiTurn(t){
   const c=S.ctry[t];
-  if(C[t].ideo==='Fascismo'&&t!=='SVK'&&Math.random()<0.03){
-    const nb=new Set(owned(t).flatMap(p=>p.nb.map(j=>P[j].owner))); nb.delete(t);
-    const tg=[...nb].filter(o=>!atWar(t,o)&&!allied(t,o)&&C[o].ic*1.6<C[t].ic*c.ind);
-    if(tg.length) declareWar(t,pick(tg));
-  }
+  aiWarPlan(t);
   if(t==='ITA'&&S.year===1940&&S.month===5&&!S.axisActive){S.axisActive=true;declareWar('ITA','FRA');declareWar('ITA','UK');}
   if(t==='GER'&&S.year===1941&&S.month===5&&alive('URS')&&!atWar('GER','URS')) declareWar('GER','URS');
   const war=inWar(t);
+  if(war&&c.money>=500&&Math.random()<.08){ const n=freeGen(t); if(n&&c.money>=genCost(t)){ c.money-=genCost(t); addGen(t,n,C[t].capProv); autoAttach(); } }
   if(c.money>=200){ // fábricas: militar em guerra ou enquanto faltam, senão civil
     const mine=owned(t), milN=mine.reduce((n,p)=>n+p.mil,0);
     const kind=(war||milN<2)?'mil':'civ';
@@ -861,15 +881,15 @@ function renderPanel(){
       <h3>Estabilidade ${Math.round(c.stab)}%</h3><div class="bar"><i style="width:${c.stab}%"></i></div>
       <h3>Apoio à guerra ${Math.round(c.ws)}%</h3><div class="bar"><i style="width:${c.ws}%"></i></div>
       <div class="row"><span class="nm">Propaganda<br><small>+8 apoio à guerra</small></span><button onclick="prop()" ${c.money<60?'disabled':''}>$60</button></div>
-      <h3>Alto comando</h3><div class="row"><span class="nm">Academia militar<br><small>Novo general (se houver disponível)</small></span><button onclick="hireGen()" ${c.money<200||!freeGen(me)?'disabled':''}>$200</button></div>`+S.gens.filter(g=>g.owner===me).map(g=>`<div class="row clk" onclick="sel={k:'g',id:${g.id}};selProv=${g.prov};tab='prov';focus(P[${g.prov}].xy);render()"><span class="nm">★ ${g.name} ${'★'.repeat(g.lvl)}<br><small>${P[g.prov].name}${g.trait?' · '+TRAITS[g.trait].n:''}</small></span></div>`).join('');
+      <h3>Alto comando · ${S.gens.filter(g=>g.owner===me).length}/${GEN.cap(me)}</h3><div class="row"><span class="nm">Academia militar<br><small>${freeGen(me)?'Promove um oficial a general ('+freeGen(me)+')':'Limite histórico de generais atingido ('+GEN.cap(me)+')'}</small></span><button onclick="hireGen()" ${c.money<genCost(me)||!freeGen(me)?'disabled':''}>$${genCost(me)}</button></div>`+S.gens.filter(g=>g.owner===me).map(g=>`<div class="row clk" onclick="sel={k:'g',id:${g.id}};selProv=${g.prov};tab='prov';focus(P[${g.prov}].xy);render()"><span class="nm">★ ${g.name} ${'★'.repeat(g.lvl)}<br><small>${P[g.prov].name}${g.trait?' · '+TRAITS[g.trait].n:''}</small></span></div>`).join('');
   }
   document.getElementById('pane').innerHTML=h;
 }
 function build(u,provId){ if(provId===undefined) provId=C[S.me].capProv; if(ECO.recruit(S.me,provId,u)) render(); }
 function buildFab(provId,kind){ if(ECO.startBuild(S.me,provId,kind)){ log(`Obra de fábrica ${kind==='civ'?'civil':'militar'} iniciada em ${P[provId].name}.`); render(); } }
 function prop(){ const c=S.ctry[S.me]; c.money-=60; c.ws=Math.min(100,c.ws+8); render(); }
-const freeGen=t=>C[t].g.find(n=>!S.gens.some(g=>g.owner===t&&g.name===n)&&!(S.deadGens||[]).includes(n));
-function hireGen(){ const me=S.me,n=freeGen(me); if(!n) return; S.ctry[me].money-=200; addGen(me,n,C[me].capProv); autoAttach(); log(`⭐ General ${n} assumiu um comando em ${P[C[me].capProv].name}.`); render(); }
+const freeGen=t=>GEN.free(t,S,C), genCost=t=>GEN.cost(S.gens.filter(g=>g.owner===t).length);
+function hireGen(){ const me=S.me,n=freeGen(me); if(!n||S.ctry[me].money<genCost(me)) return; S.ctry[me].money-=genCost(me); addGen(me,n,C[me].capProv); autoAttach(); log(`⭐ General ${n} assumiu um comando em ${P[C[me].capProv].name}.`); render(); }
 function mergeHere(id){ const as=armiesAt(id).filter(a=>a.owner===S.me); const m=as[0];
   for(const a of as.slice(1)){ m.divs.push(...a.divs); m.org=Math.min(m.org,a.org); m.mp=Math.min(m.mp,a.mp); S.armies=S.armies.filter(x=>x!==a); }
   autoAttach(); sel={k:'a',id:m.id}; render(); }
