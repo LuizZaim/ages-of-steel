@@ -1827,7 +1827,7 @@ function compose3D(){ const g3=T.g3, x=g3.comp.getContext('2d'); x.setTransform(
 function overlayTex(u){ const c=document.createElement('canvas'); c.width=200; c.height=74; const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; return t; }
 // soldado que perde a vida cai para trás, fica no chão uns 6 s e só então some (nada some de repente)
 function soldierDeath(m){ const d=m.userData; if(d.deadAt===undefined){ d.deadAt=T.t; d.s0=m.scale.x; } const t=T.t-d.deadAt; if(t>7.2){ m.visible=false; return; } m.visible=true;
-  const f=Math.min(1,t/.55), e=f*f*(3-2*f); m.rotation.z=1.5*e; m.position.y=-.35*e; if(d.real&&d.rf) d.rf.visible=false; if(d.real&&d.legs) realLegs(d,0,0);
+  const f=Math.min(1,t/.55), e=f*f*(3-2*f); m.rotation.z=1.5*e; m.position.y=(m.userData.gy||0)-.35*e; if(d.real&&d.rf) d.rf.visible=false; if(d.real&&d.legs) realLegs(d,0,0);
   if(t>6.4) m.scale.setScalar(Math.max(.01,1-(t-6.4)/.8)*d.s0); }
 function drawOverlay(o,u,hp){ const c=o.tex.image, x=c.getContext('2d'); x.clearRect(0,0,200,74);
   const name=u.t==='gen'?u.g.name:UNITS[u.t].s+(vetLvl(u.div)?' '+vet(u.div).s:''), tb=TBADGE[terAt(u.x,u.y)];
@@ -1865,6 +1865,8 @@ function makeVis(u){
 function poolSprite(arr,i,tex,blend){ let s=arr[i]; if(!s){ s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,blending:blend||THREE.NormalBlending})); arr[i]=s; T.g3.S3.add(s); } s.visible=true; return s; }
 function setLines(l,segs){ const a=l.geometry.attributes.position, n=Math.min(segs.length,a.count/2); for(let i=0;i<n;i++){ const s=segs[i]; a.setXYZ(i*2,s[0],s[1],s[2]); a.setXYZ(i*2+1,s[3],s[4],s[5]); } a.needsUpdate=true; l.geometry.setDrawRange(0,n*2); }
 const V3=(x,y,up=0)=>[x-BW/2,hAt(x,y)+up,y-BH/2];
+// altura do terreno sob cada soldado/blindado da formação em relação ao centro da unidade (evita bonecos flutuando em colinas)
+function gyAt(u,m){ const d=m.userData; if(d.bx===undefined){ d.bx=m.position.x; d.bz=m.position.z; } const th=-u.face, c=Math.cos(th), s=Math.sin(th); return hAt(u.x+d.bx*c+d.bz*s,u.y-d.bx*s+d.bz*c)-hAt(u.x,u.y); }
 function draw3D(){
   const g3=T.g3, c3=g3.cam3, dt=1/60, now=performance.now(), rdt=Math.min(.05,(now-(g3.lt||now))/1000), sdt=T.paused||T.over?0:rdt*T.speed; g3.lt=now;
   g3.S3.traverseVisible?0:0; for(const [,o] of g3.vis) if(o.root.visible) o.root.traverse(c=>{ if(c.userData.mix) c.userData.mix.update(sdt); });
@@ -1897,9 +1899,9 @@ function draw3D(){
     o.lab.visible=on; o.lab.material.opacity=sh?1:.55; if(!on) o.ring.visible=false;
     const hp=hpOf(u)/maxOf(u), [X,Y,Z]=V3(u.x,u.y), moving=!!u.moving;
     o.root.position.set(X,Y,Z); o.body.rotation.y=-u.face; o.ring.visible=T.sel.has(u.id);
-    if(o.men.length){ const n=on?Math.max(1,Math.ceil(hp*o.men.length)):0; o.men.forEach((m,i)=>{ if(i>=n){ soldierDeath(m); return; } m.visible=true; if(m.userData.real){ realAnim(m,T.t,moving,i,!moving&&!!u.tgt); } else if(m.userData.ww){ const run=u.retreat||u.spd>32, aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1; wwAnim(m,T.t,moving,i,aim,aim&&u.flash>0?Math.max(0,1-ph*6):0,run); } else if(m.userData.human){ const run=u.retreat||u.spd>32; setAnim(m,moving?(run?'Run':'Walk'):'Idle'); m.userData.mix.timeScale=moving?Math.max(.6,Math.min(1.6,u.spd/(run?40:22))):1; if(m.visible){ const aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1, fire=aim&&u.flash>0&&(i+Math.floor(T.t*9))%3===0; poseSoldier(m,aim,aim?Math.max(0,1-ph*6)*(u.flash>0?1:.0):0,fire); } } else { const b=m.userData.body, bob=moving?Math.abs(Math.sin(T.t*9+i))*1.2:0; for(const p of b) p.position.y=bob; } }); }
+    if(o.men.length){ const n=on?Math.max(1,Math.ceil(hp*o.men.length)):0; o.men.forEach((m,i)=>{ m.userData.gy=gyAt(u,m); if(i>=n){ soldierDeath(m); return; } m.visible=true; m.position.y=m.userData.gy; if(m.userData.real){ realAnim(m,T.t,moving,i,!moving&&!!u.tgt); } else if(m.userData.ww){ const run=u.retreat||u.spd>32, aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1; wwAnim(m,T.t,moving,i,aim,aim&&u.flash>0?Math.max(0,1-ph*6):0,run); } else if(m.userData.human){ const run=u.retreat||u.spd>32; setAnim(m,moving?(run?'Run':'Walk'):'Idle'); m.userData.mix.timeScale=moving?Math.max(.6,Math.min(1.6,u.spd/(run?40:22))):1; if(m.visible){ const aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1, fire=aim&&u.flash>0&&(i+Math.floor(T.t*9))%3===0; poseSoldier(m,aim,aim?Math.max(0,1-ph*6)*(u.flash>0?1:.0):0,fire); } } else { const b=m.userData.body, bob=moving?Math.abs(Math.sin(T.t*9+i))*1.2:0; for(const p of b) p.position.y=bob; } }); }
     if(!on&&o.genMan) soldierDeath(o.genMan); else if(o.genMan&&o.genMan.userData.real) realAnim(o.genMan,T.t,moving,0,false); else if(o.genMan&&o.genMan.userData.ww) wwAnim(o.genMan,T.t,moving,0,false); else if(o.genMan&&o.genMan.userData.human) setAnim(o.genMan,moving?'Walk':'Idle');
-    if(o.tanks.length){ const n=Math.max(1,Math.ceil(hp*4)); o.tanks.forEach((t,i)=>{ t.visible=i<n; t.position.y=moving?Math.sin(T.t*14+i)*.3:0; }); }
+    if(o.tanks.length){ const n=Math.max(1,Math.ceil(hp*4)); o.tanks.forEach((t,i)=>{ t.visible=i<n; t.position.y=gyAt(u,t)+(moving?Math.sin(T.t*14+i)*.3:0); }); }
     if(o.guns.length){ const n=Math.max(1,Math.ceil(hp*3)); o.guns.forEach((t,i)=>t.visible=i<n); }
     for(const m of o.muzzle) m.visible=u.flash>0&&Math.random()<.8;
     if(o.flag) o.flag.rotation.y=Math.sin(T.t*4+u.id)*.35;
