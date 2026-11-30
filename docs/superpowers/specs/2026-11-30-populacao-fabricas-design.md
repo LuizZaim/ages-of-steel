@@ -28,7 +28,7 @@ Descartadas: A (reserva só nacional, cidades sem peso) e C (híbrido, tropas se
 
 ## Interface
 - Painel da província: população, fábricas civ/mil, espaços livres, botões construir.
-- Aba Economia: população total, fábricas totais, lista das 5 maiores cidades.
+- Aba Economia (sem aba nova): dinheiro e renda, população total, fábricas civis/militares, e a lista das minhas cidades com botão "+ construir" (mockup em docs/mockups/menu-economia.png).
 - Aba Produção: escolher a província de origem (menu), mostrar homens disponíveis.
 - Mapa: ícone de fábrica nas cidades-chave.
 
