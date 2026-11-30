@@ -214,10 +214,10 @@
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
 <script src="provinces.js?v=1"></script>
-<script src="eco.js?v=8"></script>
+<script src="eco.js?v=9"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=1"></script>
-<script src="save.js?v=3"></script>
+<script src="save.js?v=4"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -289,6 +289,10 @@ const ABIL={
  reagrupar:{n:'Reagrupar',d:'Divisões aqui recuperam 40% da vida',cd:3,icon:'✚'},
 };
 const MONTHS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+// zonas de mar jogáveis (frotas): [nome, lon, lat, vizinhas]
+const NZ=[{n:'Atlântico Norte',c:[-17,50],nb:[1,2,3]},{n:'Golfo da Biscaia',c:[-8,44.5],nb:[0,6]},{n:'Mar do Norte',c:[3,56.5],nb:[0,3,5]},{n:'Mar da Noruega',c:[3,66.5],nb:[0,2,4]},
+ {n:'Mar de Barents',c:[33,71.5],nb:[3]},{n:'Mar Báltico',c:[19.5,57.3],nb:[2]},{n:'Mediterrâneo Ocidental',c:[3,39],nb:[1,7]},{n:'Mediterrâneo Central',c:[15,35.3],nb:[6,8,9]},
+ {n:'Mediterrâneo Oriental',c:[30,34.5],nb:[7,9]},{n:'Mar Egeu',c:[25,38.8],nb:[7,8,10]},{n:'Mar Negro',c:[34,43.3],nb:[9]}];
 const SEAS=[['OCEANO ATLÂNTICO',-17,47,14],['MAR DO NORTE',3,56.5,9],['MAR MEDITERRÂNEO',17,35.3,11],['MAR NEGRO',34,43.3,9],['MAR BÁLTICO',19.5,57.3,7],['MAR DA NORUEGA',2,66,9],['MAR TIRRENO',11.5,40,6],['MAR EGEU',25,38.8,6]];
 
 // =================== MAPA ===================
@@ -317,6 +321,10 @@ function loadMap(){
   for(const t in C){ let best=P.find((p,i)=>p.owner===t&&d3.geoContains(g.features[i],C[t].cap));
     if(!best){ let m=1e9; for(const p of P) if(p.owner===t){const d=Math.hypot(p.ll[0]-C[t].cap[0],p.ll[1]-C[t].cap[1]); if(d<m){m=d;best=p;}} }
     if(best){best.cap=t; best.name=CAPNAME[t]; best.xy=proj(C[t].cap); C[t].capProv=best.id;} }
+  // províncias costeiras: arestas sem vizinho dão a zona de mar mais próxima
+  NZ.forEach(z=>z.xy=proj(z.c)); { const vote={}; for(const e of seg.values()) if(e.j===undefined){ const m=[(e.a[0]+e.b[0])/2,(e.a[1]+e.b[1])/2]; let bi=-1,bd=1e9;
+      NZ.forEach((z,i)=>{ const d=Math.hypot((m[0]-z.c[0])*Math.cos(m[1]*Math.PI/180),m[1]-z.c[1]); if(d<bd){bd=d;bi=i;} }); if(bd<11){ const v=vote[e.i]=vote[e.i]||{}; v[bi]=(v[bi]||0)+1; } }
+    for(const id in vote){ const v=vote[id], best=Object.keys(v).sort((a,b)=>v[b]-v[a])[0]; if(v[best]>=2) P[id].sea=+best; } }
   ECO.initProvinces();
   P.grat=path(d3.geoGraticule().step([5,5])());
 }
@@ -365,7 +373,7 @@ const HIST={GER:[[16.5,53.8],[20.5,54],[17.5,51],[19,49.6],[7.5,49.5],[6.8,51.2]
  GRE:[[20.8,39.8],[23.7,38],[25,41]], TUR:[[28,41.2],[32.8,39.9],[40,40]], FIN:[[29,61],[25,60.5]], ESP:[[-3.7,40.4],[-1,42.5]]};
 function nearOwn(t,[x,y]){ let b=null,bd=1e9; for(const p of owned(t)){const d=(p.ll[0]-x)**2+(p.ll[1]-y)**2; if(d<bd){bd=d;b=p;}} return b; }
 function initWorld(){
-  S={me:null,month:8,year:1939,turn:0,wars:new Set(),dead:new Set(),armies:[],gens:[],queue:[],builds:[],ctry:{},fx:[],axisActive:false};
+  S={me:null,month:8,year:1939,turn:0,wars:new Set(),dead:new Set(),armies:[],gens:[],queue:[],builds:[],ctry:{},fx:[],fleets:[],fid:1,axisActive:false};
   for(const t in C){
     S.ctry[t]={money:100+C[t].ic*2,ind:1,stab:70,ws:C[t].fac?60:30};
     const own=owned(t); if(!own.length){S.dead.add(t);continue;}
@@ -602,6 +610,7 @@ function aiTurn(t){
     const spot=mine.filter(p=>ECO.canBuild(t,p.id,kind)).sort((a,b)=>(b.slots-b.civ-b.mil)-(a.slots-a.civ-a.mil)||b.pop-a.pop)[0];
     if(spot) ECO.startBuild(t,spot.id,kind); else break;
   }
+  aiNavy(t);
   if(c.money>=300&&Math.random()<.1){ const k=['ins','dep','air'][Math.floor(Math.random()*3)], q=owned(t).filter(x=>ECO.canFac(t,x.id,k)).sort((a,b)=>b.pop-a.pop)[0]; if(q) ECO.startFac(t,q.id,k); } // IA investe em instalações
   if(c.money>=260&&Math.random()<.12){ const fr=q=>q.nb.filter(j=>atWar(t,P[j].owner)).length; // IA liga a rede de estradas a partir da capital, priorizando a frente
     const sp=owned(t).filter(q=>ECO.canInfra(t,q.id)&&ECO.infraLvl(q)<(c.money>1200?5:3)&&(q.cap||q.nb.some(j=>P[j].owner===t&&ECO.infraLvl(P[j])>=1))).sort((a,b)=>fr(b)-fr(a)||b.pop-a.pop)[0]; if(sp) ECO.startInfra(t,sp.id); }
@@ -618,23 +627,27 @@ function aiTurn(t){
     if(front&&myA.length){ const weak=myA.some(a=>a.divs.some(d=>d.hp<maxHpD(d)*.5));
       if(weak&&!g.cd.reagrupar) useAbility(g,'reagrupar');
       else if(!g.cd.inspirar) useAbility(g,'inspirar');
-      else if(P[g.prov].nb.some(j=>threat(j,t)>myA.reduce((s,a)=>s+a.divs.length,0))&&!g.cd.entrinch) useAbility(g,'entrinch'); }
-    if(!myA.length){ const step=bfsStep(g.prov,p=>armiesAt(p.id).some(a=>a.owner===t&&!S.gens.some(o=>o.attach===a.id)),t);
-      if(step!==null&&!threat(step,t)) move(g,step); }
+      else if(P[g.prov].nb.some(j=>threat(j,t)>myA.reduce((s,a)=>s+a.divs.length,0))&&!g.cd.entrinch) useAbility(g,'entrinch');
+      if(war&&!g.cd.blitz&&myA.some(a=>a.org>=50)&&P[g.prov].nb.some(j=>atWar(t,P[j].owner))&&Math.random()<.7) useAbility(g,'blitz'); } // ordem de avanço antes de atacar
+    if(!myA.length){ // general sem tropas corre para o exército mais próximo da frente (prefere os que já estão ao lado do inimigo)
+      const free=p=>armiesAt(p.id).some(a=>a.owner===t&&!S.gens.some(o=>o!==g&&o.attach===a.id));
+      const step=bfsStep(g.prov,p=>free(p)&&p.nb.some(j=>atWar(t,P[j].owner)),t)??bfsStep(g.prov,free,t);
+      if(step!==null&&(!threat(step,t)||war)) move(g,step); }
   }
   for(const a of S.armies.filter(a=>a.owner===t)){
     while(S.armies.includes(a)&&a.mp>0){
       const here=P[a.prov];
       const targets=here.nb.map(j=>P[j]).filter(p=>atWar(t,p.owner));
+      const lead=S.gens.find(g=>g.attach===a.id), gk=lead?(lead.trait==='ofensiva'||lead.trait==='raposa'||lead.trait==='blitz'?.8:lead.lvl>=2?.88:.94):1; // general no comando deixa o exército mais agressivo
       const mine=sidePower([a],S.gens.filter(g=>g.attach===a.id),'atk',a.prov,[]);
       if(targets.length){
         const sc=targets.map(p=>({p,e:sidePower(armiesAt(p.id).filter(x=>atWar(x.owner,t)),gensAt(p.id).filter(x=>atWar(x.owner,t)),'def',p.id,[])})).sort((x,y)=>x.e-y.e);
-        if(sc[0].e===0||mine>sc[0].e*(war&&S.turn-(S.lastWar||0)>6?.95:1.1)*aiDoc(t)){ move(a,sc[0].p.id); continue; }
+        if(sc[0].e===0||mine>sc[0].e*(war&&S.turn-(S.lastWar||0)>6?.95:1.1)*aiDoc(t)*gk){ move(a,sc[0].p.id); continue; }
         break;
       }
       if(!war||a.org<35) break;
       const step=bfsStep(a.prov,p=>atWar(t,p.owner),t); if(step===null) break;
-      if(threat(step,t)&&mine<=sidePower(armiesAt(step).filter(x=>atWar(x.owner,t)),gensAt(step).filter(x=>atWar(x.owner,t)),'def',step,[])*1.05*aiDoc(t)) break;
+      if(threat(step,t)&&mine<=sidePower(armiesAt(step).filter(x=>atWar(x.owner,t)),gensAt(step).filter(x=>atWar(x.owner,t)),'def',step,[])*1.05*aiDoc(t)*gk) break;
       if(!move(a,step)) break;
     }
   }
@@ -656,8 +669,37 @@ function runPending(next){
   focus(P[b.to].xy); log(`⚠ ${C[b.u.owner].n} está atacando ${P[b.to].name}! Defenda sua posição.`);
   startTactical(A,G,b.from,b.to,win=>{ advance(b.u,b.escort,b.to,win); if(win&&!b.isArmy) A.forEach(a=>{ if(S.armies.includes(a)) a.prov=b.to; }); render(); runPending(next); });
 }
+// =================== MARINHA ===================
+const fleetsAt=z=>S.fleets.filter(f=>f.ships.length&&f.z===z);
+function addShip(t,provId,k){ const z=P[provId].sea; if(z===undefined) return; let f=S.fleets.find(x=>x.owner===t&&x.z===z);
+  if(!f){ f={id:S.fid++,owner:t,z,ships:[],mp:1}; S.fleets.push(f); } f.ships.push({t:k,hp:ECO.SHIPS[k].hp}); if(t===S.me) log(`${ECO.SHIPS[k].n} pronto em ${P[provId].name}.`); }
+const shipMax=s=>ECO.SHIPS[s.t].hp, fleetHp=f=>f.ships.reduce((n,s)=>n+s.hp,0)/Math.max(1,f.ships.reduce((n,s)=>n+shipMax(s),0));
+function fleetPow(f,vs){ return f.ships.reduce((n,s)=>{ const d=ECO.SHIPS[s.t]; let a=d.atk*(s.hp/d.hp); if(s.t==='sub'&&vs) a*=vs.ships.some(x=>x.t==='dd')?.7:1.4; if(vs&&vs.ships.every(x=>x.t==='sub')&&s.t==='dd') a*=1.5; return n+a+d.def*.4*(s.hp/d.hp); },0); }
+function navalFight(A,D){ for(let r=0;r<10&&A.ships.length&&D.ships.length;r++){
+    const a=fleetPow(A,D)*.28*(.7+Math.random()*.6), d=fleetPow(D,A)*.28*(.7+Math.random()*.6);
+    for(const [fl,dm] of [[D,a],[A,d]]){ let left=dm; while(left>0&&fl.ships.length){ const s=fl.ships[Math.floor(Math.random()*fl.ships.length)], x=Math.min(left,s.hp,3+Math.random()*3); s.hp-=x; left-=x; if(s.hp<=.01) fl.ships.splice(fl.ships.indexOf(s),1); } } }
+  S.fleets=S.fleets.filter(f=>f.ships.length); return A.ships.length&&!D.ships.length; }
+function moveFleet(f,z){ if(f.mp<=0||!NZ[f.z].nb.includes(z)) return false; const from=f.z; f.mp=0;
+  const foe=fleetsAt(z).find(x=>atWar(x.owner,f.owner));
+  if(foe){ const nm=`${C[f.owner].n} × ${C[foe.owner].n} em ${NZ[z].n}`; const won=navalFight(f,foe);
+    if(f.owner===S.me||foe.owner===S.me) log(`⚓ Batalha naval: ${nm}. ${won?(f.owner===S.me?'Vitória!':'Derrota: frota destruída ou expulsa.'):(f.ships.length?(f.owner===S.me?'A frota inimiga resistiu e você recuou.':'Ataque repelido.'):(f.owner===S.me?'Sua frota foi destruída.':'Ataque inimigo destruído.'))}`);
+    if(f.ships.length&&won) f.z=z; else if(f.ships.length) f.z=from; return true; }
+  f.z=z; const m=S.fleets.find(x=>x!==f&&x.owner===f.owner&&x.z===z); if(m){ m.ships.push(...f.ships); f.ships=[]; S.fleets=S.fleets.filter(x=>x!==f); if(selFleet===f.id) selFleet=m.id; } return true; }
+let selFleet=null;
+function clickSea(z){ if(svg.dataset.jd) return; const f=S.fleets.find(x=>x.id===selFleet);
+  if(f&&f.owner===S.me&&f.z!==z&&NZ[f.z].nb.includes(z)){ if(f.mp<=0) log('Esta frota já se moveu neste turno.'); else moveFleet(f,z); render(); return; }
+  selFleet=null; render(); }
+function clickFleet(e,id){ e.stopPropagation(); const f=S.fleets.find(x=>x.id===id); if(!f) return; if(f.owner===S.me){ selFleet=id; sel=null; tab='prov'; render(); } else { const m=S.fleets.find(x=>x.id===selFleet); if(m&&m.owner===S.me&&NZ[m.z].nb.includes(f.z)) clickSea(f.z); } }
+function aiNavy(t){ const c=S.ctry[t], war=inWar(t), ports=owned(t).filter(p=>p.sea!==undefined);
+  if(!ports.length) return;
+  if(c.money>=500&&Math.random()<.15){ const q=ports.filter(p=>ECO.canPort(t,p.id)).sort((a,b)=>(b.port||0)-(a.port||0)||b.pop-a.pop).filter(p=>(p.port||0)<(c.money>1200?4:2))[0]; if(q) ECO.startPort(t,q.id); }
+  if(c.money>=250&&(war||S.fleets.filter(f=>f.owner===t).length<2)&&Math.random()<.22){ const ks=Object.keys(ECO.SHIPS).filter(k=>c.money>=ECO.SHIPS[k].cost*1.5), k=ks[Math.floor(Math.random()*ks.length)], q=ports.filter(p=>k&&ECO.canShip(t,p.id,k)).sort(()=>Math.random()-.5)[0]; if(q) ECO.startShip(t,q.id,k); }
+  for(const f of S.fleets.filter(x=>x.owner===t&&x.mp>0&&x.ships.length)){ const foes=S.fleets.filter(x=>atWar(x.owner,t)&&x.ships.length); if(!foes.length) continue;
+    const near=NZ[f.z].nb.map(z=>fleetsAt(z).find(x=>atWar(x.owner,t))).filter(Boolean).sort((a,b)=>fleetPow(a)-fleetPow(b))[0];
+    if(near&&fleetPow(f,near)>fleetPow(near,f)*1.25) moveFleet(f,near.z); } }
 function endTurnRest(){
   for(const q of [...S.queue]){ if(--q.left>0) continue; S.queue.splice(S.queue.indexOf(q),1); if(!alive(q.t)) continue;
+    if(q.ship){ if(P[q.prov].owner===q.t) addShip(q.t,q.prov,q.u); continue; }
     const cap=C[q.t].capProv; const at=(q.prov!==undefined&&P[q.prov].owner===q.t)?q.prov:P[cap].owner===q.t?cap:(owned(q.t)[0]||{}).id; if(at===undefined) continue;
     const ex=armiesAt(at).find(a=>a.owner===q.t&&a.divs.length<10);
     const xp0=ECO.startXp(at); if(ex) ex.divs.push(newDiv(q.u,xp0)); else { const na=addArmy(q.t,at,[q.u]); na.divs[0].xp=xp0; }
@@ -672,6 +714,7 @@ function endTurnRest(){
     a.org=Math.min(100,a.org+(home?12:5)*log2+3*dep);
     if(home) a.divs.forEach(d=>d.hp=Math.min(maxHpD(d),d.hp+UNITS[d.t].hp*(0.08+0.04*Math.min(3,ECO.milOf(P[a.prov]))+0.03*dep)));
     a.mp=speed(a); }
+  for(const f of S.fleets) f.mp=1;
   for(const g of S.gens){ g.mp=2+(g.trait==='raposa'?1:0); g.hp=Math.min(g.maxHp,g.hp+2); for(const k in g.cd) if(g.cd[k]>0) g.cd[k]--; }
   S.fx=S.fx.filter(e=>e.until>=S.turn);
   autoAttach();
@@ -717,7 +760,7 @@ function setupMap(){
     <g id="infraB" pointer-events="none"></g>
     <g id="hl"></g>
     <g id="seas" font-family="Georgia" font-style="italic" fill="#e9f1ee" fill-opacity=".55" text-anchor="middle" pointer-events="none">${SEAS.map(([n,lo,la,s])=>{const [x,y]=proj([lo,la]);return `<text x="${x}" y="${y}" font-size="${s}" letter-spacing="${s*.35}">${n}</text>`;}).join('')}</g>
-    <g id="labels"></g><g id="units"></g>
+    <g id="seaN"></g><g id="labels"></g><g id="units"></g>
   </g>`;
   setVB0();
   let drag=null;
@@ -789,20 +832,27 @@ function renderMapLayers(){
       +(p.civ?`<rect x="${x+us*.15}" y="${y+us*.2}" width="${us*.55}" height="${us*1.1}" fill="#7fa3d1"/><text x="${x+us*.95}" y="${y+us*1.1}" font-size="${us*.85}" fill="#ece6d4" font-family="system-ui" font-weight="700">${p.civ}</text>`:'')
       +(p.mil?`<rect x="${x+us*1.75}" y="${y+us*.2}" width="${us*.55}" height="${us*1.1}" fill="#d9776f"/><text x="${x+us*2.5}" y="${y+us*1.1}" font-size="${us*.85}" fill="#ece6d4" font-family="system-ui" font-weight="700">${p.mil}</text>`:'')+'</g>'; }).join('');
   const byProv={}; S.armies.forEach(x=>(byProv[x.prov]=byProv[x.prov]||[]).push(x));
-  let h='';
+  let h=z<1.2?P.filter(q=>q.slots>=5||q.cap||(q.port||0)>=1).map(q=>{ const [x,y]=q.xy, r=us*(q.cap?.75:q.slots>=7?.62:.5), col=C[q.owner].col, big=q.slots>=7||q.cap;
+    return `<g pointer-events="none"><circle cx="${x}" cy="${y}" r="${r*1.25}" fill="#1c1810" opacity=".55"/><circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="#f1e6c2" stroke-width="${us*.09}"/>`
+      +(q.cap?`<path d="${star(x,y,r*.72)}" fill="#f4d56a" stroke="#4a3810" stroke-width="${us*.05}"/>`:`<path d="M${x-r*.5} ${y+r*.4}V${y-r*.1}L${x-r*.2} ${y-r*.1}V${y-r*.45}L${x+r*.1} ${y-r*.45}V${y-r*.1}L${x+r*.5} ${y-r*.1}V${y+r*.4}Z" fill="#f4eed8" stroke="#1c1810" stroke-width="${us*.04}"/>${big?`<path d="M${x-r*.5} ${y-r*.1}L${x} ${y-r*.72}L${x+r*.5} ${y-r*.1}" fill="none" stroke="#f4eed8" stroke-width="${us*.07}"/>`:''}`)
+      +((q.port||0)>=1?`<g transform="translate(${x+r*1.15} ${y+r*1.0}) scale(${us/9})"><circle r="5" fill="#16465c" stroke="#e8f4f8" stroke-width=".8"/><path d="M0-3.4a1 1 0 110 2 1 1 0 010-2zM-.5-1.3v4.2a2.6 2.6 0 01-2.4-1.7l-.8.5 1.3-2.3 1 .8-.6.4a1.4 1.4 0 001.4.9 1.4 1.4 0 001.4-.9l-.6-.4 1-.8 1.3 2.3-.8-.5a2.6 2.6 0 01-2.4 1.7V-1.3z" fill="#e8f4f8"/></g>`:'')+`</g>`; }).join(''):'';
   for(const id in byProv) byProv[id].forEach((x,k)=>{
     const [cx,cy]=P[id].xy, ox=cx-us*1.5+k*us*.5, oy=cy-us*.4-k*us*.5, w=us*2.5, hh=us*1.4;
-    const main=x.divs.some(d=>d.t==='tank')?'tank':x.divs.some(d=>d.t==='mot')?'mot':x.divs.filter(d=>d.t==='art').length>x.divs.length/2?'art':'inf';
+    const main=x.divs.some(d=>d.t==='tank')?'tank':x.divs.some(d=>d.t==='mot')?'mot':x.divs.filter(d=>d.t==='art').length>x.divs.length/2?'art':x.divs.filter(d=>d.t==='at').length>x.divs.length/2?'at':'inf';
     const sw=us*.09, bx=ox+w*.04, bw=w*.38;
-    const sym=main==='inf'?`<path d="M${bx} ${oy+hh*.1}L${bx+bw} ${oy+hh*.9}M${bx+bw} ${oy+hh*.1}L${bx} ${oy+hh*.9}" stroke="#111" stroke-width="${sw}"/>`
-      :main==='tank'?`<rect x="${bx+bw*.1}" y="${oy+hh*.3}" width="${bw*.8}" height="${hh*.4}" rx="${hh*.2}" fill="none" stroke="#111" stroke-width="${sw}"/>`
-      :main==='mot'?`<path d="M${bx} ${oy+hh*.1}L${bx+bw} ${oy+hh*.9}M${bx+bw} ${oy+hh*.1}L${bx} ${oy+hh*.9}" stroke="#111" stroke-width="${sw}"/><path d="M${bx+bw/2} ${oy+hh*.1}V${oy+hh*.9}" stroke="#111" stroke-width="${sw}"/>`
-      :`<circle cx="${bx+bw/2}" cy="${oy+hh/2}" r="${hh*.17}" fill="#111"/>`;
+    const cx2=bx+bw/2, cy2=oy+hh/2, sk=`stroke="#111" stroke-width="${sw}" fill="none" stroke-linecap="round"`;
+    const sym=main==='inf'?`<path d="M${bx+bw*.1} ${oy+hh*.18}L${bx+bw*.9} ${oy+hh*.82}M${bx+bw*.9} ${oy+hh*.18}L${bx+bw*.1} ${oy+hh*.82}" ${sk}/>`
+      :main==='tank'?`<ellipse cx="${cx2}" cy="${cy2}" rx="${bw*.4}" ry="${hh*.22}" ${sk}/><path d="M${cx2-bw*.22} ${cy2}H${cx2+bw*.22}" ${sk}/>`
+      :main==='mot'?`<path d="M${bx+bw*.1} ${oy+hh*.18}L${bx+bw*.9} ${oy+hh*.82}M${bx+bw*.9} ${oy+hh*.18}L${bx+bw*.1} ${oy+hh*.82}" ${sk}/><circle cx="${cx2}" cy="${cy2}" r="${hh*.14}" fill="#111"/>`
+      :main==='at'?`<path d="M${bx+bw*.12} ${oy+hh*.82}L${cx2} ${oy+hh*.18}L${bx+bw*.88} ${oy+hh*.82}" ${sk}/>`
+      :`<circle cx="${cx2}" cy="${cy2}" r="${hh*.22}" fill="#111"/><path d="M${cx2} ${oy+hh*.12}V${cy2-hh*.22}" ${sk}/>`;
     const hp=x.divs.reduce((s,d)=>s+d.hp,0)/x.divs.reduce((s,d)=>s+maxHpD(d),0);
     h+=`<g class="unit${sel&&sel.k==='a'&&sel.id===x.id?' sel':''}" onclick="clickUnit(event,'a',${x.id})" opacity="${x.owner===me&&x.mp<=0?.6:1}">
       <rect x="${ox+us*.12}" y="${oy+us*.12}" width="${w}" height="${hh}" fill="#0006" rx="${us*.1}"/>
       <rect class="b" x="${ox}" y="${oy}" width="${w}" height="${hh}" fill="${C[x.owner].col}" stroke="#111" stroke-width="${us*.08}" rx="${us*.1}"/>
-      <rect x="${bx}" y="${oy+hh*.1}" width="${bw}" height="${hh*.8}" fill="#f2ead3" stroke="#111" stroke-width="${us*.05}"/>${sym}
+      <rect x="${bx}" y="${oy+hh*.1}" width="${bw}" height="${hh*.8}" fill="#f4eed8" stroke="#111" stroke-width="${us*.05}" rx="${us*.06}"/>${sym}
+      <rect x="${ox+us*.05}" y="${oy+us*.05}" width="${w-us*.1}" height="${hh*.32}" fill="#fff" opacity=".18" rx="${us*.08}" pointer-events="none"/>
+      <rect x="${ox+us*.07}" y="${oy+us*.07}" width="${w-us*.14}" height="${hh-us*.14}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="${us*.04}" rx="${us*.07}" pointer-events="none"/>
       <text x="${ox+w*.72}" y="${oy+hh*.72}" font-size="${us*.85}" text-anchor="middle" font-family="system-ui" font-weight="800" fill="#111">${x.divs.length}</text>
       <rect x="${ox}" y="${oy+hh+us*.05}" width="${w}" height="${us*.2}" fill="#111"/>
       <rect x="${ox}" y="${oy+hh+us*.05}" width="${w*hp}" height="${us*.2}" fill="#4a9a4a"/>
@@ -821,8 +871,23 @@ function renderMapLayers(){
       <rect x="${x-r}" y="${y+r*1.15}" width="${r*2}" height="${us*.18}" fill="#111"/><rect x="${x-r}" y="${y+r*1.15}" width="${r*2*g.hp/g.maxHp}" height="${us*.18}" fill="#e05a3a"/>
       ${z<0.6?`<text x="${x}" y="${y-r*1.3}" font-size="${us*.5}" text-anchor="middle" fill="#2a2010" stroke="#efe3c2" stroke-width="${us*.1}" paint-order="stroke" font-family="Georgia" font-weight="700" pointer-events="none">${g.name} ${'★'.repeat(g.lvl)}</text>`:''}</g>`;
   });
-  document.getElementById('units').innerHTML=h;
+  document.getElementById('units').innerHTML=h+fleetLayer(us,z);
+  document.getElementById('seaN').innerHTML=seaLayer(us,z);
 }
+// zonas de mar: marcador clicável (destaque nas vizinhas da frota selecionada)
+function seaLayer(us,z){ if(mode==='pick') return ''; const f=S.fleets.find(x=>x.id===selFleet), tg=f&&f.owner===S.me&&f.mp>0?NZ[f.z].nb:[];
+  return NZ.map((q,i)=>{ const [x,y]=q.xy, on=tg.includes(i), r=us*(on?1.5:1);
+    return `<g onclick="clickSea(${i})" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${r}" fill="${on?'#ffe27a':'#0b2a3a'}" fill-opacity="${on?.35:.22}" stroke="${on?'#ffe27a':'#cfe6ee'}" stroke-opacity="${on?.95:.5}" stroke-width="${us*.1}" stroke-dasharray="${on?'':us*.3+' '+us*.2}"/>`
+      +`<path transform="translate(${x} ${y}) scale(${us/10})" d="M0-6.5a1.7 1.7 0 110 3.4 1.7 1.7 0 010-3.4zM-.9-3v6.2a4 4 0 01-3.8-2.6l-1.2.7 2-3.6 1.6 1.2-.9.7a2.4 2.4 0 002.3 1.5 2.4 2.4 0 002.3-1.5l-.9-.7 1.6-1.2 2 3.6-1.2-.7a4 4 0 01-3.8 2.6V-3z" fill="#dff1f6" fill-opacity=".7" pointer-events="none"/>`
+      +(z<.5?`<text x="${x}" y="${y+r+us*.6}" font-size="${us*.5}" text-anchor="middle" fill="#e4f1f4" font-family="Georgia" font-style="italic" pointer-events="none">${q.n}</text>`:'')+`</g>`; }).join(''); }
+// frotas no mapa: contador com silhueta de navio
+function fleetLayer(us,z){ const cnt={}; return S.fleets.filter(f=>f.ships.length).map(f=>{ const k=cnt[f.z]=(cnt[f.z]||0); cnt[f.z]++; const [cx,cy]=NZ[f.z].xy, w=us*2.9, hh=us*1.5, ox=cx-w/2+k*us*.6, oy=cy+us*1.1+k*us*.55, on=f.id===selFleet, hp=fleetHp(f);
+  return `<g class="unit${on?' sel':''}" onclick="clickFleet(event,${f.id})" opacity="${f.owner===S.me&&f.mp<=0?.6:1}"><rect x="${ox+us*.12}" y="${oy+us*.12}" width="${w}" height="${hh}" fill="#0006" rx="${us*.15}"/>
+   <rect class="b" x="${ox}" y="${oy}" width="${w}" height="${hh}" fill="${C[f.owner].col}" stroke="${on?'#ffe27a':'#111'}" stroke-width="${us*(on?.16:.08)}" rx="${us*.15}"/>
+   <rect x="${ox+w*.05}" y="${oy+hh*.1}" width="${w*.58}" height="${hh*.8}" fill="#e8f0f2" stroke="#111" stroke-width="${us*.05}" rx="${us*.08}"/>
+   <path transform="translate(${ox+w*.34} ${oy+hh*.52}) scale(${hh/16})" d="M-9 1h18l-3 4h-12zM-4-1v-3h6v3zM-1-4v-3h1v3zM3-1v-2h3v2z" fill="#16313c" stroke="#16313c" stroke-width=".3" stroke-linejoin="round"/>
+   <text x="${ox+w*.82}" y="${oy+hh*.72}" font-size="${us*.85}" text-anchor="middle" font-family="system-ui" font-weight="800" fill="#111">${f.ships.length}</text>
+   <rect x="${ox}" y="${oy+hh+us*.05}" width="${w}" height="${us*.2}" fill="#111"/><rect x="${ox}" y="${oy+hh+us*.05}" width="${w*hp}" height="${us*.2}" fill="#4a9a4a"/></g>`; }).join(''); }
 // retrato ilustrado do general (uniforme e quepe da cor do país); traços variam pelo nome
 const UNIF={GER:'#5b6050',UK:'#8a7a52',FRA:'#5a6f8c',ITA:'#6f6b4c',URS:'#66683c',POL:'#6a6e55',FIN:'#7a7e74',ESP:'#7d7350'};
 function portrait(g,clip){
@@ -903,6 +968,14 @@ function infraRow(p){ const l=ECO.infraLvl(p), obra=S.builds.some(b=>b.prov===p.
   return `<div class="row"><span class="nm">Infraestrutura · nível ${l}/${ECO.INFRA_MAX}<br><small>${ECO.INFRA_NAME[l]}${obra?' · em obras':''}${ef?' — '+ef:''}. Vale o nível mais baixo dos dois lados da rota.</small></span>${p.owner===S.me&&l<ECO.INFRA_MAX?`<button onclick="buildInfra(${p.id})" ${ECO.canInfra(S.me,p.id)?'':'disabled'}>Nível ${l+1} $${ECO.INFRA_COST[l+1]}</button>`:''}</div>`; }
 function facRows(p){ return Object.keys(ECO.FAC).map(k=>{ const f=ECO.FAC[k], l=ECO.facLvl(p,k), m=ECO.facMax(p), obra=S.builds.some(b=>b.prov===p.id&&b.kind===k);
   return `<div class="row"><span class="nm">${f.n} · nível ${l}/${m}<br><small>${obra?'em obras · ':''}${f.d}</small></span>${p.owner===S.me&&l<m?`<button onclick="buildFac(${p.id},'${k}')" ${ECO.canFac(S.me,p.id,k)?'':'disabled'}>Nível ${l+1} $${ECO.facCost(p,k)}</button>`:''}</div>`; }).join(''); }
+function portRow(p){ if(p.sea===undefined) return ''; const l=ECO.portLvl(p), obra=S.builds.some(b=>b.prov===p.id&&b.kind==='port'), own=p.owner===S.me;
+  let h=`<div class="row"><span class="nm">Porto · nível ${l}/${ECO.PORT_MAX}<br><small>${NZ[p.sea].n}${obra?' · em obras':''}${l?` — renda +${l*3}/mês · estaleiro: ${Object.entries(ECO.SHIPS).filter(([k,u])=>u.req<=l).map(([k,u])=>u.n).join(', ')}`:' — sem porto'}</small></span>${own&&l<ECO.PORT_MAX?`<button onclick="buildPort(${p.id})" ${ECO.canPort(S.me,p.id)?'':'disabled'}>Nível ${l+1} $${ECO.PORT_COST[l+1]}</button>`:''}</div>`;
+  if(own&&l>=1) h+=`<div class="row"><span class="nm"><small>Construir navio aqui (${p.idle>0?'cidade parada':'sai na zona '+NZ[p.sea].n}):</small></span><span class="bb">`+Object.entries(ECO.SHIPS).filter(([k,u])=>u.req<=l).map(([k,u])=>`<button title="ataque ${u.atk} · defesa ${u.def} · vida ${u.hp} · ${u.time} meses" onclick="buildShip(${p.id},'${k}')" ${ECO.canShip(S.me,p.id,k)?'':'disabled'}>${u.s} $${ECO.shipCost(p.id,k)}</button>`).join('')+`</span></div>`;
+  return h; }
+function buildPort(id){ const n=ECO.portLvl(P[id])+1; if(ECO.startPort(S.me,id)){ log(`Porto nível ${n} em obras em ${P[id].name}.`); render(); } }
+function buildShip(id,k){ if(ECO.startShip(S.me,id,k)){ log(`${ECO.SHIPS[k].n} em construção em ${P[id].name}.`); render(); } }
+function fleetCards(){ const mine=S.fleets.filter(f=>f.owner===S.me&&f.ships.length); if(!mine.length) return '';
+  return '<h3>Frotas</h3>'+mine.map(f=>`<div class="row clk" onclick="selFleet=${f.id};sel=null;render()" style="${f.id===selFleet?'background:#ffffff10':''}">${flag(f.owner,22,14)}<div class="nm"><b>${NZ[f.z].n}</b><br><small>${f.ships.map(s=>ECO.SHIPS[s.t].s).join(' · ')} · vida ${Math.round(fleetHp(f)*100)}% · mov ${f.mp}${f.id===selFleet?'<br>Clique numa zona de mar destacada para mover; vermelho = frota inimiga adjacente.':''}</small></div></div>`).join(''); }
 function buildFac(id,k){ if(ECO.startFac(S.me,id,k)){ log(`${ECO.FAC[k].n} em obras em ${P[id].name}.`); render(); } }
 function buildInfra(id){ const n=ECO.infraLvl(P[id])+1; if(ECO.startInfra(S.me,id)){ log(`Infraestrutura nível ${n} em obras em ${P[id].name}.`); render(); } }
 const factRow=p=>`<div class="sl2">${slotsHtml(p)}<span class="bb">${buildBtns(p)}</span></div>`;
@@ -911,11 +984,11 @@ function renderPanel(){
   document.getElementById('tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';renderPanel()">${v}</button>`).join('');
   const me=S.me,c=S.ctry[me]; let h='';
   if(tab==='prov'){
-    if(selProv===null) h='<small>Clique numa província, num exército (retângulo) ou num general (★).</small>';
+    if(selProv===null) h='<small>Clique numa província, num exército (retângulo) ou num general (★).</small>'+fleetCards();
     else { const p=P[selProv];
       const ef=S.fx.filter(e=>e.prov===p.id&&e.until>=S.turn).map(e=>({inspirar:'📣 Tropas inspiradas',entrinch:'⛏ Entrincheirada',blitz:'⚡ Ordem de avanço'})[e.type]);
       h=`<div class="row">${flag(p.owner,26,17)}<div class="nm"><b>${p.cap?'★ ':''}${p.name}</b><br><small>${C[p.owner].n}${p.core!==p.owner?' · ocupada (núcleo: '+C[p.core].n+')':''}${ef.length?'<br>'+ef.join(' · '):''}</small></div></div>`;
-      h+=`<h3>População e fábricas</h3><div class="row"><span class="nm">População<br><small>teto ${fmtPop(p.popCap)}</small></span><b>${fmtPop(p.pop)}</b></div>`+(p.owner===me?factRow(p):`<div class="row"><span class="nm">Fábricas</span>${slotsHtml(p)}</div>`)+infraRow(p)+facRows(p);
+      h+=`<h3>População e fábricas</h3><div class="row"><span class="nm">População<br><small>teto ${fmtPop(p.popCap)}</small></span><b>${fmtPop(p.pop)}</b></div>`+(p.owner===me?factRow(p):`<div class="row"><span class="nm">Fábricas</span>${slotsHtml(p)}</div>`)+infraRow(p)+facRows(p)+portRow(p);
       if(p.owner===me){ const mo=ECO.milOf(p); h+=`<h3>Recrutar aqui</h3>`+(mo>=1?`<div class="row"><span class="nm"><small>${mo} fábrica${mo>1?'s':''} militar${mo>1?'es':''} · homens: ${fmtPop(p.pop)}${p.idle>0?' · parada '+p.idle:''}</small></span></div><div>${Object.keys(UNITS).map(k=>`<button onclick="prodProv=${p.id};build('${k}',${p.id})" ${ECO.canRecruit(me,p.id,k)?'':'disabled'} title="${ECO.recruitTime(p.id,k)} mês(es)${ECO.REQ[k]>1?' · exige '+ECO.REQ[k]+' fábricas militares':''}">${UNITS[k].s} $${ECO.unitCost(p.id,k)}</button>`).join(' ')}</div>`:'<small>Sem fábrica militar nesta cidade: construa uma para recrutar aqui.</small>'); }
       const gs=gensAt(p.id), as=armiesAt(p.id);
       h+='<h3>Generais</h3>'+(gs.length?gs.map(genCard).join(''):'<small>Nenhum.</small>');
@@ -923,6 +996,7 @@ function renderPanel(){
       const mine=as.filter(a=>a.owner===me);
       if(mine.length>1) h+=`<p><button onclick="mergeHere(${p.id})">Fundir exércitos aqui</button></p>`;
       const sa=findU(sel); if(sa&&sa.divs&&sa.divs.length>1&&sa.prov===p.id) h+=`<p><button onclick="splitArmy(${sa.id})">Dividir exército selecionado</button></p>`;
+      h+=fleetCards();
       if(sel) h+='<p><small>Clique numa província vizinha: branco = mover, vermelho = atacar. Para mover só parte do exército, toque nas divisões (ficam douradas) e depois na província. Generais junto de um exército o acompanham e lutam com ele.</small></p>';
     }
   }
@@ -944,9 +1018,9 @@ function renderPanel(){
     h='<h3>Recrutar em</h3>'+(pp?`<select onchange="prodProv=+this.value;render()" style="width:100%;margin-bottom:4px">${spots.map(p=>`<option value="${p.id}"${p.id===prodProv?' selected':''}>${p.cap?'★ ':''}${p.name} · ${fmtPop(p.pop)} · ${ECO.milOf(p)} mil.</option>`).join('')}</select><small>Ficam prontas na cidade escolhida e gastam homens dela. Cada fábrica militar ali: −10% de custo (até −40%), 2+ fábricas: −1 mês, 3+: tropa já sai Regular, 5+: Veterana, e cura mais rápido as tropas. Só cidades com fábrica militar aparecem.</small>`:'<small>Nenhuma cidade com fábrica militar.</small>');
     h+='<h3>Divisões</h3>'+Object.entries(UNITS).map(([k,u])=>{ const tm=pp?ECO.recruitTime(pp.id,k):u.time; return `<div class="row"><span class="nm"><b>${u.n}</b><br><small>ataque ${u.atk} · defesa ${u.def} · vida ${u.hp} · velocidade ${u.spd} · ${tm} ${tm>1?'meses':'mês'} · ${ECO.menCost(k)} mil homens${ECO.REQ[k]>1?' · exige '+ECO.REQ[k]+' fábricas militares':''}${k==='at'?'<br>Reduz 30% o ataque de blindados inimigos':''}</small></span><button onclick="build('${k}',${prodProv})" ${pp&&ECO.canRecruit(me,pp.id,k)?'':'disabled'}>$${pp?ECO.unitCost(pp.id,k):u.cost}</button></div>`; }).join('');
     const q=S.queue.filter(x=>x.t===me);
-    h+='<h3>Em produção</h3>'+(q.length?q.map(x=>`<div class="row"><span class="nm">${UNITS[x.u].n}<br><small>${x.prov!==undefined?P[x.prov].name:''}</small></span><small>${x.left} ${x.left>1?'meses':'mês'}</small></div>`).join(''):'<small>Nada.</small>');
+    h+='<h3>Em produção</h3>'+(q.length?q.map(x=>`<div class="row"><span class="nm">${(UNITS[x.u]||ECO.SHIPS[x.u]).n}<br><small>${x.prov!==undefined?P[x.prov].name:''}</small></span><small>${x.left} ${x.left>1?'meses':'mês'}</small></div>`).join(''):'<small>Nada.</small>');
     const ob=S.builds.filter(b=>b.t===me);
-    if(ob.length) h+='<h3>Obras</h3>'+ob.map(b=>`<div class="row"><span class="nm">${b.kind==='infra'?'Infraestrutura':ECO.FAC[b.kind]?ECO.FAC[b.kind].n:'Fábrica '+(b.kind==='civ'?'civil':'militar')}<br><small>${P[b.prov].name}</small></span><small>${b.left} ${b.left>1?'meses':'mês'}</small></div>`).join('');
+    if(ob.length) h+='<h3>Obras</h3>'+ob.map(b=>`<div class="row"><span class="nm">${b.kind==='infra'?'Infraestrutura':b.kind==='port'?'Porto':ECO.FAC[b.kind]?ECO.FAC[b.kind].n:'Fábrica '+(b.kind==='civ'?'civil':'militar')}<br><small>${P[b.prov].name}</small></span><small>${b.left} ${b.left>1?'meses':'mês'}</small></div>`).join('');
   }
   if(tab==='dip'){
     h='<h3>Nações</h3>'+Object.keys(C).filter(t=>t!==me&&alive(t)).sort((a,b)=>atWar(me,b)-atWar(me,a)||C[b].ic-C[a].ic).map(t=>{

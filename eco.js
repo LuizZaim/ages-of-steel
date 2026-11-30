@@ -17,7 +17,7 @@ function initProvinces(){
     else if(k==='media'){ p.pop=Math.round(300+r*300); p.slots=5; }
     else { p.pop=Math.round(40+r*80); p.slots=2; }
     if(p.cap) p.slots+=1;
-    p.popBase=Math.round(p.pop*1.3); p.popCap=p.popBase; p.civ=0; p.mil=0; p.air=0; p.ins=0; p.dep=0; p.idle=0; p.infra=p.cap?2:k==='grande'?1:0;
+    p.popBase=Math.round(p.pop*1.3); p.popCap=p.popBase; p.port=p.sea===undefined?0:p.cap?2:k==='grande'?1:0; p.civ=0; p.mil=0; p.air=0; p.ins=0; p.dep=0; p.idle=0; p.infra=p.cap?2:k==='grande'?1:0;
   }
 }
 const milOf=p=>p.mil+(p.cap&&C[p.owner]&&C[p.owner].capProv===p.id?1:0);
@@ -44,6 +44,16 @@ function canFac(t,provId,k){ const p=P[provId]; return !!p&&!!FAC[k]&&p.owner===
 function startFac(t,provId,k){ if(!canFac(t,provId,k)) return false; S.ctry[t].money-=facCost(P[provId],k); S.builds.push({t,prov:provId,kind:k,left:3}); return true; }
 const techLvl=t=>Math.min(10,Math.floor(((S.ctry[t]&&S.ctry[t].tech)||0)/24));
 function techTick(t){ let n=0; for(const p of owned(t)) n+=3*facLvl(p,'ins'); if(n) S.ctry[t].tech=(S.ctry[t].tech||0)+n; }
+// Portos (nível 1-4) nas províncias costeiras: renda e estaleiro de navios
+const PORT_COST=[0,150,230,330,460], PORT_TIME=[0,3,3,4,4], PORT_MAX=4;
+const SHIPS={sub:{n:'Submarino',s:'SUB',atk:3,def:1.5,hp:8,cost:70,time:2,req:1},dd:{n:'Destróier',s:'DD',atk:3.5,def:3,hp:10,cost:90,time:2,req:1},
+ cru:{n:'Cruzador',s:'CA',atk:5.5,def:4,hp:16,cost:150,time:3,req:2},car:{n:'Porta-aviões',s:'CV',atk:4.5,def:3,hp:22,cost:230,time:4,req:3},bb:{n:'Encouraçado',s:'BB',atk:9,def:6,hp:30,cost:340,time:5,req:4}};
+const portLvl=p=>p.port||0;
+function canPort(t,provId){ const p=P[provId]; return !!p&&p.sea!==undefined&&p.owner===t&&portLvl(p)<PORT_MAX&&!S.builds.some(b=>b.prov===provId&&b.kind==='port')&&S.ctry[t].money>=PORT_COST[portLvl(p)+1]; }
+function startPort(t,provId){ if(!canPort(t,provId)) return false; const n=portLvl(P[provId])+1; S.ctry[t].money-=PORT_COST[n]; S.builds.push({t,prov:provId,kind:'port',left:PORT_TIME[n]}); return true; }
+const shipCost=(provId,k)=>Math.ceil(SHIPS[k].cost*(1-.05*Math.min(4,portLvl(P[provId]))));
+function canShip(t,provId,k){ const p=P[provId]; return !!p&&p.sea!==undefined&&p.owner===t&&p.idle===0&&portLvl(p)>=SHIPS[k].req&&S.ctry[t].money>=shipCost(provId,k); }
+function startShip(t,provId,k){ if(!canShip(t,provId,k)) return false; S.ctry[t].money-=shipCost(provId,k); S.queue.push({t,u:k,left:Math.max(1,SHIPS[k].time-(portLvl(P[provId])>=3?1:0)),prov:provId,ship:1}); return true; }
 // Infraestrutura: nível 1 = estrada (custo de movimento 0,5), nível 2 = ferrovia (0,25). Vale entre duas províncias vizinhas amigas.
 // Infraestrutura por cidade, nível 0 a 5 (estilo World Conqueror): renda, crescimento de homens, recrutamento e movimento
 const INFRA_MAX=5, INFRA_COST=[0,90,140,200,280,380], INFRA_TIME=[0,2,2,3,3,4], INFRA_NAME=['Sem infraestrutura','Estradas de terra','Estradas pavimentadas','Ferrovia','Ferrovia dupla','Complexo logístico'];
@@ -60,7 +70,7 @@ function tickBuilds(){
   for(const b of [...S.builds]){ if(--b.left>0) continue; S.builds.splice(S.builds.indexOf(b),1);
     const p=P[b.prov]; if(p.owner===b.t){ if(b.kind==='infra') p.infra=infraLvl(p)+1; else p[b.kind]++; } }
 }
-function ecoIncome(t){ let n=0; for(const p of owned(t)) if(p.idle===0){ if(p.civ>0) n+=p.civ*(4+p.pop/300); n+=(p.infra||0)*(1.2+p.pop/500); } return Math.round(n); } // fábrica civil: 4 + pop/300 · cada nível de infraestrutura: 1,2 + pop/500 // cada fábrica civil rende 4 + pop/300
+function ecoIncome(t){ let n=0; for(const p of owned(t)) if(p.idle===0){ if(p.civ>0) n+=p.civ*(4+p.pop/300); n+=(p.infra||0)*(1.2+p.pop/500)+(p.port||0)*3; } return Math.round(n); } // fábrica civil: 4 + pop/300 · cada nível de infraestrutura: 1,2 + pop/500 // cada fábrica civil rende 4 + pop/300
 function onConquer(p,newOwner){ p.idle=3; S.builds=S.builds.filter(b=>b.prov!==p.id); } // a infraestrutura (estradas e ferrovias) fica na província e passa para quem a conquistou
 const menCost=u=>Math.ceil(UNITS[u].cost/4);
 // Fábricas militares da província: -10% de custo por fábrica (até -40%), -1 mês a partir de 2, blindados exigem 2, e tropas novas saem experientes
@@ -73,5 +83,5 @@ function canRecruit(t,provId,u){ const p=P[provId];
 function recruit(t,provId,u){ if(!canRecruit(t,provId,u)) return false;
   S.ctry[t].money-=unitCost(provId,u); P[provId].pop-=menCost(u);
   S.queue.push({t,u,left:recruitTime(provId,u),prov:provId}); return true; }
-globalThis.ECO={FAC,facMax,facLvl,facCost,canFac,startFac,techLvl,techTick,KEY,COST,initProvinces,milOf,growMonth,canBuild,startBuild,tickBuilds,ecoIncome,onConquer,menCost,recruitTime,canRecruit,recruit,REQ,unitCost,startXp,INFRA_COST,INFRA_NAME,INFRA_MAX,infraLvl,canInfra,startInfra,moveCost};
+globalThis.ECO={SHIPS,PORT_COST,PORT_MAX,portLvl,canPort,startPort,shipCost,canShip,startShip,FAC,facMax,facLvl,facCost,canFac,startFac,techLvl,techTick,KEY,COST,initProvinces,milOf,growMonth,canBuild,startBuild,tickBuilds,ecoIncome,onConquer,menCost,recruitTime,canRecruit,recruit,REQ,unitCost,startXp,INFRA_COST,INFRA_NAME,INFRA_MAX,infraLvl,canInfra,startInfra,moveCost};
 })();
