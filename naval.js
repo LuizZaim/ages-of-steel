@@ -3,6 +3,7 @@
 (function(){
 const SH={ // atributos de movimento/fogo por classe (ataque/defesa/vida vêm de ECO.SHIPS)
  sub:{spd:16,turn:.5,rng:0,trp:560,rel:3,len:58,beam:6.5,ev:.55},
+ trn:{spd:22,turn:.6,rng:0,rel:0,len:76,beam:11,ev:.5},
  dd:{spd:38,turn:.95,rng:620,rel:3.2,len:50,beam:5.6,ev:.82},
  cru:{spd:30,turn:.7,rng:820,rel:4.2,len:74,beam:8,ev:.65},
  car:{spd:26,turn:.5,rng:0,rel:0,len:112,beam:15,ev:.5,air:1},
@@ -29,7 +30,7 @@ function mkShip(type,owner){ const d=SH[type], L=d.len, B=d.beam, g=new THREE.Gr
   if(type==='sub'){ const hull=add(new THREE.CylinderGeometry(B/2,B/2,L*.82,14).rotateZ(Math.PI/2),dark,0,0,0); hull.scale.set(1,1,.9); add(new THREE.SphereGeometry(B/2,14,10),dark,L*.41,0,0).scale.set(1.3,1,.9); add(new THREE.SphereGeometry(B/2,14,10),dark,-L*.41,0,0).scale.set(1.7,1,.9);
     add(new THREE.BoxGeometry(L*.14,B*.9,B*.45),dark,L*.08,B*.62,0); add(new THREE.CylinderGeometry(.25,.25,B*.8,6),dark,L*.1,B*1.25,0); add(new THREE.BoxGeometry(L*.07,.2,B*1.5),dark,-L*.28,0,0); add(new THREE.BoxGeometry(L*.07,.2,B*1.2),dark,L*.28,0,0);
     T.top=B*.9; g.userData=T; return g; }
-  const hh=type==='car'?7:type==='bb'?8:type==='cru'?6.5:5.2;
+  const hh=type==='car'?7:type==='bb'?8:type==='cru'?6.5:type==='trn'?7:5.2;
   const lo=add(hullGeo(L*.985,B*.985,hh*.45,0),red,0,-hh*.45,0); const hu=add(hullGeo(L,B,hh,0),grey,0,-hh*.0,0); hu.position.y=-hh*.0; lo.position.y=-hh*.5;
   add(new THREE.BoxGeometry(L*.86,.35,B*.55),wood,-L*.02,hh+.1,0); // convés
   add(new THREE.BoxGeometry(L*.2,.5,B*.9),accent,-L*.4,hh+.45,0); // faixa da nação à ré
@@ -40,6 +41,7 @@ function mkShip(type,owner){ const d=SH[type], L=d.len, B=d.beam, g=new THREE.Gr
   if(type==='dd'){ turret(L*.3,0,.65,2); turret(L*.16,0,.65,2); turret(-L*.28,0,.65,2); add(new THREE.BoxGeometry(L*.14,5,B*.6),grey,L*.0,hh+2.5,0); add(new THREE.BoxGeometry(L*.09,2.4,B*.5),dark,L*.0,hh+6,0); stack(-L*.1,1.5,6); stack(-L*.19,1.5,6); add(new THREE.CylinderGeometry(.15,.15,13,5),dark,L*.02,hh+9,0); }
   if(type==='cru'){ turret(L*.32,0,.85,2); turret(L*.2,0,.85,3); turret(-L*.26,0,.85,3); turret(-L*.36,0,.85,2); add(new THREE.BoxGeometry(L*.17,6.5,B*.65),grey,L*.04,hh+3.2,0); add(new THREE.BoxGeometry(L*.1,3,B*.5),dark,L*.04,hh+8.2,0); stack(-L*.1,2,8); stack(-L*.2,1.9,7); add(new THREE.CylinderGeometry(.2,.2,18,5),dark,L*.04,hh+14,0); }
   if(type==='bb'){ turret(L*.34,0,1.15,3); turret(L*.2,0,1.15,3); turret(-L*.22,0,1.15,3); turret(-L*.35,0,1.15,3); add(new THREE.BoxGeometry(L*.17,9,B*.55),grey,L*.04,hh+4.5,0); add(new THREE.BoxGeometry(L*.11,6,B*.45),grey,L*.04,hh+11,0); add(new THREE.BoxGeometry(L*.07,3,B*.55),dark,L*.04,hh+15.5,0); stack(-L*.1,2.6,9); stack(-L*.19,2.4,8); add(new THREE.CylinderGeometry(.25,.25,26,5),dark,L*.04,hh+22,0); }
+  if(type==='trn'){ const cc=[0x6b5a3a,0x4a5a6b,0x7a4a3a,0x4a6a4a]; for(let i=0;i<4;i++) for(let j=0;j<2;j++) add(new THREE.BoxGeometry(L*.14,3.2,B*.38),M(cc[(i+j)%4],.85,.1),L*.3-i*L*.15,hh+1.8,(j?1:-1)*B*.21); add(new THREE.BoxGeometry(L*.14,7,B*.7),grey,-L*.34,hh+3.8,0); add(new THREE.BoxGeometry(L*.08,3,B*.55),dark,-L*.34,hh+8.8,0); stack(-L*.4,1.8,6); add(new THREE.CylinderGeometry(.2,.2,12,5),dark,L*.4,hh+6,0); }
   if(type==='car'){ add(new THREE.BoxGeometry(L*.96,1,B*1.08),M(0x4b5358,.9,.1),0,hh+.8,0); add(new THREE.BoxGeometry(L*.8,.12,.5),M(0xe8e4d4,.9,0),0,hh+1.35,0); add(new THREE.BoxGeometry(L*.1,9,B*.2),grey,L*.1,hh+5.5,B*.45); add(new THREE.BoxGeometry(L*.08,3,B*.28),dark,L*.1,hh+10.5,B*.45); add(new THREE.CylinderGeometry(1.9,2,7,8),dark,L*.05,hh+4,B*.42);
     for(let i=0;i<5;i++){ add(new THREE.BoxGeometry(5,.5,.5),M(0x2b3a2b,.8,0),L*.34-i*L*.12,hh+1.7,-B*.2+((i*13)%5-2)*1.6); } T.air=1; }
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(6,3.6),new THREE.MeshBasicMaterial({map:(typeof flagTex==='function'?flagTex(owner):null),color:(typeof flagTex==='function'?0xffffff:col),side:THREE.DoubleSide})); fl.position.set(-L*.46,hh+8,0); fl.rotation.y=Math.PI/2; g.add(fl); T.flag=fl;
@@ -73,7 +75,7 @@ function explode(x,y,z,big){ puff(x,y,z,0xffd08a,big?36:20,.5,1,true,0); puff(x,
 
 // ---------- simulação ----------
 function mkUnit(s,side,i,n,owner){ const d=SH[s.t], B=(window.ECO&&ECO.SHIPS[s.t])||{atk:3,def:3,hp:10}; const u={id:ST.units.length,side,owner,t:s.t,hp:s.hp,max:B.hp,atk:B.atk,def:B.def,d,
-    x:(side==='a'?-560:560)+rnd(-60,60)-(side==='a'?1:-1)*(s.t==='car'?160:s.t==='bb'?40:s.t==='sub'?-80:0),z:(i-(n-1)/2)*Math.min(190,900/Math.max(1,n))+rnd(-30,30),h:side==='a'?0:Math.PI,sp:0,cd:rnd(0,3),acd:rnd(2,7),tcd:rnd(1,5),tg:null,ord:null,sunk:0,flee:false,gone:false,sub:s.t==='sub',kills:0,fire:0};
+    x:(side==='a'?-560:560)+rnd(-60,60)-(side==='a'?1:-1)*(s.t==='car'?160:s.t==='bb'?40:s.t==='sub'?-80:0),z:(i-(n-1)/2)*Math.min(190,900/Math.max(1,n))+rnd(-30,30),h:side==='a'?0:Math.PI,sp:0,cd:rnd(0,3),acd:rnd(2,7),tcd:rnd(1,5),tg:null,ord:null,sunk:0,flee:s.t==='trn',gone:false,sub:s.t==='sub',kills:0,fire:0};
   u.g=mkShip(s.t,owner); u.g.scale.setScalar(1.45); ST.S3.add(u.g); u.mz=u.g.userData.mz||[]; u.tr=u.g.userData.turrets||[]; if(u.sub) u.g.traverse(o=>{ if(o.material){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.55; } }); return u; }
 const alive=u=>!u.sunk&&!u.gone, foes=u=>ST.units.filter(v=>v.side!==u.side&&alive(v)), dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function fireShell(u,tg){ const mz=u.mz.length?u.mz[Math.floor(Math.random()*u.mz.length)]:null; const p=new THREE.Vector3(u.x,6,u.z); if(mz){ mz.getWorldPosition(p); }
