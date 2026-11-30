@@ -38,6 +38,22 @@ const {chromium}=require('playwright'), path=require('path');
     return {before,after:{war:atWar('GER','POL'),money:S.ctry.GER.money,builds:S.builds.length,pop:P[cap].pop,armies:S.armies.length,fra:S.dead.has('FRA')}}; });
   console.log(JSON.stringify(sv)); if(JSON.stringify(sv.before)!==JSON.stringify(sv.after)&&!(sv.after.fra===false&&sv.before.war===sv.after.war&&sv.before.money===sv.after.money&&sv.before.builds===sv.after.builds&&sv.before.pop===sv.after.pop&&sv.before.armies===sv.after.armies)){console.log('FAIL save/load',sv);process.exit(1);}
   const ap=await p.evaluate(()=>{ endTurnRest(); return !!SAVE.local.get('auto'); }); if(!ap){console.log('FAIL autosave');process.exit(1);}
+  await p.reload(); await p.waitForTimeout(1500);
+  const bt=await p.evaluate(()=>{ initWorld(); newGame('GER');
+    declareWar('GER','POL'); const a=S.armies.find(x=>x.owner==='GER'); let n=null;
+    for(const q of P.filter(q=>q.owner==='POL')){ const m=q.nb.find(j=>P[j].owner==='GER'); if(m!==undefined){ n=q.id; a.prov=m; break; } }
+    if(n===null) return {err:'sem fronteira GER-POL'};
+    if(!armiesAt(n).some(x=>x.owner==='POL')) addArmy('POL',n,['inf','tank','at','art']);
+    a.mp=3; move(a,n); if(!T) return {err:'sem batalha'};
+    const enemies=T.us.filter(u=>u.side!==T.me), mineU=T.us.filter(u=>u.side===T.me&&u.t!=='gen');
+    const fogStart=enemies.every(v=>!seen(T.me,v)); const hudHidden=/avistadas/.test(document.getElementById('bsd').innerHTML)||/avistadas/.test(document.getElementById('bsa').innerHTML);
+    const v=enemies.find(u=>u.t!=='gen'), me0=mineU[0];
+    T.terrain.forest.push({x:v.x,y:v.y,r:60}); v.ambush=true; v.spd=0; v.reveal=0; v.spotted=0;
+    me0.x=Math.max(20,v.x-100); me0.y=v.y; updateVis(); const hid100=!seen(T.me,v);
+    me0.x=Math.max(20,v.x-30); updateVis(); const seen30=seen(T.me,v);
+    const foesHid=(()=>{ me0.x=Math.max(20,v.x-100); updateVis(); return foes(me0).includes(v); })();
+    bAuto(); return {fogStart,hudHidden,hid100,seen30,foesHid,over:!!T.over}; });
+  console.log(JSON.stringify(bt)); if(bt.err||!bt.fogStart||!bt.hudHidden||!bt.hid100||!bt.seen30||bt.foesHid||!bt.over){console.log('FAIL batalha',bt);process.exit(1);}
   console.log(JSON.stringify(sp)); if(!sp.skip&&(!sp.inA||sp.left!==sp.before-1||!sp.movedRest)){console.log('FAIL split',sp);process.exit(1);}
   console.log(JSON.stringify(w)); if(w.afterOne||!w.final){console.log('FAIL vitória',w);process.exit(1);}
   console.log(JSON.stringify(r)); 

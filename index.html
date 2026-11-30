@@ -197,6 +197,7 @@
 
 <script src="provinces.js?v=1"></script>
 <script src="eco.js?v=2"></script>
+<script src="vis.js?v=1"></script>
 <script src="save.js?v=1"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
@@ -964,7 +965,7 @@ const GIMG={}; function gImg(g){ if(!GPHOTO||!GPHOTO[g.name]) return null; if(!G
 function startTactical(A,G,from,to,done){
   const p=P[to], o=(A[0]||G[0]).owner;
   const dA=armiesAt(to).filter(x=>atWar(x.owner,o)), dG=gensAt(to).filter(x=>atWar(x.owner,o));
-  T={A,G,dA,dG,p,o,def:(dA[0]||dG[0]).owner,done,us:[],fx:[],shots:[],t:0,speed:1,paused:true,mor:{a:100,d:100+(p.cap?20:0)},killed:{a:0,d:0},sel:new Set(),drag:null,insp:{a:0,d:0},cdI:{a:0,d:0},me:o===S.me?'a':'d'};
+  T={A,G,dA,dG,p,o,def:(dA[0]||dG[0]).owner,done,us:[],fx:[],shots:[],t:0,speed:1,paused:true,mor:{a:100,d:100+(p.cap?20:0)},killed:{a:0,d:0},vis:{a:new Set(),d:new Set()},scoutUntil:{a:0,d:0},cdS:{a:0,d:0},sel:new Set(),drag:null,insp:{a:0,d:0},cdI:{a:0,d:0},me:o===S.me?'a':'d'};
   T.terrain=makeTerrain(p);
   deployRT('a',A,G); deployRT('d',dA,dG);
   const el=document.getElementById('tac'); el.hidden=false; el.innerHTML=tacHTML();
@@ -972,6 +973,7 @@ function startTactical(A,G,from,to,done){
   const cv=document.getElementById('bcv'); T.cv=cv; T.ctx=cv.getContext('2d'); fitCv();
   cv.onmousedown=bDown; cv.onmousemove=bMove; cv.onmouseup=bUp; cv.oncontextmenu=e=>e.preventDefault();
   window.addEventListener('resize',fitCv);
+  updateVis(true);
   T.last=performance.now(); requestAnimationFrame(loop); hud(); requestAnimationFrame(fitCv);
 }
 function fitCv(){ if(!T) return; if(T.g3) return fit3D(); const cv=T.cv, r=cv.parentElement.getBoundingClientRect(), s=Math.min((r.width-16)/BW,(r.height-16)/VH);
@@ -1036,7 +1038,17 @@ function deployRT(side,armies,gens){
   place(front,a?170:230); place(back,a?70:110);
   gens.forEach((g,i)=>{ const x=a?110:BW-160, y=BH/2+(i-(gens.length-1)/2)*60; T.us.push({id:T.us.length,side,t:'gen',g,x,y,tx:x,ty:y,face:a?0:Math.PI,cd:0,tgt:null,flash:0}); });
 }
-const uAlive=u=>hpOf(u)>0&&!u.fled, foes=u=>T.us.filter(v=>v.side!==u.side&&uAlive(v)), mine=()=>T.us.filter(u=>u.side===T.me&&uAlive(u));
+const uAlive=u=>hpOf(u)>0&&!u.fled, seen=(side,v)=>v.side===side||T.vis[side].has(v.id), shown=u=>seen(T.me,u),
+  foes=u=>T.us.filter(v=>v.side!==u.side&&uAlive(v)&&seen(u.side,v)), mine=()=>T.us.filter(u=>u.side===T.me&&uAlive(u));
+const NAMEU={tank:'Blindados',mot:'Motorizada',inf:'Infantaria',at:'Antitanque',art:'Artilharia',gen:'General'};
+// recalcula quem cada lado enxerga (a cada 0,2 s)
+function updateVis(first){
+  for(const s of ['a','d']){ const set=new Set(), sc=T.scoutUntil[s]>T.t?2:1, vs=T.us.filter(u=>u.side===s&&uAlive(u));
+    for(const v of T.us){ if(v.side===s||!uAlive(v)) continue; const ter=terAt(v.x,v.y);
+      if(vs.some(u=>VIS.detects(u,v,{ter,t:T.t,scout:sc}))){ set.add(v.id);
+        if(s===T.me&&!v.spotted&&!first){ v.spotted=1; note(`Inimigo avistado: ${NAMEU[v.t]}!`); } } }
+    T.vis[s]=set; }
+}
 function auraRT(u){ const gs=T.us.filter(g=>g.t==='gen'&&g.side===u.side&&uAlive(g)&&dst(g,u)<160); let m=1;
   if(gs.length){ const g=gs.reduce((a,b)=>a.g.lvl>=b.g.lvl?a:b).g; m=1.08+.05*g.lvl; if(g.trait==='ofensiva') m+=.15; if(g.trait==='blitz'&&(u.t==='tank'||u.t==='mot')) m+=.2; }
   if(T.insp[u.side]>T.t) m*=1.3; return m; }
@@ -1047,7 +1059,10 @@ function shoot(u,v){
   // flanco e retaguarda: compara a direção do tiro com para onde o alvo está virado
   const hitAng=Math.abs(angDiff(v.face||0,Math.atan2(u.y-v.y,u.x-v.x))), side=v.t==='gen'?1:hitAng>2.1?1.5:hitAng>1.05?1.25:1;
   if(side>1&&u.side===T.me&&!T.flankMsg||side>1&&performance.now()-(T.flankMsg||0)>6000&&u.side===T.me){ T.flankMsg=performance.now(); note(side>1.3?'Ataque pelas costas! +50% de dano':'Ataque pelo flanco! +25% de dano'); }
-  const dmg=Math.max(.15,1.15*A/D*rnd2(.8,1.2))*(v.retreat?.5:1)*side;
+  const sup=VIS.surprise(seen(v.side,u),dst(u,v));
+  if(sup>1&&(u.side===T.me||v.side===T.me)) note(u.side===T.me?'Emboscada! +50% de dano':'Emboscada inimiga!');
+  u.reveal=T.t+(u.t==='tank'?4:3); u.ambush=false;
+  const dmg=Math.max(.15,1.15*A/D*rnd2(.8,1.2))*(v.retreat?.5:1)*side*sup;
   if(v.div) v.div.hp=Math.max(0,v.div.hp-dmg); else v.g.hp=Math.max(0,v.g.hp-dmg);
   sfx(u.t==='inf'||u.t==='mot'||u.t==='gen'?'rifle':u.t,u.x,u.y);
   T.shots.push({x1:u.x,y1:u.y,x2:v.x+rnd2(-10,10),y2:v.y+rnd2(-10,10),t:u.t==='art'?.6:.12,art:u.t==='art',tank:u.t==='tank'});
@@ -1061,12 +1076,13 @@ function shoot(u,v){
 // IA de batalha: foco no mais fraco, contra-unidades, cobertura, flanco e recuo de feridos
 function aiThink(u){
   if(u.retreat) return;
-  const fs=foes(u); if(!fs.length) return;
+  const fs=foes(u); if(!fs.length) return aiIdle(u);
   const dir=u.side==='a'?1:-1, d=v=>dst(u,v), near=fs.reduce((a,b)=>d(a)<d(b)?a:b), R=RT[u.t].r;
   const score=v=>d(v)/R + hpOf(v)/maxOf(v)*1.5 + (v.retreat?3:0) - (v.t==='art'?.8:0) - (v.t==='gen'?.5:0);
   const best=list=>list.length?list.reduce((a,b)=>score(a)<score(b)?a:b):null;
   // ferido e com aliados ainda lutando: recua para salvar a tropa
   const allies=T.us.filter(v=>v.side===u.side&&uAlive(v)&&v.t!=='gen');
+  if(u.ambush){ const c=fs.filter(v=>d(v)<R*.85); if(!c.length){ u.tgt=null; u.tx=u.x; u.ty=u.y; u.moveOnly=true; return; } u.tgt=best(c); u.moveOnly=false; return; }
   if(u.t!=='gen'&&hpOf(u)/maxOf(u)<.22&&allies.length>1&&power(u.side)<power(u.side==='a'?'d':'a')*.9){ return orderRetreat(u); }
   if(u.t==='art'){ // fica atrás e atira no alvo mais valioso ao alcance
     if(d(near)<130){ u.tgt=null; u.tx=u.x-dir*90; u.ty=u.y; u.moveOnly=true; return; }
@@ -1084,18 +1100,28 @@ function aiThink(u){
       if(spots.length){ const f=spots.reduce((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)<Math.hypot(b.x-u.x,b.y-u.y)?a:b); u.tx=f.x+rnd2(-f.r*.5,f.r*.5); u.ty=f.y+rnd2(-f.r*.5,f.r*.5); } else u.tx=u.x-120; } return; }
   u.moveOnly=false; u.tgt=best(fs.filter(v=>d(v)<R*2))||near;
 }
-function orderRetreat(u){ u.retreat=true; u.tgt=null; u.charge=false; u.moveOnly=true; u.order=true; u.tx=u.side==='a'?16:BW-16; u.ty=u.y; }
+function aiIdle(u){ // nada à vista
+  if(u.retreat||u.t==='gen') return;
+  const dir=u.side==='a'?1:-1;
+  if(u.side==='d'){ // defensor: procura cobertura e fica emboscado
+    if(!u.cover){ u.cover=1; const tr=T.terrain, spots=[...tr.forest,...(tr.city?[tr.city]:[]),...tr.hill].filter(f=>Math.hypot(f.x-u.x,f.y-u.y)<300&&u.t!=='art');
+      if(spots.length){ const f=spots.reduce((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)<Math.hypot(b.x-u.x,b.y-u.y)?a:b); u.tx=f.x+rnd2(-f.r*.5,f.r*.5); u.ty=f.y+rnd2(-f.r*.5,f.r*.5); u.moveOnly=true; } }
+    if(u.t!=='art') u.ambush=true; return; }
+  u.tx=Math.max(20,Math.min(BW-20,u.x+dir*140)); u.ty=u.y; u.moveOnly=false; // atacante: avança até achar o inimigo
+}
+function orderRetreat(u){ u.retreat=true; u.tgt=null; u.charge=false; u.moveOnly=true; u.order=true;u.ambush=false; u.tx=u.side==='a'?16:BW-16; u.ty=u.y; }
 function bRetreat(){ const sel=mine().filter(u=>T.sel.size?T.sel.has(u.id):true); sel.forEach(orderRetreat); note(sel.length+' unidade(s) recuando para fora do campo — elas sobrevivem e voltam ao território vizinho.'); }
 function puff(x,y,o){ (T.parts=T.parts||[]).push({x,y,vx:o.vx||rnd2(-6,6),vy:o.vy||rnd2(-4,4),up:o.up||12,r:o.r||5,g:o.g||1.8,life:o.life||1.6,t:0,c:o.c||'120,110,95',a:o.a||.35}); if(T.parts.length>700) T.parts.splice(0,100); }
 const angDiff=(a,b)=>{ let d=b-a; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI; return d; };
 function loop(now){
   if(!T) return; const dt=Math.min(.05,(now-T.last)/1000)*(T.paused||T.over?0:T.speed); T.last=now;
-  if(dt>0){ T.t+=dt; T.aiT=(T.aiT||0)-dt;
-    if(T.aiT<=0){ T.aiT=.5; for(const u of T.us) if(uAlive(u)&&(u.side!==T.me||(!u.order&&!u.tgt))) { if(u.side!==T.me) aiThink(u); else { const fs=foes(u); const n=fs.find(v=>dst(u,v)<RT[u.t].r+50); if(n) u.tgt=n; } } }
+  if(dt>0){ T.t+=dt; T.aiT=(T.aiT||0)-dt; T.visT=(T.visT||0)-dt; if(T.visT<=0){ T.visT=.2; updateVis(); }
+    if(T.aiT<=0){ T.aiT=.5; for(const u of T.us) if(uAlive(u)&&(u.side!==T.me||T.auto||(!u.order&&!u.tgt))) { if(u.side!==T.me||T.auto) aiThink(u); else { const fs=foes(u); const n=fs.find(v=>dst(u,v)<(u.ambush?RT[u.t].r*.85:RT[u.t].r+50)); if(n) u.tgt=n; } } }
     for(const u of T.us){ if(!uAlive(u)) continue; u.cd-=dt; u.flash=Math.max(0,u.flash-dt); u.hit=Math.max(0,(u.hit||0)-dt);
       if(u.tgt&&!uAlive(u.tgt)){ u.tgt=null; u.tx=u.x; u.ty=u.y; } // alvo morreu: fica onde está
+      else if(u.tgt&&!seen(u.side,u.tgt)){ u.tx=u.tgt.x; u.ty=u.tgt.y; u.tgt=null; u.moveOnly=true; } // perdeu de vista: vai até onde viu por último
       if(!u.tgt&&u.charge){ const f=foes(u); if(f.length) u.tgt=f.reduce((a,b)=>dst(u,a)<dst(u,b)?a:b); }
-      if(!u.tgt&&!u.retreat){ const n=foes(u).find(v=>dst(u,v)<RT[u.t].r); if(n&&!u.moveOnly) u.tgt=n; }
+      if(!u.tgt&&!u.retreat){ const n=foes(u).find(v=>dst(u,v)<RT[u.t].r*(u.ambush?.85:1)); if(n&&(!u.moveOnly||u.ambush)) u.tgt=n; }
       // física: velocidade com aceleração, chegada suave, separação como força e giro limitado
       let gx=u.tx,gy=u.ty, aim=null;
       if(u.tgt){ const d=dst(u,u.tgt); if(d>RT[u.t].r*.9){ gx=u.tgt.x; gy=u.tgt.y; } else { gx=u.x; gy=u.y; aim=Math.atan2(u.tgt.y-u.y,u.tgt.x-u.x); if(u.cd<=0&&Math.abs(angDiff(u.face,aim))<.5){ shoot(u,u.tgt); u.cd=RT[u.t].cd*rnd2(.85,1.15); } } }
@@ -1136,7 +1162,7 @@ function loop(now){
     const na=T.us.some(u=>u.side==='a'&&uAlive(u)), nd=T.us.some(u=>u.side==='d'&&uAlive(u));
     if(!na) endRT(false); else if(!nd) endRT(true); else if(T.t>=TLIM) endRT(power('a')>power('d'));
     if(Math.floor(T.t*4)!==T.hb){T.hb=Math.floor(T.t*4); hud();} }
-  draw(); requestAnimationFrame(loop);
+  if(!T.noDraw) draw(); requestAnimationFrame(loop);
 }
 // ---------- desenho ----------
 function draw(){ if(T.g3) return draw3D();
@@ -1152,7 +1178,7 @@ function draw(){ if(T.g3) return draw3D();
   for(const w of T.wrecks||[]){ const [sx,sy]=P2(w.x,w.y); x.fillStyle='#1a1612cc'; x.beginPath(); x.ellipse(sx,sy-2,13,6,w.face,0,7); x.fill(); x.fillStyle='#2b2620'; x.beginPath(); x.ellipse(sx,sy-6,7,4,w.face,0,7); x.fill();
     const fl=.6+Math.sin(T.t*20+w.x)*.4; x.fillStyle=`rgba(255,${120+fl*60|0},30,${.7*fl})`; x.beginPath(); x.arc(sx+2,sy-8,3+fl*2,0,7); x.fill(); }
   x.drawImage(T.terrain.props,0,0);
-  for(const u of [...T.us].sort((a,b)=>a.y-b.y)) if(uAlive(u)) drawUnit(x,u);
+  for(const u of [...T.us].sort((a,b)=>a.y-b.y)) if(uAlive(u)&&shown(u)) drawUnit(x,u);
   for(const p of T.parts||[]){ const k=p.t/p.life, [sx,sy]=P2(p.x,p.y); x.fillStyle=`rgba(${p.c},${p.a*(1-k)})`; x.beginPath(); x.arc(sx,sy-6-p.up*k,p.r*(1+k*p.g),0,7); x.fill(); }
   x.save(); x.globalCompositeOperation='lighter';
   for(const s of T.shots){ const [x1,y1]=P2(s.x1,s.y1), [x2,y2]=P2(s.x2,s.y2);
@@ -1249,7 +1275,7 @@ function bar(x,hp,y){ x.fillStyle='#000a'; x.fillRect(-16,y,32,4); x.fillStyle=h
 function label(x,t,y){ x.font='700 10px Georgia'; x.textAlign='center'; x.lineWidth=3; x.strokeStyle='#000b'; x.strokeText(t,0,y); x.fillStyle='#fff'; x.fillText(t,0,y); }
 // ---------- controle ----------
 const bPos=e=>{ if(T.g3) return pick3D(e); const r=T.cv.getBoundingClientRect(); return {x:(e.clientX-r.left)/T.sc,y:((e.clientY-r.top)/T.sc-OY)/KY}; };
-const unitAt=(p,own)=>T.us.filter(u=>uAlive(u)&&(own==null||(u.side===T.me)===own)).find(u=>T.g3?Math.hypot(u.x-p.x,u.y-p.y)<30:Math.hypot(u.x-p.x,(u.y-p.y)*KY+8)<24);
+const unitAt=(p,own)=>T.us.filter(u=>uAlive(u)&&shown(u)&&(own==null||(u.side===T.me)===own)).find(u=>T.g3?Math.hypot(u.x-p.x,u.y-p.y)<30:Math.hypot(u.x-p.x,(u.y-p.y)*KY+8)<24);
 function bDown(e){ if(T.over) return; if(e.button===2){ const p=bPos(e); T.rdrag={x:p.x,y:p.y,x2:p.x,y2:p.y}; return; } if(e.button!==0) return; const p=bPos(e); T.drag={x:p.x,y:p.y,x2:p.x,y2:p.y,box:false,shift:e.shiftKey}; }
 function bMove(e){ if(T.rdrag){ const p=bPos(e); T.rdrag.x2=p.x; T.rdrag.y2=p.y; } if(!T.drag) return; const p=bPos(e); T.drag.x2=p.x; T.drag.y2=p.y; if(Math.hypot(p.x-T.drag.x,p.y-T.drag.y)>8) T.drag.box=true; }
 function bUp(e){ if(e.button===2&&T.rdrag){ const r=T.rdrag; T.rdrag=null; if(Math.hypot(r.x2-r.x,r.y2-r.y)>30) return drawLine(r); return bOrder(e); } const d=T.drag; T.drag=null; if(!d||e.button!==0) return; const p=bPos(e);
@@ -1263,12 +1289,12 @@ function bOrder(e){
   if(!T.started){ // posicionamento antes da batalha
     const zx=T.me==='a'?[20,330]:[BW-330,BW-20]; if(p.x<zx[0]||p.x>zx[1]) return note('Posicione dentro da sua zona de deslocamento.');
     const cx=sel.reduce((s,u)=>s+u.x,0)/sel.length, cy=sel.reduce((s,u)=>s+u.y,0)/sel.length; sel.forEach(u=>{u.x=u.tx=Math.max(zx[0],Math.min(zx[1],p.x+u.x-cx)); u.y=u.ty=Math.max(15,Math.min(BH-15,p.y+u.y-cy));}); return; }
-  if(en){ sel.forEach(u=>{u.retreat=false;u.tgt=en;u.order=true;u.moveOnly=false;u.charge=false;}); T.fx.push({x:en.x,y:en.y,t:.6,big:false}); }
+  if(en){ sel.forEach(u=>{u.retreat=false;u.tgt=en;u.order=true;u.ambush=false;u.moveOnly=false;u.charge=false;}); T.fx.push({x:en.x,y:en.y,t:.6,big:false}); }
   else groupMove(sel,p);
 }
 // mover o grupo inteiro mantendo a forma atual, todos na velocidade do mais lento
 function groupMove(sel,p){ const cx=sel.reduce((s,u)=>s+u.x,0)/sel.length, cy=sel.reduce((s,u)=>s+u.y,0)/sel.length, gv=Math.min(...sel.map(u=>RT[u.t].v));
-  sel.forEach(u=>{ u.retreat=false; u.charge=false; u.tgt=null; u.tx=Math.max(15,Math.min(BW-15,p.x+u.x-cx)); u.ty=Math.max(15,Math.min(BH-15,p.y+u.y-cy)); u.order=true; u.moveOnly=true; u.gv=sel.length>1?gv:0; }); }
+  sel.forEach(u=>{ u.retreat=false; u.charge=false; u.tgt=null; u.tx=Math.max(15,Math.min(BW-15,p.x+u.x-cx)); u.ty=Math.max(15,Math.min(BH-15,p.y+u.y-cy)); u.order=true;u.ambush=false; u.moveOnly=true; u.gv=sel.length>1?gv:0; }); }
 // botão direito arrastado: desenha a linha de frente (estilo Total War)
 function drawLine(r){ let sel=mine().filter(u=>T.sel.has(u.id)); if(!sel.length) return note('Selecione tropas antes de desenhar a linha.');
   const back=sel.filter(u=>u.t==='art'||u.t==='gen'), front=sel.filter(u=>!back.includes(u)), L=Math.hypot(r.x2-r.x,r.y2-r.y), ux=(r.x2-r.x)/L, uy=(r.y2-r.y)/L;
@@ -1276,7 +1302,7 @@ function drawLine(r){ let sel=mine().filter(u=>T.sel.has(u.id)); if(!sel.length)
   const spot=(list,off)=>list.forEach((u,i)=>{ const k=list.length>1?i/(list.length-1):.5, x=r.x+(r.x2-r.x)*k-nx*off, y=r.y+(r.y2-r.y)*k-ny*off;
     const q={x:Math.max(15,Math.min(BW-15,x)),y:Math.max(15,Math.min(BH-15,y))};
     if(!T.started){ const zx=T.me==='a'?[20,330]:[BW-330,BW-20]; q.x=Math.max(zx[0],Math.min(zx[1],q.x)); u.x=u.tx=q.x; u.y=u.ty=q.y; }
-    else { u.tgt=null; u.tx=q.x; u.ty=q.y; u.order=true; u.moveOnly=true; u.gv=0; } });
+    else { u.tgt=null; u.tx=q.x; u.ty=q.y; u.order=true;u.ambush=false; u.moveOnly=true; u.gv=0; } });
   front.sort((a,b)=>(a.x*ux+a.y*uy)-(b.x*ux+b.y*uy)); spot(front,0); spot(back,60); }
 const FORMS={linha:'━ Linha',dupla:'☰ Linha dupla',coluna:'┃ Coluna',cunha:'▲ Cunha',bloco:'▦ Bloco'};
 function formation(sel,p){ const n=sel.length, f=T.form||'dupla', dir=T.me==='a'?1:-1, G=40;
@@ -1289,17 +1315,20 @@ function formation(sel,p){ const n=sel.length, f=T.form||'dupla', dir=T.me==='a'
     return [u,{x:p.x+fx*dir,y:p.y+fy}]; }); }
 function bForm(f){ T.form=f; const sel=mine().filter(u=>T.sel.has(u.id)); if(sel.length){ const cy=sel.reduce((s,u)=>s+u.y,0)/sel.length;
   const front=T.me==='a'?Math.max(...sel.map(u=>u.x)):Math.min(...sel.map(u=>u.x));
-  formation(sel,{x:front,y:cy}).forEach(([u,q])=>{ q.y=Math.max(20,Math.min(BH-20,q.y)); q.x=Math.max(20,Math.min(BW-20,q.x)); if(!T.started){u.x=u.tx=q.x;u.y=u.ty=q.y;} else {u.tgt=null;u.tx=q.x;u.ty=q.y;u.order=true;u.moveOnly=true;} }); }
+  formation(sel,{x:front,y:cy}).forEach(([u,q])=>{ q.y=Math.max(20,Math.min(BH-20,q.y)); q.x=Math.max(20,Math.min(BW-20,q.x)); if(!T.started){u.x=u.tx=q.x;u.y=u.ty=q.y;} else {u.tgt=null;u.tx=q.x;u.ty=q.y;u.order=true;u.ambush=false;u.moveOnly=true;} }); }
   else note('Selecione tropas para aplicar a formação.'); hud(); }
 function bAll(){ T.sel=new Set(mine().map(u=>u.id)); hud(); }
-function bCharge(){ mine().forEach(u=>{u.retreat=false;u.order=true;u.moveOnly=false;u.charge=true;const f=foes(u); u.tgt=f.length?f.reduce((a,b)=>dst(u,a)<dst(u,b)?a:b):null;}); note('Carga geral!'); }
+function bCharge(){ mine().forEach(u=>{u.retreat=false;u.order=true;u.ambush=false;u.moveOnly=false;u.charge=true;const f=foes(u); u.tgt=f.length?f.reduce((a,b)=>dst(u,a)<dst(u,b)?a:b):null;}); note('Carga geral!'); }
 function bHold(){ mine().filter(u=>T.sel.size?T.sel.has(u.id):true).forEach(u=>{u.tgt=null;u.tx=u.x;u.ty=u.y;u.moveOnly=false;u.order=false;u.charge=false;}); note('Segurar posição.'); }
 function bInsp(){ const s=T.me; if(T.cdI[s]>T.t) return; if(!T.us.some(u=>u.side===s&&u.t==='gen'&&uAlive(u))) return note('Sem general no campo.');
   T.insp[s]=T.t+10; T.cdI[s]=T.t+40; note('Tropas inspiradas! +30% de ataque por 10s.'); hud(); }
+function bAmbush(){ const sel=mine().filter(u=>u.t!=='gen'&&u.t!=='art'&&(T.sel.size?T.sel.has(u.id):true)); sel.forEach(u=>{ u.ambush=true; u.tgt=null; u.tx=u.x; u.ty=u.y; u.moveOnly=true; u.order=true; u.charge=false; });
+  note(sel.length?`${sel.length} unidade(s) em emboscada: só abrem fogo quando o inimigo chegar bem perto.`:'Nada para emboscar.'); hud(); }
+function bScout(){ const s=T.me; if(T.cdS[s]>T.t) return; T.scoutUntil[s]=T.t+8; T.cdS[s]=T.t+40; updateVis(); note('Reconhecimento: visão dobrada por 8s.'); hud(); }
 function bStart(){ sndInit(); T.started=true; T.paused=false; note('Fogo à vontade!'); hud(); }
 function bPause(){ T.paused=!T.paused; hud(); }
 function bSpeed(){ T.speed=T.speed>=3?1:T.speed+1; hud(); }
-function bAuto(){ sndInit(); T.started=true; let g=0; T.paused=false; const sp=T.speed; T.speed=1; while(!T.over&&g++<4000){ T.last=performance.now()-50; loopStep(); } T.speed=sp; }
+function bAuto(){ sndInit(); T.started=true; T.auto=true; let g=0; T.paused=false; const sp=T.speed; T.speed=1; T.noDraw=true; while(!T.over&&g++<7000){ T.last=performance.now()-50; loopStep(); } T.noDraw=false; T.speed=sp; if(!T.over) draw(); }
 function loopStep(){ const f=requestAnimationFrame; window.requestAnimationFrame=()=>0; loop(performance.now()); window.requestAnimationFrame=f; }
 function note(t){ T.msg=t; T.msgT=performance.now(); const el=document.getElementById('bmsg'); if(el){ el.textContent=t; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); } }
 // ---------- HUD ----------
@@ -1331,16 +1360,16 @@ function tacHTML(){ return `<style>
 <div class="bField"><canvas id="bcv"></canvas><div id="bmsg"></div><div class="bHelp" id="bhelp"></div><div id="bres"></div></div>
 <div class="bBar" id="bbar"></div>`; }
 function hud(){
-  if(!T) return; const sd=s=>{ const t=s==='a'?T.o:T.def, m=Math.max(0,T.mor[s]), n=T.us.filter(u=>u.side===s&&uAlive(u)&&u.t!=='gen').length;
-    return `${flag(t,42,28)}<div><b>${C[t].n}</b><br><small>${s==='a'?'Atacante':'Defensor'} · ${n} divisões${s===T.me?' · você':''}</small>
+  if(!T) return; const sd=s=>{ const t=s==='a'?T.o:T.def, m=Math.max(0,T.mor[s]), n=T.us.filter(u=>u.side===s&&uAlive(u)&&u.t!=='gen'&&(s===T.me||seen(T.me,u))).length;
+    return `${flag(t,42,28)}<div><b>${C[t].n}</b><br><small>${s==='a'?'Atacante':'Defensor'} · ${n} ${s===T.me?'divisões · você':'avistadas'}</small>
     <div class="bMor"><i style="width:${Math.min(100,m)}%;background:${m>50?'linear-gradient(90deg,#4a9a4a,#7c7)':m>25?'#d9a62a':'#d04030'}"></i></div></div>`; };
   document.getElementById('bsa').innerHTML=sd('a'); document.getElementById('bsd').innerHTML=sd('d');
   const left=Math.max(0,TLIM-T.t); document.getElementById('bclock').innerHTML=`${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,'0')}<small>${T.p.name.toUpperCase()}</small>`;
-  const cd=Math.max(0,T.cdI[T.me]-T.t);
-  document.getElementById('bhelp').textContent=T.started?'Arraste p/ selecionar · clique no chão: move o grupo na mesma forma · botão direito arrastado: desenha a linha · clique no inimigo: ataca':'Selecione (arraste) · botão direito arrastado desenha a linha · formações na barra · clique na zona azul move o grupo · depois ⚔ Começar'; { const bh=document.getElementById('bhelp'); bh.textContent+=bh.dataset.extra||''; };
+  const cd=Math.max(0,T.cdI[T.me]-T.t), cs=Math.max(0,T.cdS[T.me]-T.t);
+  document.getElementById('bhelp').textContent=T.started?'Arraste p/ selecionar · clique no chão: move o grupo na mesma forma · botão direito arrastado: desenha a linha · clique no inimigo avistado: ataca · inimigos fora da visão ficam escondidos (🌲 emboscada, 🔭 reconhecer)':'Selecione (arraste) · botão direito arrastado desenha a linha · formações na barra · clique na zona azul move o grupo · depois ⚔ Começar'; { const bh=document.getElementById('bhelp'); bh.textContent+=bh.dataset.extra||''; };
   const fb=Object.entries(FORMS).map(([k,v])=>`<button onclick="bForm('${k}')" style="${(T.form||'dupla')===k?'border-color:#ffe27a;color:#ffe27a':''}">${v}</button>`).join('')+'<span class="sep"></span>';
   document.getElementById('bbar').innerHTML=T.over?'':!T.started?fb+`<button onclick="bAll()">Selecionar todos</button><button class="go" onclick="bStart()">⚔ Começar batalha</button><button onclick="bAuto()">Resolver automático</button>`
-    :`<button onclick="bAll()">Selecionar todos</button><button onclick="bCharge()">⚔ Carga geral</button><button onclick="bHold()">🛡 Segurar</button><button onclick="bRetreat()" title="Selecionadas (ou todas) saem pela sua borda e sobrevivem">🏳 Recuar</button><button onclick="bInsp()" ${cd?'disabled':''}>★ Inspirar${cd?' ('+Math.ceil(cd)+'s)':''}</button>
+    :`<button onclick="bAll()">Selecionar todos</button><button onclick="bCharge()">⚔ Carga geral</button><button onclick="bHold()">🛡 Segurar</button><button onclick="bRetreat()" title="Selecionadas (ou todas) saem pela sua borda e sobrevivem">🏳 Recuar</button><button onclick="bInsp()" ${cd?'disabled':''}>★ Inspirar${cd?' ('+Math.ceil(cd)+'s)':''}</button><button onclick="bAmbush()" title="Selecionadas (ou todas) ficam escondidas e só atiram quando o inimigo chega perto: +50% no primeiro tiro">🌲 Emboscada</button><button onclick="bScout()" ${cs?'disabled':''} title="Dobra a visão por 8s">🔭 Reconhecer${cs?' ('+Math.ceil(cs)+'s)':''}</button>
       <span class="sep"></span>${fb}<button onclick="bPause()">${T.paused?'▶ Continuar':'❚❚ Pausar'}</button><button onclick="bSound()" title="Som">${SND.on?'🔊':'🔇'}</button><button onclick="bMusic()" title="Música">${SND.music?'🎵':'🎵̸'}</button><button onclick="bSpeed()">⏩ ${T.speed}x</button><button onclick="bAuto()">Resolver</button>`;
 }
 function power(s){ return T.us.filter(u=>u.side===s&&uAlive(u)).reduce((t,u)=>t+hpOf(u),0)*(1+Math.max(0,T.mor[s])/200); }
@@ -1495,7 +1524,7 @@ function draw3D(){
   g3.S3.traverseVisible?0:0; for(const [,o] of g3.vis) if(o.root.visible) o.root.traverse(c=>{ if(c.userData.mix) c.userData.mix.update(sdt); });
   for(const f of T.fx) if(!f.seen&&f.t>=0){ f.seen=1; spawnBoom(f); sfx(f.big?'boom':'small',f.x,f.y); }
   stepParticles(sdt);
-  if(now-(g3.treeT||0)>200){ g3.treeT=now; const live=T.us.filter(uAlive), Z0=new THREE.Matrix4().makeScale(0,0,0);
+  if(now-(g3.treeT||0)>200){ g3.treeT=now; const live=T.us.filter(u=>uAlive(u)&&shown(u)), Z0=new THREE.Matrix4().makeScale(0,0,0);
     for(const im of g3.S3.userData.treeIM||[]){ const L=im.userData.list; let ch=false; im.userData.hid=im.userData.hid||new Uint8Array(L.length);
       for(let i=0;i<L.length;i++){ const t=L[i], h=live.some(u=>Math.abs(u.x-t.x)<34&&Math.abs(u.y-t.y)<34&&Math.hypot(u.x-t.x,u.y-t.y)<(u.t==='tank'||u.t==='mot'?40:32))?1:0;
         if(h!==im.userData.hid[i]){ im.userData.hid[i]=h; im.setMatrixAt(i,h?Z0:im.userData.orig[i]); ch=true; } }
@@ -1514,7 +1543,7 @@ function draw3D(){
   // unidades
   const ords=[],atks=[];
   for(const u of T.us){ let o=g3.vis.get(u.id); const on=uAlive(u); if(!o){ if(!on) continue; o=makeVis(u); }
-    o.root.visible=on; if(!on) continue;
+    o.root.visible=on&&shown(u); if(!o.root.visible) continue;
     const hp=hpOf(u)/maxOf(u), [X,Y,Z]=V3(u.x,u.y), moving=!!u.moving;
     o.root.position.set(X,Y,Z); o.body.rotation.y=-u.face; o.ring.visible=T.sel.has(u.id);
     if(o.men.length){ const n=Math.max(1,Math.ceil(hp*o.men.length)); o.men.forEach((m,i)=>{ m.visible=i<n; if(m.userData.human){ const run=u.retreat||u.spd>32; setAnim(m,moving?(run?'Run':'Walk'):'Idle'); m.userData.mix.timeScale=moving?Math.max(.6,Math.min(1.6,u.spd/(run?40:22))):1; if(m.visible){ const aim=!moving&&!!u.tgt, ph=(T.t*1.7+i*.37)%1, fire=aim&&u.flash>0&&(i+Math.floor(T.t*9))%3===0; poseSoldier(m,aim,aim?Math.max(0,1-ph*6)*(u.flash>0?1:.0):0,fire); } } else { const b=m.userData.body, bob=moving?Math.abs(Math.sin(T.t*9+i))*1.2:0; for(const p of b) p.position.y=bob; } }); }
@@ -1525,7 +1554,7 @@ function draw3D(){
     if(o.flag) o.flag.rotation.y=Math.sin(T.t*4+u.id)*.35;
     if(o.aura) o.aura.visible=T.insp[u.side]>T.t;
     const tk=Math.round(hp*30)+'|'+terAt(u.x,u.y)+'|'+T.sel.has(u.id); if(tk!==o.tk){ o.tk=tk; drawOverlay(o,u,hp); }
-    if(T.sel.has(u.id)){ if(u.tgt) atks.push([X,Y+3,Z,...V3(u.tgt.x,u.tgt.y,3)]); else if(Math.hypot(u.tx-u.x,u.ty-u.y)>5) ords.push([X,Y+3,Z,...V3(u.tx,u.ty,3)]); } }
+    if(T.sel.has(u.id)){ if(u.tgt&&shown(u.tgt)) atks.push([X,Y+3,Z,...V3(u.tgt.x,u.tgt.y,3)]); else if(Math.hypot(u.tx-u.x,u.ty-u.y)>5) ords.push([X,Y+3,Z,...V3(u.tx,u.ty,3)]); } }
   setLines(g3.orders,ords); setLines(g3.attack,atks);
   const r=T.rdrag; setLines(g3.line,r&&Math.hypot(r.x2-r.x,r.y2-r.y)>30?[[...V3(r.x,r.y,4),...V3(r.x2,r.y2,4)]]:[]);
   // tiros e projéteis
