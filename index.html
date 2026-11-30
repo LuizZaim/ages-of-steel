@@ -83,6 +83,47 @@
     #mapWrap{height:60vh;flex:none} aside{width:auto;border-left:0}
   }
 </style>
+<style id="ui2">
+/* ===== painel lateral: visual renovado ===== */
+aside{background:linear-gradient(180deg,#2d2b25 0%,#24221d 100%);border-left:1px solid #000;box-shadow:-8px 0 24px #0007;scrollbar-width:thin;scrollbar-color:#5a5444 #1f1e1a}
+aside::-webkit-scrollbar{width:8px}aside::-webkit-scrollbar-thumb{background:#5a5444;border-radius:4px}aside::-webkit-scrollbar-track{background:#1f1e1a}
+.tabs{padding:6px 6px 0;gap:3px;background:linear-gradient(#1b1a16,#23211c);border-bottom:1px solid #000;box-shadow:0 4px 10px #0006}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;font:600 10.5px system-ui;letter-spacing:.03em;color:#9d9784;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;transition:.15s}
+.tabs button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.tabs button:hover:not(.on){color:#d8cfb2;background:#ffffff0a;border-color:transparent}
+.tabs button.on{color:#1c1b18;background:linear-gradient(#e6c673,#c9a13f);border:1px solid #f0d890;border-bottom:0;box-shadow:0 -2px 10px #d8b45a33}
+.pane{padding:12px}
+h3{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font:700 11px system-ui;letter-spacing:.14em;color:#e0bf6a}
+h3::before{content:"";width:3px;height:13px;border-radius:2px;background:linear-gradient(#f0d890,#a8842c)}
+h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#d8b45a55,transparent)}
+.row{background:linear-gradient(180deg,#ffffff0b,#ffffff04);border:1px solid #ffffff12;border-radius:9px;padding:8px 10px;margin:0 0 6px;gap:8px;box-shadow:0 1px 0 #0004;border-bottom:1px solid #ffffff12}
+.row.clk:hover{background:linear-gradient(180deg,#ffffff16,#ffffff08);border-color:#d8b45a66}
+.row .nm b{font:700 13px system-ui}.row .nm small{display:block;line-height:1.35;margin-top:1px}
+.row>b{font:700 14px system-ui;color:#f0e2b4;font-variant-numeric:tabular-nums}
+aside button{background:linear-gradient(#4a4638,#38352b);border:1px solid #6a6450;border-radius:7px;padding:6px 11px;font:600 12px system-ui;color:#f0e6c8;box-shadow:0 1px 0 #0006,inset 0 1px 0 #ffffff14;transition:.12s}
+aside button:hover:not(:disabled){background:linear-gradient(#5d5740,#47432f);border-color:#d8b45a;transform:translateY(-1px)}
+aside button:active:not(:disabled){transform:none}
+aside button:disabled{opacity:.38}
+aside select{width:100%;background:#1e1d19;color:var(--ink);border:1px solid #5e5a4c;border-radius:7px;padding:7px 9px;font:13px system-ui}
+.bar{height:7px;background:#12110e;border:1px solid #0008;border-radius:5px;box-shadow:inset 0 1px 2px #000a}
+.bar i{background:linear-gradient(90deg,#b88a2a,#f0d27a);border-radius:5px}
+.bar.hp i{background:linear-gradient(90deg,#3a8a3a,#7ed36a)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:4px}
+.tile{position:relative;overflow:hidden;background:linear-gradient(145deg,#ffffff10,#ffffff04);border:1px solid #ffffff14;border-radius:11px;padding:9px 11px;box-shadow:0 2px 8px #0005}
+.tile::after{content:"";position:absolute;right:-14px;top:-14px;width:52px;height:52px;border-radius:50%;background:var(--tc,#d8b45a);opacity:.12}
+.tile small{display:flex;align-items:center;gap:5px;font:600 10.5px system-ui;letter-spacing:.06em;text-transform:uppercase;color:#a8a28d}
+.tile small svg{width:14px;height:14px;fill:var(--tc,#d8b45a)}
+.tile b{display:block;margin-top:3px;font:800 21px Georgia,serif;color:#f6ecc8;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile i{display:block;font:normal 11px system-ui;color:var(--tc,#9bd08a);margin-top:1px}
+.tile.w{grid-column:1/-1}
+.city{background:linear-gradient(180deg,#ffffff0b,#ffffff04);border:1px solid #ffffff12;border-radius:10px;padding:9px 11px;margin-bottom:7px;border-bottom:1px solid #ffffff12}
+.city .n{font:700 14px Georgia}.city.key{border-color:#d8b45a44}
+.s{border-radius:6px;width:28px;height:28px}
+.tag{border-radius:9px;padding:2px 8px;font:700 10px system-ui;letter-spacing:.04em}
+.sub{line-height:1.45}
+.abil button{border-radius:8px}
+header{background:linear-gradient(#34322b,#26241f);border-bottom:1px solid #000;box-shadow:0 2px 10px #0008}
+</style>
 </head>
 <body>
 <div id="start">
@@ -966,6 +1007,7 @@ function clickProv(id){ if(svg.dataset.jd) return;
 
 // =================== PAINEL ===================
 const TABS={prov:'Província',eco:'Economia',prod:'Produção',dip:'Diplomacia',pol:'Política'};
+const TABICO={prov:'<path d="M8 14.5s5-4.3 5-8.2a5 5 0 10-10 0c0 3.9 5 8.2 5 8.2z"/><circle cx="8" cy="6.3" r="1.7"/>',eco:'<circle cx="8" cy="8" r="6"/><path d="M8 4.2v7.6M10 6.2c-.4-.8-1.2-1.2-2-1.2-1.2 0-2 .7-2 1.6s.8 1.4 2 1.6 2 .7 2 1.7-.8 1.6-2 1.6c-.9 0-1.7-.5-2.1-1.3"/>',prod:'<path d="M2 14V7l4 2.5V7l4 2.5V3h2v11zM12 5.5h2V14"/>',dip:'<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2.600 4 2.600 6S10 12 8 14c-2-2-2.600-4-2.600-6S6 4 8 2z"/>',pol:'<path d="M8 2v12M3 14h10M3.500 4.500h9M3.500 4.500L1.500 9a2.200 2.200 0 004 0zM12.500 4.500L10.500 9a2.200 2.200 0 004 0z"/>'};
 function armyCard(a){ const me=S.me, g=S.gens.find(x=>x.attach===a.id);
   const s=sel&&sel.k==='a'&&sel.id===a.id;
   return `<div class="row clk" onclick="sel=${a.owner===me?`{k:'a',id:${a.id}}`:'null'};render()" style="${s?'background:#ffffff10':''}">${flag(a.owner,22,14)}<div class="nm">
@@ -1017,7 +1059,7 @@ function buildInfra(id){ const n=ECO.infraLvl(P[id])+1; if(ECO.startInfra(S.me,i
 const factRow=p=>`<div class="sl2">${slotsHtml(p)}<span class="bb">${buildBtns(p)}</span></div>`;
 function cityCard(p){ return `<div class="city${p.slots>1?' key':''}"><div class="hd"><span class="n clk" onclick="selProv=${p.id};tab='prov';focus(P[${p.id}].xy);render()">${p.cap?'★ ':''}${p.name}</span>${p.idle>0?'<span class="tag war">parada '+p.idle+'</span>':''}<span class="p">${fmtPop(p.pop)}</span></div><div class="bar"><i style="width:${Math.min(100,p.pop/p.popCap*100)}%"></i></div>${factRow(p)}</div>`; }
 function renderPanel(){
-  document.getElementById('tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';renderPanel()">${v}</button>`).join('');
+  document.getElementById('tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';renderPanel()"><svg viewBox="0 0 16 16">${TABICO[k]}</svg>${v}</button>`).join('');
   const me=S.me,c=S.ctry[me]; let h='';
   if(tab==='prov'){
     if(selProv===null) h='<small>Clique numa província, num exército (retângulo) ou num general (★).</small>'+fleetCards();
@@ -1040,11 +1082,17 @@ function renderPanel(){
     const mine=owned(me), core=P.filter(p=>p.core===me).length, pop=mine.reduce((n,p)=>n+p.pop,0);
     const civ=mine.reduce((n,p)=>n+p.civ,0), mil=mine.reduce((n,p)=>n+p.mil,0);
     const cities=mine.filter(p=>p.slots>1||p.civ+p.mil>0).sort((a,b)=>b.pop-a.pop).slice(0,12);
-    h=`<h3>Resumo</h3><div class="row"><span class="nm">Dinheiro</span><b>$${Math.round(c.money)}</b></div>
-      <div class="row"><span class="nm">Renda mensal</span><b>+$${income(me)}</b></div>
-      <div class="row"><span class="nm">População</span><b>${fmtPop(pop)}</b></div>
-      <div class="row"><span class="nm">Fábricas</span><span class="s c">${ICON_CIV}</span><b>${civ}</b><span class="s m">${ICON_MIL}</span><b>${mil}</b></div>
-      <div class="row"><span class="nm">Províncias (núcleo/total)</span><b>${mine.filter(p=>p.core===me).length}/${core} · ${mine.length}</b></div>
+    const tl=ECO.techLvl(me), fl=S.fleets.filter(f=>f.owner===me).reduce((n,f)=>n+f.ships.length,0), tile=(c,svg,lab,val,sub,w)=>`<div class="tile${w?' w':''}" style="--tc:${c}"><small><svg viewBox="0 0 16 16">${svg}</svg>${lab}</small><b>${val}</b>${sub?`<i>${sub}</i>`:''}</div>`;
+    h=`<h3>Resumo</h3><div class="tiles">`
+      +tile('#e8c14e','<circle cx="8" cy="8" r="6.500"/>','Dinheiro','$'+Math.round(c.money),'+$'+income(me)+' por mês')
+      +tile('#7fb8e8','<circle cx="5" cy="5" r="2.500"/><circle cx="11" cy="5" r="2.500"/><path d="M1 13c0-2.800 1.800-4 4-4s4 1.200 4 4zM7.500 13c0-2.800 1.800-4 3.500-4s4 1.200 4 4z"/>','População',fmtPop(pop),'')
+      +tile('#7fa3d1','<path d="M1 14V7.500l4 2.600V7.500l4 2.600V3.500h2.200V14z"/>','Fábricas civis',civ,'renda e homens')
+      +tile('#e0766c','<path d="M1 14V7.500l4 2.600V7.500l4 2.600V3.500h2.200V14z"/>','Fábricas militares',mil,'recrutamento')
+      +tile('#9bd08a','<path d="M8 1l1.800 4.200L14 6l-3 3 .8 4.500L8 11.300 4.200 13.500 5 9 2 6l4.200-.8z"/>','Tropas',ECO.troopTotal(me)+'/'+ECO.TROOP_CAP,'divisões')
+      +tile('#9fc4de','<circle cx="8" cy="8" r="1.700"/><ellipse cx="8" cy="8" rx="7" ry="2.700" fill="none" stroke="currentColor"/>','Pesquisa','nível '+tl,'Institutos')
+      +tile('#6fb4d4','<circle cx="8" cy="3" r="1.700"/><path d="M7.200 4.500h1.600V12a4.600 4.600 0 004-3.200l-1.300.7 2.200-3.200 1.400 3.400-1.300-.5A6.600 6.600 0 018.800 14H7.200A6.600 6.600 0 012.400 9.200l-1.300.5 1.400-3.400 2.200 3.200-1.300-.7a4.600 4.600 0 004 3.200z"/>','Frota',fl,'navios')
+      +tile('#c9a13f','<path d="M8 14.500s5-4.300 5-8.200a5 5 0 10-10 0c0 3.900 5 8.200 5 8.200z"/>','Províncias',mine.length,mine.filter(p=>p.core===me).length+' de '+core+' do núcleo')
+      +`</div>
       <h3>Cidades industriais</h3>`+cities.map(cityCard).join('')+`<p class="sub"><span style="color:#7fa3d1">Azul</span> = civil (+população, +renda) · <span style="color:#d9776f">vermelho</span> = militar (permite recrutar).</p>`;
   }
   if(tab==='prod'){
