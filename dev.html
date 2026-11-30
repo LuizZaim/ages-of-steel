@@ -155,6 +155,7 @@
     </svg>
     <div class="mBtns">
       <button class="main" id="startBtn" disabled onclick="cineStop();enterPick()">NOVA CAMPANHA</button>
+      <button onclick="openSaves()">CARREGAR PARTIDA</button>
       <button id="qbBtn" onclick="cineStop();quickBattle()">BATALHA RÁPIDA</button>
       <button class="sm" id="musBtn" onclick="sndInit();bMusic();this.textContent='MÚSICA: '+(SND.music?'LIGADA':'DESLIGADA')">MÚSICA: LIGADA</button>
       <button class="sm" onclick="cineReplay()">REVER INTRO</button>
@@ -176,6 +177,7 @@
     <span>⚖ <b id="stab"></b></span>
     <span title="Países que ainda faltam conquistar para zerar o jogo">🌍 <b id="left"></b></span>
     <span class="sp"></span>
+    <button onclick="openSaves()" title="Salvar ou carregar partida">💾 Salvar / Carregar</button>
     <button onclick="sndInit();bMusic();this.textContent=SND.music?'🎵 Música':'🔇 Música'" title="Ligar/desligar música">🎵 Música</button>
     <button id="logBtn" onclick="document.getElementById('log').classList.toggle('open')" title="Diário de guerra">📜 Diário</button>
     <button class="main" id="endTurn">Fim de turno ▶</button>
@@ -195,6 +197,7 @@
 
 <script src="provinces.js?v=1"></script>
 <script src="eco.js?v=2"></script>
+<script src="save.js?v=1"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -587,7 +590,7 @@ function endTurnRest(){
   S.fx=S.fx.filter(e=>e.until>=S.turn);
   autoAttach();
   if(++S.month>11){S.month=0;S.year++;}
-  sel=null; render(); checkWin();
+  sel=null; render(); checkWin(); autoSave();
 }
 function checkWin(){ if(!alive(S.me)||S.won) return; if(Object.keys(C).every(t=>t===S.me||!alive(t))){ S.won=true; end(true); } }
 function end(win){ modal(`<h2>${win?'Vitória!':'Derrota'}</h2><p>${win?`${C[S.me].n} conquistou o mundo inteiro em ${MONTHS[S.month]} de ${S.year}.`:`${C[S.me].n} capitulou em ${MONTHS[S.month]} de ${S.year}.`}</p><button class="main" onclick="location.reload()">Nova partida</button>`); }
@@ -893,6 +896,34 @@ function showBattle(r){
     <p style="text-align:center"><small>Bônus de defesa do terreno: ×${r.terr}</small><br><b style="color:${won?'#7c7':'#e66'}">${r.win?'O atacante venceu e tomou a província.':'O ataque foi repelido.'}</b></p>
     <button class="main" style="width:100%" onclick="closeModal()">Continuar</button>`);
 }
+// =================== SAVES (local + nuvem) ===================
+const SLOT_NAME={auto:'Autosave','1':'Slot 1','2':'Slot 2','3':'Slot 3'};
+const metaTxt=m=>m?`${C[m.me]?C[m.me].n:m.me} · ${MONTHS[m.month]} de ${m.year} · faltam ${m.left}`:'<small>vazio</small>';
+function snapshot(){ return SAVE.pack(S,P,C,nextId); }
+async function saveGame(slot){ if(!S||!S.me||mode!=='play') return;
+  const o=snapshot(), m=SAVE.meta(S,C); const okL=SAVE.local.put(slot,o,C);
+  const okC=await SAVE.cloud.put(slot,o,m);
+  log(okC?'Salvo na nuvem.':okL?(SAVE.cloud.url?'Salvo neste navegador (nuvem indisponível).':'Salvo neste navegador.'):'Não foi possível salvar.'); if(!document.getElementById('modal').hidden) openSaves(); }
+function autoSave(){ if(!S||!S.me||mode!=='play'||!alive(S.me)) return; const o=snapshot(); SAVE.local.put('auto',o,C);
+  if(S.turn%3===0) SAVE.cloud.put('auto',o,SAVE.meta(S,C)); }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&S&&S.me&&mode==='play'&&alive(S.me)) SAVE.cloud.put('auto',snapshot(),SAVE.meta(S,C)); });
+async function loadGame(slot){
+  let o=SAVE.local.get(slot); const c=await SAVE.cloud.get(slot);
+  if(c&&(!o||(c.S&&o.S&&(c.S.year*12+c.S.month+c.S.turn*0.001)>=(o.S.year*12+o.S.month+o.S.turn*0.001)))) o=c;
+  if(!o){ log('Nada salvo neste slot.'); return; }
+  try{ initWorld(); const r=SAVE.unpack(o,P,C); S=r.S; nextId=r.nextId; }catch(e){ log('Save incompatível com esta versão.'); return; }
+  if(typeof cineStop==='function') cineStop();
+  sel=null; selProv=null; divSel.clear(); mode='play'; closeModal(); showGame(); focus(P[C[S.me].capProv].xy); render(); log('Partida carregada.'); }
+async function openSaves(){
+  const loc=SAVE.local.list(), cl=SAVE.cloud.url?await SAVE.cloud.list():null, playing=S&&S.me&&mode==='play';
+  const row=s=>{ const m=(cl&&cl[s])||loc[s]; const where=cl&&cl[s]?'☁ nuvem':loc[s]?'neste navegador':'';
+    return `<div class="row"><div class="nm"><b>${SLOT_NAME[s]}</b> <small>${where}</small><br>${metaTxt(m)}</div>${s!=='auto'?`<button onclick="saveGame('${s}')" ${playing?'':'disabled'}>Salvar</button>`:''}<button onclick="loadGame('${s}')" ${m?'':'disabled'}>Carregar</button></div>`; };
+  const code=SAVE.cloud.code();
+  modal(`<h2>Salvar / Carregar</h2>${SAVE.SLOTS.map(row).join('')}
+    <h3>Código de jogador</h3><div class="row"><div class="nm"><b style="font:700 16px monospace;letter-spacing:1px">${code||'—'}</b><br><small>${SAVE.cloud.url?'Use o mesmo código em outro aparelho para achar seus saves.':'Nuvem desligada: os saves ficam só neste navegador.'}</small></div></div>
+    ${SAVE.cloud.url?`<div class="row"><input id="codeIn" placeholder="Outro código (XXXX-XXXX-XXXX)" style="flex:1;background:#1f1e1a;color:var(--ink);border:1px solid #5e5a4c;padding:5px;border-radius:3px"><button onclick="useCode()">Usar</button></div>`:''}
+    <button class="main" style="width:100%;margin-top:10px" onclick="closeModal()">Fechar</button>`); }
+function useCode(){ const v=document.getElementById('codeIn').value; if(SAVE.cloud.setCode(v)) openSaves(); else log('Código inválido.'); }
 function modal(h){ document.getElementById('modalBody').innerHTML=h; document.getElementById('modal').hidden=false; }
 function closeModal(){ document.getElementById('modal').hidden=true; }
 function log(t){ const l=document.getElementById('log'); const d=document.createElement('div'); d.textContent=t; l.prepend(d); const ts=document.getElementById('toasts'); if(ts&&mode==='play'){ const q=document.createElement('div'); q.textContent=t; ts.append(q); while(ts.children.length>3) ts.firstChild.remove(); setTimeout(()=>q.remove(),4000); } }

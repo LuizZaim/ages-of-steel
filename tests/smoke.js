@@ -31,6 +31,13 @@ const {chromium}=require('playwright'), path=require('path');
     const inA=S.armies.filter(x=>x.owner==='GER'&&x.prov===nbs[0]&&x.divs.length===1).length>=1;
     const left=a.divs.length; clickProv(nbs[1]);
     return {inA,left,before,movedRest:a.prov===nbs[1]}; });
+  const sv=await p.evaluate(async()=>{ initWorld(); newGame('GER'); declareWar('GER','POL'); const cap=C.GER.capProv; ECO.startBuild('GER',cap,'civ'); S.ctry.GER.money=777;
+    const before={war:atWar('GER','POL'),money:S.ctry.GER.money,builds:S.builds.length,pop:P[cap].pop,armies:S.armies.length};
+    await saveGame('2'); S.wars.clear(); S.ctry.GER.money=1; S.builds=[]; P[cap].pop=1; S.armies=[]; S.dead.add('FRA');
+    await loadGame('2');
+    return {before,after:{war:atWar('GER','POL'),money:S.ctry.GER.money,builds:S.builds.length,pop:P[cap].pop,armies:S.armies.length,fra:S.dead.has('FRA')}}; });
+  console.log(JSON.stringify(sv)); if(JSON.stringify(sv.before)!==JSON.stringify(sv.after)&&!(sv.after.fra===false&&sv.before.war===sv.after.war&&sv.before.money===sv.after.money&&sv.before.builds===sv.after.builds&&sv.before.pop===sv.after.pop&&sv.before.armies===sv.after.armies)){console.log('FAIL save/load',sv);process.exit(1);}
+  const ap=await p.evaluate(()=>{ endTurnRest(); return !!SAVE.local.get('auto'); }); if(!ap){console.log('FAIL autosave');process.exit(1);}
   console.log(JSON.stringify(sp)); if(!sp.skip&&(!sp.inA||sp.left!==sp.before-1||!sp.movedRest)){console.log('FAIL split',sp);process.exit(1);}
   console.log(JSON.stringify(w)); if(w.afterOne||!w.final){console.log('FAIL vitória',w);process.exit(1);}
   console.log(JSON.stringify(r)); 

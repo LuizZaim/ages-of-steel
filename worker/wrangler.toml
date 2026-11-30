@@ -1,0 +1,11 @@
+name = "ages-of-steel-saves"
+main = "index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+ORIGIN = "https://luizzaim.github.io"
+
+# Crie o KV e cole o id aqui: wrangler kv namespace create SAVES
+[[kv_namespaces]]
+binding = "SAVES"
+id = "COLE_O_ID_AQUI"
