@@ -7,6 +7,8 @@ const {chromium}=require('playwright'), path=require('path');
   await p.goto('file://'+path.resolve(__dirname,'../index.html')); await p.waitForTimeout(1500);
   const ok=await p.evaluate(()=>typeof d3!=='undefined'&&typeof ECO!=='undefined'&&typeof initWorld==='function');
   if(!ok){console.log('FAIL libs não carregaram',errs);process.exit(1);}
+  const pk=await p.evaluate(()=>{ enterPick(); return document.getElementById('labels').innerHTML.length; }); // tela de escolha do país precisa mostrar bandeiras e nomes
+  if(pk<500){console.log('FAIL tela de escolha sem bandeiras',errs);process.exit(1);}
   const r=await p.evaluate(()=>{
     initWorld(); newGame('GER');
     const t=S.me, cap=C[t].capProv;
