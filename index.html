@@ -455,7 +455,7 @@ function attack(armies,gens,from,to){
   const p=P[to], o=(armies[0]||gens[0]).owner;
   const dA=armiesAt(to).filter(x=>atWar(x.owner,o)), dG=gensAt(to).filter(x=>atWar(x.owner,o));
   const allD=dA.flatMap(a=>a.divs), allA=armies.flatMap(a=>a.divs);
-  const terr=(p.cap?1.25:1.1);
+  const terr=(p.cap?1.4:p.owner===p.core?1.25:1.1); // defender em casa leva vantagem
   const ap=sidePower(armies,gens,'atk',from,allD)*rnd(.85,1.2), dp=sidePower(dA,dG,'def',to,allA)*terr*rnd(.85,1.2);
   const win=ap>dp;
   const r={prov:p.name,win,terr,
@@ -525,7 +525,7 @@ function advance(u,escort,to,win){
 function checkCapitulation(t,by){ if(!alive(t)) return;
   const core=P.filter(p=>p.core===t), held=core.filter(p=>p.owner===t).length;
   const capLost=P[C[t].capProv].owner!==t;
-  if(!owned(t).length||(capLost&&(held<core.length*0.5||!S.armies.some(a=>a.owner===t)))) capitulate(t,by); }
+  if(!owned(t).length||(capLost&&(held<core.length*0.4||!S.armies.some(a=>a.owner===t)))) capitulate(t,by); }
 function autoAttach(){ for(const g of S.gens){ const a=S.armies.find(x=>x.id===g.attach);
   if(!a||a.prov!==g.prov){ const here=armiesAt(g.prov).filter(x=>x.owner===g.owner&&!S.gens.some(o=>o!==g&&o.attach===x.id));
     g.attach=here.length?here.reduce((x,y)=>x.divs.length>=y.divs.length?x:y).id:null; } } }
@@ -638,15 +638,16 @@ function aiTurn(t){
     while(S.armies.includes(a)&&a.mp>0){
       const here=P[a.prov];
       const targets=here.nb.map(j=>P[j]).filter(p=>atWar(t,p.owner));
+      const exposed=(to)=>armiesAt(a.prov).filter(x=>x.owner===t).length===1&&here.nb.some(j=>j!==to&&threat(j,t)>=a.divs.length*.5); // não abandona uma província ameaçada
       const lead=S.gens.find(g=>g.attach===a.id), gk=lead?(lead.trait==='ofensiva'||lead.trait==='raposa'||lead.trait==='blitz'?.8:lead.lvl>=2?.88:.94):1; // general no comando deixa o exército mais agressivo
       const mine=sidePower([a],S.gens.filter(g=>g.attach===a.id),'atk',a.prov,[]);
       if(targets.length){
         const sc=targets.map(p=>({p,e:sidePower(armiesAt(p.id).filter(x=>atWar(x.owner,t)),gensAt(p.id).filter(x=>atWar(x.owner,t)),'def',p.id,[])})).sort((x,y)=>x.e-y.e);
-        if(sc[0].e===0||mine>sc[0].e*(war&&S.turn-(S.lastWar||0)>6?.95:1.1)*aiDoc(t)*gk){ move(a,sc[0].p.id); continue; }
+        if(sc[0].e===0||mine>sc[0].e*(war&&S.turn-(S.lastWar||0)>6?.95:1.1)*aiDoc(t)*gk){ if(!exposed(sc[0].p.id)){ move(a,sc[0].p.id); continue; } }
         break;
       }
       if(!war||a.org<35) break;
-      const step=bfsStep(a.prov,p=>atWar(t,p.owner),t); if(step===null) break;
+      const step=bfsStep(a.prov,p=>atWar(t,p.owner),t); if(step===null||exposed(step)) break;
       if(threat(step,t)&&mine<=sidePower(armiesAt(step).filter(x=>atWar(x.owner,t)),gensAt(step).filter(x=>atWar(x.owner,t)),'def',step,[])*1.05*aiDoc(t)*gk) break;
       if(!move(a,step)) break;
     }
