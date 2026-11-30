@@ -20,6 +20,10 @@ const {chromium}=require('playwright'), path=require('path');
     out.badPop=P.some(p=>!(p.pop>=0));
     for(const tb of ['prov','eco','prod','pol','dip']){ tab=tb; selProv=cap; render(); out['len_'+tb]=document.getElementById('pane').innerHTML.length; }
     return out; });
+  const w=await p.evaluate(()=>{ initWorld(); newGame('GER'); closeModal&&closeModal();
+    const others=Object.keys(C).filter(k=>k!=='GER'&&alive(k)); declareWar('GER','POL'); capitulate('POL','GER'); checkWin(); const afterOne=!!S.won;
+    others.forEach(k=>{ if(alive(k)) S.dead.add(k); }); checkWin(); return {afterOne,final:!!S.won,left:others.length}; });
+  console.log(JSON.stringify(w)); if(w.afterOne||!w.final){console.log('FAIL vitória',w);process.exit(1);}
   console.log(JSON.stringify(r)); 
   await p.evaluate(()=>{tab='eco';render();}); await p.screenshot({path:process.env.SHOT||'/tmp/smoke.png'});
   if(errs.length||r.milCap<1||!r.rec||r.q!==1||!r.aiFact||r.badPop){console.log('FAIL',errs,r);process.exit(1);} console.log('OK'); await b.close();

@@ -587,8 +587,8 @@ function endTurnRest(){
   if(++S.month>11){S.month=0;S.year++;}
   sel=null; render(); checkWin();
 }
-function checkWin(){ if(!alive(S.me)) return; const w=inWar(S.me); if(S.hadWar&&!w) end(true); if(w) S.hadWar=true; }
-function end(win){ modal(`<h2>${win?'Vitória!':'Derrota'}</h2><p>${win?`${C[S.me].n} venceu todos os seus inimigos em ${MONTHS[S.month]} de ${S.year}.`:`${C[S.me].n} capitulou em ${MONTHS[S.month]} de ${S.year}.`}</p><button class="main" onclick="location.reload()">Nova partida</button>`); }
+function checkWin(){ if(!alive(S.me)||S.won) return; if(Object.keys(C).every(t=>t===S.me||!alive(t))){ S.won=true; end(true); } }
+function end(win){ modal(`<h2>${win?'Vitória!':'Derrota'}</h2><p>${win?`${C[S.me].n} conquistou o mundo inteiro em ${MONTHS[S.month]} de ${S.year}.`:`${C[S.me].n} capitulou em ${MONTHS[S.month]} de ${S.year}.`}</p><button class="main" onclick="location.reload()">Nova partida</button>`); }
 
 // =================== DESENHO ===================
 function flag(t,w=30,h=20){
@@ -842,7 +842,7 @@ function renderPanel(){
     h='<h3>Nações</h3>'+Object.keys(C).filter(t=>t!==me&&alive(t)).sort((a,b)=>atWar(me,b)-atWar(me,a)||C[b].ic-C[a].ic).map(t=>{
       const w=atWar(me,t),al=allied(me,t);
       const tag=w?'<span class="tag war">Guerra</span>':al?'<span class="tag ally">Aliado</span>':'<span class="tag peace">Paz</span>';
-      const btn=w?`<button onclick="askPeace('${t}')">Paz</button>`:al?'':`<button onclick="askWar('${t}')">Guerra</button>`;
+      const btn=w?`<button onclick="askPeace('${t}')">Paz</button>`:al?`<button onclick="askWar('${t}')" title="Romper a aliança e declarar guerra">Trair</button>`:`<button onclick="askWar('${t}')">Guerra</button>`;
       return `<div class="row">${flag(t,24,16)}<div class="nm">${C[t].n}${tag}<br><small>${C[t].t} ${C[t].l}${C[t].fac?' · '+C[t].fac:''}</small></div>${btn}</div>`; }).join('');
   }
   if(tab==='pol'){
@@ -868,7 +868,7 @@ function askWar(t){
   const joins=C[t].fac?Object.keys(C).filter(x=>x!==t&&alive(x)&&allied(x,t)&&!atWar(x,S.me)):[];
   modal(`<h2>Declarar guerra?</h2><div class="row">${flag(S.me,45,30)}<span style="font-size:22px;padding:0 8px">⚔</span>${flag(t,45,30)}<div class="nm"><b>${C[t].n}</b><br><small>${C[t].t} ${C[t].l}</small></div></div>
     <p><small>${C[S.me].ideo==='Democracia'?'Sua estabilidade cai 10 pontos. ':''}${joins.length?'Também entram na guerra: '+joins.map(x=>C[x].n).join(', ')+'.':''}</small></p>
-    <div style="display:flex;gap:8px"><button class="main" style="flex:1" onclick="declareWar(S.me,'${t}');closeModal();render()">Declarar guerra</button><button style="flex:1" onclick="closeModal()">Cancelar</button></div>`); }
+    <div style="display:flex;gap:8px"><button class="main" style="flex:1" onclick="if(allied(S.me,'${t}')) C[S.me].fac=null;declareWar(S.me,'${t}');closeModal();render()">${allied(S.me,t)?'Romper aliança e declarar guerra':'Declarar guerra'}</button><button style="flex:1" onclick="closeModal()">Cancelar</button></div>`); }
 function askPeace(t){ const me=S.me; const theirs=owned(t).length/Math.max(1,P.filter(p=>p.core===t).length);
   if(theirs<0.7||Math.random()<0.15) makePeace(me,t); else log(`${C[t].t} ${C[t].l} recusou a paz.`); render(); }
 
