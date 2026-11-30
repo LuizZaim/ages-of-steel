@@ -273,7 +273,7 @@ header{background:linear-gradient(#34322b,#26241f);border-bottom:1px solid #000;
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=1"></script>
 <script src="save.js?v=4"></script>
-<script src="naval.js?v=3"></script>
+<script src="naval.js?v=4"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -1049,7 +1049,7 @@ const TIPS={
  dip:['🤝','Diplomacia',['Veja cada nação, sua força e relação com você.','Aqui você declara guerra, faz paz e acompanha alianças.','Declarar guerra a quem não é seu inimigo custa estabilidade.']],
  pol:['⚖','Política',['<b>Estabilidade</b> e <b>apoio à guerra</b> mantêm o país firme. Propaganda sobe o apoio.','A <b>Academia militar</b> promove generais: cada um dá bônus às tropas que comanda.']],
  tac:['⚔','Batalha 3D — como jogar',['<b>1. Posicione:</b> antes de começar, arraste para selecionar tropas e clique no chão para movê-las. Botão direito arrastado desenha a linha; a barra de baixo troca a formação.','<b>2. Comece:</b> aperte <b>⚔ Começar batalha</b>. Clique num inimigo avistado para atacar; <b>Carga geral</b> manda todos; <b>Segurar</b> mantém posição.','<b>3. Use o terreno:</b> florestas escondem tropas (<b>emboscada</b>), 🔭 reconhece o mapa e o <b>objetivo</b> aparece no topo.','<b>4. Cuide da moral:</b> unidades feridas podem <b>recuar</b>. A batalha termina por vitória, debandada ou tempo. Espaço pausa; ⏩ muda a velocidade.']],
- nav:['⚓','Batalha naval — como jogar',['<b>Selecionar:</b> clique no seu navio (Shift soma). <b>Selecionar todos</b> pega a frota.','<b>Mover:</b> clique na água. <b>Focar fogo:</b> clique num navio inimigo.','Cada classe luta de um jeito: <b>encouraçado</b> canhões pesados, <b>destróier</b> caça submarinos, <b>submarino</b> torpedos, <b>porta-aviões</b> bombardeiros.','<b>Retirar frota</b> salva os navios. Botão direito arrastado gira a câmera, roda dá zoom e a câmera automática acompanha a ação.']],
+ nav:['⚓','Batalha naval — como jogar',['<b>Como na terra:</b> arraste para selecionar os navios, clique na água para mover o grupo, botão direito arrastado desenha a linha de formação.','<b>Atacar:</b> clique num navio inimigo. <b>Esc</b> desmarca; Shift soma à seleção.','Cada classe luta de um jeito: <b>encouraçado</b> canhões pesados, <b>destróier</b> caça submarinos, <b>submarino</b> torpedos, <b>porta-aviões</b> bombardeiros.','<b>Câmera:</b> WASD/setas movem, Q/E giram, roda dá zoom, botão do meio arrasta. <b>Retirar frota</b> salva os navios.']],
  fleet:['⚓','Frotas',['Construa <b>portos</b> em cidades costeiras e navios nelas (aba Província).','Clique na frota e depois numa <b>zona de mar destacada</b> para mover.','Entrar numa zona com frota inimiga abre a <b>batalha naval 3D</b>.','Frota inimiga no mar do porto = <b>bloqueio</b> (sem renda nem navios). <b>Transportes</b> levam 4 divisões para <b>desembarque</b> em costas azuis.']]};
 const tipSeen=()=>{ try{ return JSON.parse(localStorage.getItem('aos_tips')||'{}'); }catch(e){ return {}; } };
 function tip(k,mid){ if(!TIPS[k]||document.getElementById('tip')) return; const sn=tipSeen(); if(sn._off||sn[k]) return;
