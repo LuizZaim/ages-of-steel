@@ -80,7 +80,7 @@ function fireShell(u,tg){ const mz=u.mz.length?u.mz[Math.floor(Math.random()*u.m
   const d=dist(u,tg), acc=cl((.78-d/u.d.rng*.42)*tg.d.ev*ST.wx.acc*(u.t==='bb'?1.05:1),.1,.8), hit=Math.random()<acc, fl=d/300+.4, ox=hit?rnd(-3,3):rnd(-26,26), oz=hit?rnd(-3,3):rnd(-26,26);
   const m=new THREE.Mesh(new THREE.SphereGeometry(u.t==='bb'?.9:.55,6,5),new THREE.MeshBasicMaterial({color:0xffe9a8})); m.position.copy(p); ST.S3.add(m);
   ST.proj.push({m,t:0,fl,p0:p.clone(),tg,hit,ox,oz,dmg:u.atk*(u.t==='bb'?.42:.3)*rnd(.8,1.25),by:u}); puff(p.x,p.y,p.z,0xfff0c0,u.t==='bb'?16:9,.25,1,true,0); puff(p.x,p.y+1,p.z,0x888888,u.t==='bb'?14:8,1.6,.5,false,3); ST.flashL=Math.max(ST.flashL,u.t==='bb'?.8:.35); boom(u.t==='bb'?.35:.16,u.t==='bb'); }
-function hurt(tg,dm,by){ if(!alive(tg)) return; tg.hp-=dm*3/(3+tg.def*.45); tg.fire=Math.max(tg.fire,1); if(tg.hp<=0){ tg.hp=0; tg.sunk=.001; if(by) by.kills++; ST.sunkN[tg.side]++; ST.log(`${(window.ECO&&ECO.SHIPS[tg.t].n)||tg.t} (${tg.owner}) afundou!`); explode(tg.x,6,tg.z,true); } }
+function hurt(tg,dm,by){ if(!alive(tg)) return; ST.lastHit=ST.t; tg.hp-=dm*3/(3+tg.def*.45); tg.fire=Math.max(tg.fire,1); if(tg.hp<=0){ tg.hp=0; tg.sunk=.001; if(by) by.kills++; ST.sunkN[tg.side]++; ST.log(`${(window.ECO&&ECO.SHIPS[tg.t].n)||tg.t} (${tg.owner}) afundou!`); explode(tg.x,6,tg.z,true); } }
 function think(u,dt){ if(!alive(u)) return; const es=foes(u); const T=ST;
   if(u.flee){ const a=u.side==='a'?Math.PI:0; u.hd=a; } else if(u.ord){ u.hd=Math.atan2(u.ord.z-u.z,u.ord.x-u.x); if(Math.hypot(u.ord.x-u.x,u.ord.z-u.z)<30) u.ord=null; }
   else if(es.length){ if(!u.tg||!alive(u.tg)||(u.tg!==u.focus&&Math.random()<dt*.05)){ u.tg=u.focus&&alive(u.focus)?u.focus:es.slice().sort((a,b)=>dist(u,a)-dist(u,b)||0)[0]; }
@@ -111,7 +111,7 @@ function step(dt){ const T=ST; T.time+=dt; T.t+=dt;
   const ca=T.units.filter(u=>u.side==='a'&&alive(u)).length, cd=T.units.filter(u=>u.side==='d'&&alive(u)).length;
   // IA de retirada
   for(const s of ['a','d']){ const mine=T.units.filter(u=>u.side===s&&alive(u)), th=T.units.filter(u=>u.side!==s&&alive(u)); if(!T.fleeChk) T.fleeChk={a:0,d:0}; if(s!==T.me&&mine.length&&th.length&&T.t-T.fleeChk[s]>5){ T.fleeChk[s]=T.t; const hpR=x=>x.reduce((n,u)=>n+u.hp,0); if(hpR(mine)<hpR(th)*.35&&T.t>40) mine.forEach(u=>u.flee=true); } }
-  if(!T.over&&(ca===0||cd===0||T.t>420)) finish(); }
+  if(!T.over&&(ca===0||cd===0||T.t>300||(T.t>50&&T.t-(T.lastHit||0)>40))) finish(); }
 function finish(){ const T=ST; T.over=true; const live=s=>T.units.filter(u=>u.side===s&&alive(u)), hp=s=>live(s).reduce((n,u)=>n+u.hp,0);
   let win=null; if(live('a').length&&!live('d').length) win='a'; else if(live('d').length&&!live('a').length) win='d'; else if(live('a').length&&live('d').length) win=hp('a')>=hp('d')?'a':'d';
   const flee=T.units.some(u=>u.side==='a'&&u.gone)&&!live('a').length?'a':T.units.some(u=>u.side==='d'&&u.gone)&&!live('d').length?'d':null;

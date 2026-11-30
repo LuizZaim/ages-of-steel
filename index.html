@@ -1295,7 +1295,7 @@ function shoot(u,v){
   sfx(u.t==='inf'||u.t==='mot'||u.t==='gen'?'rifle':u.t,u.x,u.y);
   T.shots.push({x1:u.x,y1:u.y,x2:v.x+rnd2(-10,10),y2:v.y+rnd2(-10,10),t:u.t==='art'?.6:.12,art:u.t==='art',tank:u.t==='tank'});
   if(u.t==='art'||u.t==='tank'){ const hx=v.x+rnd2(-14,14), hy=v.y+rnd2(-14,14); T.fx.push({x:hx,y:hy,t:0,big:u.t==='art'}); if(u.t==='art'){ T.shake=performance.now()+160; T.crN=(T.crN||0)+1; const g=T.terrain.gx; g.fillStyle='#3a2e1e88'; g.beginPath(); g.ellipse(hx,hy,9,9,0,0,7); g.fill(); g.fillStyle='#1e180f66'; g.beginPath(); g.ellipse(hx,hy,5,5,0,0,7); g.fill(); } }
-  u.flash=.12; v.hit=.25; puff(u.x+Math.cos(u.face)*16,u.y+Math.sin(u.face)*16,{c:'220,215,200',a:u.t==='inf'?.18:.35,r:u.t==='art'?7:3,up:20,life:1}); T.mor[v.side]=Math.max(-20,T.mor[v.side]-dmg*.25);
+  T.lastDmg=T.t; u.flash=.12; v.hit=.25; puff(u.x+Math.cos(u.face)*16,u.y+Math.sin(u.face)*16,{c:'220,215,200',a:u.t==='inf'?.18:.35,r:u.t==='art'?7:3,up:20,life:1}); T.mor[v.side]=Math.max(-20,T.mor[v.side]-dmg*.25);
   if(!uAlive(v)){ if(u.div) u.div.k=(u.div.k||0)+1; T.killed[v.side]++; T.mor[v.side]-=v.t==='gen'?30:10; T.mor[u.side]=Math.min(130,T.mor[u.side]+3); T.sel.delete(v.id);
     if(v.t==='tank'||v.t==='mot'||v.t==='art') (T.wrecks=T.wrecks||[]).push({x:v.x,y:v.y,face:v.face,t:v.t,col:v.side==='a'?T.o:T.def});
     for(let k=0;k<8;k++) T.fx.push({x:v.x+rnd2(-20,20),y:v.y+rnd2(-15,15),t:-k*.05,big:k<2});
@@ -1476,10 +1476,13 @@ function loop(now){
     for(const w of T.wrecks||[]) if(Math.random()<dt*4) puff(w.x+rnd2(-4,4),w.y,{c:'40,38,36',a:.45,r:5,up:38,g:3,life:3.2});
     T.cloud=(T.cloud||0)+dt*8;
     T.shots=T.shots.filter(s=>(s.t-=dt)>0); T.fx=T.fx.filter(f=>(f.t+=dt)<.9);
+    T.rout=T.rout||{a:0,d:0}; for(const sd of ['a','d']){ const ot=sd==='a'?'d':'a'; T.rout[sd]=(T.mor[sd]<=0&&T.mor[ot]>25)||power(sd)<power(ot)*.12?T.rout[sd]+dt:0; } // debandada: moral zerada ou força muito inferior
     const na=T.us.some(u=>u.side==='a'&&uAlive(u)), nd=T.us.some(u=>u.side==='d'&&uAlive(u)), ob=T.obj; let objWin=false;
     if(ob&&ob.x!==undefined){ let oa=0,od=0; for(const u of T.us){ if(!uAlive(u)||u.t==='gen'||u.retreat) continue; if(Math.hypot(u.x-ob.x,u.y-ob.y)<=ob.r){ if(u.side==='a') oa++; else od++; } }
       ob.occ={a:oa,d:od}; if(oa>0&&od===0) ob.prog=Math.min(ob.need,ob.prog+dt); else if(od>0&&oa===0) ob.prog=Math.max(0,ob.prog-dt*.5); objWin=ob.prog>=ob.need; }
     if(!na) endRT(false); else if(!nd) endRT(true); else if(objWin) endRT(true,ob.type==='city'?'Objetivo cumprido: a cidade foi tomada.':'Objetivo cumprido: a ponte foi tomada.');
+    else if(T.rout&&(T.rout.a>8||T.rout.d>8)) endRT(T.rout.d>8,T.rout.d>8?'Moral inimiga colapsou: as tropas debandaram.':'Moral do atacante colapsou: as tropas debandaram.');
+    else if(T.t>90&&T.t-(T.lastDmg||0)>45&&!(ob&&ob.x!==undefined&&ob.prog>0)){ if(ob&&ob.type!=='kill') endRT(false,'Impasse: sem combate há muito tempo, o defensor manteve a posição.'); else endRT(power('a')>power('d'),'Impasse: sem combate há muito tempo.'); }
     else if(T.t>=TLIM){ if(ob&&ob.type!=='kill') endRT(false,ob.type==='hold'?'Tempo esgotado: o defensor resistiu e manteve a posição.':`Tempo esgotado: o defensor manteve ${ob.type==='city'?'a cidade':'a ponte'}.`); else endRT(power('a')>power('d')); }
     if(Math.floor(T.t*4)!==T.hb){T.hb=Math.floor(T.t*4); hud();} }
   if(!T.noDraw) draw(); requestAnimationFrame(loop);
