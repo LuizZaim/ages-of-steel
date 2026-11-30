@@ -127,7 +127,7 @@ header{background:linear-gradient(#34322b,#26241f);border-bottom:1px solid #000;
 <style id="tipcss">
 #tip{position:fixed;z-index:9;right:352px;top:128px;width:300px;background:linear-gradient(160deg,#3a3526,#25221a);border:1px solid #d8b45a;border-radius:12px;padding:14px 16px 12px;color:#efe6c8;font:13px/1.45 system-ui,sans-serif;box-shadow:0 12px 36px #000c,0 0 0 3px #d8b45a22;animation:tipIn .35s cubic-bezier(.2,.9,.3,1.2)}
 #tip::after{content:"";position:absolute;right:-8px;top:26px;width:14px;height:14px;background:#2f2b20;border-top:1px solid #d8b45a;border-right:1px solid #d8b45a;transform:rotate(45deg)}
-#tip.mid{right:auto;left:50%;top:auto;bottom:86px;transform:translateX(-50%)}#tip.mid::after{display:none}
+#tip.mid{right:auto;left:50%;top:auto;bottom:120px;transform:translateX(-50%);width:380px;max-width:92vw}#tip.mid::after{display:none}
 #tip h4{margin:0 0 6px;font:700 14px Georgia,serif;color:#f0d27a;display:flex;gap:8px;align-items:center}
 #tip ul{margin:6px 0 10px;padding-left:18px}#tip li{margin:3px 0}#tip b{color:#ffe9a8}
 #tip .tb{display:flex;gap:8px;align-items:center;justify-content:space-between}
@@ -273,7 +273,7 @@ header{background:linear-gradient(#34322b,#26241f);border-bottom:1px solid #000;
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=1"></script>
 <script src="save.js?v=4"></script>
-<script src="naval.js?v=2"></script>
+<script src="naval.js?v=3"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -1048,7 +1048,8 @@ const TIPS={
  prod:['🏭','Produção',['Escolha a cidade onde recrutar (precisa de fábrica militar).','<b>Modernização</b>: melhora um tipo de divisão em todo o país, mas exige pesquisa dos <b>Institutos</b>.','Limite: 130 divisões no país e 30 por província.']],
  dip:['🤝','Diplomacia',['Veja cada nação, sua força e relação com você.','Aqui você declara guerra, faz paz e acompanha alianças.','Declarar guerra a quem não é seu inimigo custa estabilidade.']],
  pol:['⚖','Política',['<b>Estabilidade</b> e <b>apoio à guerra</b> mantêm o país firme. Propaganda sobe o apoio.','A <b>Academia militar</b> promove generais: cada um dá bônus às tropas que comanda.']],
- tac:['⚔','Batalha 3D',['Arraste para selecionar tropas; clique no chão para mover; clique num inimigo para atacar.','Botão direito arrastado desenha a linha de formação.','Use <b>Começar batalha</b> quando estiver pronto. Dá para pausar e mudar a velocidade.']],
+ tac:['⚔','Batalha 3D — como jogar',['<b>1. Posicione:</b> antes de começar, arraste para selecionar tropas e clique no chão para movê-las. Botão direito arrastado desenha a linha; a barra de baixo troca a formação.','<b>2. Comece:</b> aperte <b>⚔ Começar batalha</b>. Clique num inimigo avistado para atacar; <b>Carga geral</b> manda todos; <b>Segurar</b> mantém posição.','<b>3. Use o terreno:</b> florestas escondem tropas (<b>emboscada</b>), 🔭 reconhece o mapa e o <b>objetivo</b> aparece no topo.','<b>4. Cuide da moral:</b> unidades feridas podem <b>recuar</b>. A batalha termina por vitória, debandada ou tempo. Espaço pausa; ⏩ muda a velocidade.']],
+ nav:['⚓','Batalha naval — como jogar',['<b>Selecionar:</b> clique no seu navio (Shift soma). <b>Selecionar todos</b> pega a frota.','<b>Mover:</b> clique na água. <b>Focar fogo:</b> clique num navio inimigo.','Cada classe luta de um jeito: <b>encouraçado</b> canhões pesados, <b>destróier</b> caça submarinos, <b>submarino</b> torpedos, <b>porta-aviões</b> bombardeiros.','<b>Retirar frota</b> salva os navios. Botão direito arrastado gira a câmera, roda dá zoom e a câmera automática acompanha a ação.']],
  fleet:['⚓','Frotas',['Construa <b>portos</b> em cidades costeiras e navios nelas (aba Província).','Clique na frota e depois numa <b>zona de mar destacada</b> para mover.','Entrar numa zona com frota inimiga abre a <b>batalha naval 3D</b>.','Frota inimiga no mar do porto = <b>bloqueio</b> (sem renda nem navios). <b>Transportes</b> levam 4 divisões para <b>desembarque</b> em costas azuis.']]};
 const tipSeen=()=>{ try{ return JSON.parse(localStorage.getItem('aos_tips')||'{}'); }catch(e){ return {}; } };
 function tip(k,mid){ if(!TIPS[k]||document.getElementById('tip')) return; const sn=tipSeen(); if(sn._off||sn[k]) return;

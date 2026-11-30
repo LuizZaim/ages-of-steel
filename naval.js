@@ -202,6 +202,6 @@ function start(cfg){ if(ST) return false; NAVAL.active=true;
   if(wx.rain){ const n=3500, pos=new Float32Array(n*3); for(let i=0;i<n;i++){ pos[i*3]=rnd(-600,600); pos[i*3+1]=rnd(0,420); pos[i*3+2]=rnd(-600,600); } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); ST.rain=new THREE.Points(g,new THREE.PointsMaterial({color:0xaec2cc,size:1.6,transparent:true,opacity:.55,depthWrite:false})); ST.rain.frustumCulled=false; S3.add(ST.rain); }
   ea.forEach((s,i)=>ST.units.push(mkUnit(s,'a',i,ea.length,cfg.a.owner))); ed.forEach((s,i)=>ST.units.push(mkUnit(s,'d',i,ed.length,cfg.d.owner))); ST.units.forEach((u,i)=>u.id=i);
   hud(); const fit=()=>{ const w=el.clientWidth,h=el.clientHeight; ST.W=w; ST.H=h; R.setSize(w,h); cam.aspect=w/h; cam.updateProjectionMatrix(); }; ST.rs=fit; window.addEventListener('resize',fit); fit();
-  input(R.domElement); ST.log(`${cfg.zone||'Mar'}: ${wx.n}. Combate naval!`); ST.raf=requestAnimationFrame(frame); return true; }
+  input(R.domElement); ST.log(`${cfg.zone||'Mar'}: ${wx.n}. Combate naval!`); ST.raf=requestAnimationFrame(frame); setTimeout(()=>{ if(window.tip&&ST) tip('nav',true); },900); return true; }
 globalThis.NAVAL={start,active:false,SH,WX,state:()=>ST,step};
 })();
