@@ -49,7 +49,7 @@ function mkShip(type,owner){ const d=SH[type], L=d.len, B=d.beam, g=new THREE.Gr
   T.top=hh+24; g.userData=T; return g; }
 
 // ---------- cena ----------
-function ocean(S3,wx){ const geo=new THREE.PlaneGeometry(9000,9000,200,200); geo.rotateX(-Math.PI/2);
+function ocean(S3,wx){ const geo=new THREE.PlaneGeometry(9000,9000,140,140); geo.rotateX(-Math.PI/2);
   const mat=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uAmp:{value:wx.amp},uSun:{value:new THREE.Vector3(...wx.sun).normalize()},uDeep:{value:new THREE.Vector3(...wx.deep)},uShal:{value:new THREE.Vector3(...wx.shal)},uSky:{value:new THREE.Color(wx.bot)},uFog:{value:new THREE.Color(wx.fog)},uFd:{value:wx.fd},uSunc:{value:new THREE.Color(wx.sunc)}},
     vertexShader:`uniform float uT,uAmp; varying vec3 vW; varying vec3 vN; varying float vH;
       float wv(vec2 p){ return sin(p.x*.012+uT*.9)+.8*sin(p.y*.017-uT*1.1+p.x*.004)+.35*sin((p.x+p.y)*.03+uT*1.7)+.18*sin((p.x-p.y)*.05-uT*2.3); }
@@ -213,7 +213,7 @@ function start(cfg){ if(ST) return false; NAVAL.active=true;
   const cap=14, split=s=>{ const arr=(cfg[s].ships||[]).map(x=>({t:x.t,hp:x.hp})), idx=arr.map((_,i)=>i).sort((i,j)=>((ECO.SHIPS[arr[j].t]||{cost:0}).cost)-((ECO.SHIPS[arr[i].t]||{cost:0}).cost)); const eng=idx.slice(0,cap).map(i=>arr[i]), rest=idx.slice(cap).map(i=>arr[i]); return [eng,rest]; };
   const [ea,ra]=split('a'), [ed,rd]=split('d');
   const el=document.createElement('div'); el.id='nav3d'; const st=document.createElement('style'); st.id='nav3dCss'; st.textContent=CSS; if(!document.getElementById('nav3dCss')) document.head.appendChild(st); document.body.appendChild(el);
-  const R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(2,devicePixelRatio)); R.outputEncoding=THREE.sRGBEncoding; R.toneMapping=THREE.ACESFilmicToneMapping; R.toneMappingExposure=.95; el.appendChild(R.domElement); const ui=document.createElement('div'); el.appendChild(ui);
+  const R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(1.5,devicePixelRatio)); R.outputEncoding=THREE.sRGBEncoding; R.toneMapping=THREE.ACESFilmicToneMapping; R.toneMappingExposure=.95; el.appendChild(R.domElement); const ui=document.createElement('div'); el.appendChild(ui);
   const S3=new THREE.Scene(); S3.background=new THREE.Color(wx.bot); { const dome=new THREE.Mesh(new THREE.SphereGeometry(7200,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{t:{value:new THREE.Color(wx.top)},b:{value:new THREE.Color(wx.bot)},f:{value:new THREE.Color(wx.fog)}},vertexShader:'varying float y; void main(){ y=normalize(position).y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',fragmentShader:'uniform vec3 t,b,f; varying float y; void main(){ vec3 c=mix(f,b,smoothstep(0.,.12,y)); c=mix(c,t,smoothstep(.1,.7,y)); gl_FragColor=vec4(c,1.); }'})); dome.renderOrder=-2; dome.frustumCulled=false; S3.add(dome); } S3.fog=new THREE.Fog(wx.fog,wx.fd*.3,wx.fd);
   S3.add(new THREE.HemisphereLight(0xcfe4ff,0x1a3040,wx.hemi)); const dl=new THREE.DirectionalLight(wx.sunc,wx.dl); dl.position.set(...wx.sun).multiplyScalar(1000); S3.add(dl);
   const sun=new THREE.Sprite(new THREE.SpriteMaterial({map:soft(),color:wx.sunc,transparent:true,opacity:key==='storm'||key==='fog'?.25:.95,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); sun.position.set(...wx.sun).normalize().multiplyScalar(5200); sun.scale.setScalar(key==='dusk'?1500:900); S3.add(sun);
