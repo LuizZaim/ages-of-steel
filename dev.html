@@ -616,7 +616,8 @@ function aiWarPlan(t){
   const mine=strength(t), edge=(C[t].ideo==='Democracia'?.8:C[t].ideo==='Fascismo'?.35:.5)*(idle>12?.6:1);
   // histórico: só potências expansionistas começam guerras por conta própria; democracias só contra o Eixo; neutros pequenos (Suíça, Suécia, Irlanda...) nunca
   const AGG=['GER','ITA','URS'];
-  const cand=[...nb].filter(o=>(AGG.includes(t)||((t==='UK'||t==='FRA')&&C[o].fac==='Eixo'))&&alive(o)&&!histBlocked(t,o)&&!atWar(t,o)&&!allied(t,o)&&mine>=strength(o)*(calm?.25:edge)&&!(o===S.me&&S.turn<6));
+  const AXL=['GER','ITA','HUN','ROM','BUL','SVK','FIN'];
+  const cand=[...nb].filter(o=>((t==='URS'?AXL.includes(o):AGG.includes(t))||((t==='UK'||t==='FRA')&&C[o].fac==='Eixo'))&&alive(o)&&!histBlocked(t,o)&&!atWar(t,o)&&!allied(t,o)&&mine>=strength(o)*(calm?.25:edge)&&!(o===S.me&&S.turn<6));
   if(!cand.length) return;
   // pesos: ressentimento (províncias nossas nas mãos deles) e fraqueza do alvo
   const w=cand.map(o=>(1+P.filter(q=>q.core===t&&q.owner===o).length)*Math.min(3,mine/Math.max(1,strength(o))));
@@ -640,7 +641,7 @@ function aiHistory(t){ if(t===S.me) return; S.hist=S.hist||{}; const now=S.year*
     if(e.req&&!atWar(e.req[0],e.req[1])) return; if(e.t===S.me&&S.turn<2) return; // dá um respiro ao jogador no começo
     declareWar(t,e.t,t==='URS'); S.hist[i]=1; }); }
 // doutrina histórica: quanto menor, mais disposto a atacar com vantagem pequena (blitzkrieg alemão, defensiva francesa/soviética no início)
-const aiDoc=t=>{ const y=S.year; return t==='GER'?(y<=1942?.8:1):t==='URS'?(y<=1942?1.4:y>=1944?.85:1.1):t==='ITA'?1.25:t==='FRA'?1.25:t==='UK'?1.1:t==='POL'?1.15:t==='FIN'?.95:1; };
+const aiDoc=t=>{ const y=S.year, ov=1+Math.max(0,(owned(t).length-70)/55); /* excesso de território: o império perde fôlego */ return ov*(t==='GER'?(y<=1942?.8:1):t==='URS'?(y<=1942?1.4:y>=1944?.85:1.1):t==='ITA'?1.25:t==='FRA'?1.25:t==='UK'?1.1:t==='POL'?1.15:t==='FIN'?.95:1); };
 // IA junta exércitos pequenos na mesma província (até 10 divisões), em vez de deixar dezenas de pilhas paradas
 function aiMerge(t){ const by={}; S.armies.filter(a=>a.owner===t).forEach(a=>(by[a.prov]=by[a.prov]||[]).push(a));
   for(const id in by){ const as=by[id].sort((x,y)=>y.divs.length-x.divs.length); if(as.length<2) continue;
