@@ -346,7 +346,7 @@ const owned=t=>P.filter(p=>p.owner===t);
 const armiesAt=id=>S.armies.filter(a=>a.prov===id);
 const gensAt=id=>S.gens.filter(g=>g.prov===id);
 const inWar=t=>[...S.wars].some(k=>k.split('|').includes(t));
-const income=t=>Math.round(C[t].ic*S.ctry[t].ind+owned(t).length*0.6+(owned(t).length-P.filter(p=>p.core===t&&p.owner===t).length)*0.4+ECO.ecoIncome(t));
+const income=t=>Math.round((C[t].ic*S.ctry[t].ind+owned(t).length*0.6+(owned(t).length-P.filter(p=>p.core===t&&p.owner===t).length)*0.4+ECO.ecoIncome(t))*(t==='GER'&&t!==S.me?1.4:1)); // indústria alemã (IA) mais forte
 const fx=(prov,type,t)=>S.fx.some(e=>e.prov===prov&&e.type===type&&e.owner===t&&e.until>=S.turn);
 const findU=s=>s&&(s.k==='a'?S.armies.find(x=>x.id===s.id):S.gens.find(x=>x.id===s.id));
 
@@ -457,7 +457,8 @@ function attack(armies,gens,from,to){
   const dA=armiesAt(to).filter(x=>atWar(x.owner,o)), dG=gensAt(to).filter(x=>atWar(x.owner,o));
   const allD=dA.flatMap(a=>a.divs), allA=armies.flatMap(a=>a.divs);
   const terr=(p.cap?1.4:p.owner===p.core?1.25:1.1); // defender em casa leva vantagem
-  const ap=sidePower(armies,gens,'atk',from,allD)*rnd(.85,1.2), dp=sidePower(dA,dG,'def',to,allA)*terr*rnd(.85,1.2);
+  const hist=(o==='GER'&&o!==S.me&&S.year<=1942?1.18:1), histD=(dA[0]&&dA[0].owner==='GER'&&dA[0].owner!==S.me?1.15:1); // Wehrmacht: ofensiva forte no início, defesa tenaz depois
+  const ap=sidePower(armies,gens,'atk',from,allD)*rnd(.85,1.2)*hist, dp=sidePower(dA,dG,'def',to,allA)*terr*rnd(.85,1.2)*histD;
   const win=ap>dp;
   const r={prov:p.name,win,terr,
     att:{t:o,gens:gens.map(g=>g.name),divs:count(allA),p:Math.round(ap)},
@@ -596,15 +597,22 @@ function aiHistory(t){ if(t===S.me) return; S.hist=S.hist||{}; const now=S.year*
     if(e.req&&!atWar(e.req[0],e.req[1])) return; if(e.t===S.me&&S.turn<2) return; // dá um respiro ao jogador no começo
     declareWar(t,e.t,t==='URS'); S.hist[i]=1; }); }
 // doutrina histórica: quanto menor, mais disposto a atacar com vantagem pequena (blitzkrieg alemão, defensiva francesa/soviética no início)
-const aiDoc=t=>{ const y=S.year; return t==='GER'?(y<=1942?.8:1):t==='URS'?(y<=1941?1.25:y>=1943?.8:1):t==='ITA'?1.25:t==='FRA'?1.25:t==='UK'?1.1:t==='POL'?1.15:t==='FIN'?.95:1; };
+const aiDoc=t=>{ const y=S.year; return t==='GER'?(y<=1942?.8:1):t==='URS'?(y<=1942?1.4:y>=1944?.85:1.1):t==='ITA'?1.25:t==='FRA'?1.25:t==='UK'?1.1:t==='POL'?1.15:t==='FIN'?.95:1; };
 // IA junta exércitos pequenos na mesma província (até 10 divisões), em vez de deixar dezenas de pilhas paradas
 function aiMerge(t){ const by={}; S.armies.filter(a=>a.owner===t).forEach(a=>(by[a.prov]=by[a.prov]||[]).push(a));
   for(const id in by){ const as=by[id].sort((x,y)=>y.divs.length-x.divs.length); if(as.length<2) continue;
     for(let i=0;i<as.length;i++){ const m=as[i]; if(!S.armies.includes(m)) continue; for(let j=as.length-1;j>i;j--){ const a=as[j]; if(!S.armies.includes(a)||m.divs.length+a.divs.length>10) continue;
       m.divs.push(...a.divs); m.org=Math.min(m.org,a.org); m.mp=Math.min(m.mp,a.mp); m.xp=Math.max(m.xp||0,a.xp||0); S.armies=S.armies.filter(x=>x!==a); } } }
   autoAttach(); }
+// neutros históricos entram na guerra pelo calendário, ao lado de um bloco (Espanha → Eixo; Portugal, Turquia, Suécia → Aliados), atacando o inimigo mais fraco que toca suas fronteiras
+const BAND={ESP:{s:'Eixo',d:[1940,9]},POR:{s:'Aliados',d:[1941,9]},TUR:{s:'Aliados',d:[1943,6]},SWE:{s:'Aliados',d:[1943,9]},NOR:{s:'Aliados',d:[1941,0]},DEN:{s:'Aliados',d:[1941,0]},SUI:null,IRL:null};
+function aiBand(t){ const b=BAND[t]; if(!b||t===S.me||!alive(t)||S.year*12+S.month<b.d[0]*12+b.d[1]||Math.random()>.2||inWar(t)) return;
+  const foesF=b.s==='Eixo'?'Aliados':'Eixo'; const nb=new Set(owned(t).flatMap(q=>q.nb.flatMap(j=>[P[j].owner,...P[j].nb.map(k=>P[k].owner)]))); nb.delete(t);
+  const AX=['GER','ITA','HUN','ROM','BUL','SVK','FIN'], isFoe=o=>b.s==='Eixo'?(C[o].fac==='Aliados'||['UK','FRA','POR','GRE'].includes(o)):(AX.includes(o)||C[o].fac==='Eixo'||[...S.wars].some(w=>w.split('|').includes(o)&&w.split('|').some(x=>x!==o&&(C[x].fac==='Aliados'||x==='UK'||x==='FRA'))&&o==='ESP'));
+  const cand=[...nb].filter(o=>alive(o)&&isFoe(o)&&!allied(t,o)&&!atWar(t,o)&&!(o===S.me&&S.turn<8)&&strength(t)>=strength(o)*.45).sort((x,y)=>strength(x)-strength(y));
+  if(cand.length) declareWar(t,cand[0],true); }
 function aiTurn(t){
-  const c=S.ctry[t]; aiMerge(t);
+  const c=S.ctry[t]; aiMerge(t); aiBand(t);
   aiHistory(t);
   aiWarPlan(t);
   if(t==='ITA'&&S.year===1940&&S.month===5&&!S.axisActive){S.axisActive=true;declareWar('ITA','FRA');declareWar('ITA','UK');}
