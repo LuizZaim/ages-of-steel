@@ -124,6 +124,18 @@ aside select{width:100%;background:#1e1d19;color:var(--ink);border:1px solid #5e
 .abil button{border-radius:8px}
 header{background:linear-gradient(#34322b,#26241f);border-bottom:1px solid #000;box-shadow:0 2px 10px #0008}
 </style>
+<style id="tipcss">
+#tip{position:fixed;z-index:9;right:352px;top:128px;width:300px;background:linear-gradient(160deg,#3a3526,#25221a);border:1px solid #d8b45a;border-radius:12px;padding:14px 16px 12px;color:#efe6c8;font:13px/1.45 system-ui,sans-serif;box-shadow:0 12px 36px #000c,0 0 0 3px #d8b45a22;animation:tipIn .35s cubic-bezier(.2,.9,.3,1.2)}
+#tip::after{content:"";position:absolute;right:-8px;top:26px;width:14px;height:14px;background:#2f2b20;border-top:1px solid #d8b45a;border-right:1px solid #d8b45a;transform:rotate(45deg)}
+#tip.mid{right:auto;left:50%;top:auto;bottom:86px;transform:translateX(-50%)}#tip.mid::after{display:none}
+#tip h4{margin:0 0 6px;font:700 14px Georgia,serif;color:#f0d27a;display:flex;gap:8px;align-items:center}
+#tip ul{margin:6px 0 10px;padding-left:18px}#tip li{margin:3px 0}#tip b{color:#ffe9a8}
+#tip .tb{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#tip button{background:linear-gradient(#e6c673,#c9a13f);color:#1c1b18;border:0;border-radius:7px;padding:6px 14px;font:700 12px system-ui;cursor:pointer}
+#tip a{color:#a39d89;font-size:11px;cursor:pointer;text-decoration:underline}
+@keyframes tipIn{from{opacity:0;transform:translateX(12px) scale(.96)}to{opacity:1;transform:none}}
+@media(max-width:800px){#tip{right:10px;left:10px;width:auto;top:auto;bottom:70px}#tip::after{display:none}}
+</style>
 </head>
 <body>
 <div id="start">
@@ -220,6 +232,7 @@ header{background:linear-gradient(#34322b,#26241f);border-bottom:1px solid #000;
     <span class="sp"></span>
     <button onclick="openSaves()" title="Salvar ou carregar partida">💾 Salvar / Carregar</button>
     <button onclick="sndInit();bMusic();this.textContent=SND.music?'🎵 Música':'🔇 Música'" title="Ligar/desligar música">🎵 Música</button>
+    <button id="tipBtn" onclick="tipReset()" title="Mostrar a dica desta aba novamente">💡 Dica</button>
     <button id="logBtn" onclick="document.getElementById('log').classList.toggle('open')" title="Diário de guerra">📜 Diário</button>
     <button class="main" id="endTurn">Fim de turno ▶</button>
   </header>
@@ -755,7 +768,7 @@ let selFleet=null;
 function clickSea(z){ if(svg.dataset.jd) return; const f=S.fleets.find(x=>x.id===selFleet);
   if(f&&f.owner===S.me&&f.z!==z&&NZ[f.z].nb.includes(z)){ if(f.mp<=0) log('Esta frota já se moveu neste turno.'); else moveFleet(f,z); render(); return; }
   selFleet=null; render(); }
-function clickFleet(e,id){ e.stopPropagation(); const f=S.fleets.find(x=>x.id===id); if(!f) return; if(f.owner===S.me){ selFleet=id; sel=null; tab='prov'; render(); } else { const m=S.fleets.find(x=>x.id===selFleet); if(m&&m.owner===S.me&&NZ[m.z].nb.includes(f.z)) clickSea(f.z); } }
+function clickFleet(e,id){ e.stopPropagation(); const f=S.fleets.find(x=>x.id===id); if(!f) return; if(f.owner===S.me){ selFleet=id; sel=null; tab='prov'; render(); tip('fleet'); } else { const m=S.fleets.find(x=>x.id===selFleet); if(m&&m.owner===S.me&&NZ[m.z].nb.includes(f.z)) clickSea(f.z); } }
 function aiNavy(t){ const c=S.ctry[t], war=inWar(t), ports=owned(t).filter(p=>p.sea!==undefined);
   if(!ports.length) return;
   if(c.money>=500&&Math.random()<.15){ const q=ports.filter(p=>ECO.canPort(t,p.id)).sort((a,b)=>(b.port||0)-(a.port||0)||b.pop-a.pop).filter(p=>(p.port||0)<(c.money>1200?4:2))[0]; if(q) ECO.startPort(t,q.id); }
@@ -1007,6 +1020,23 @@ function clickProv(id){ if(svg.dataset.jd) return;
   sel=null; selProv=id; tab='prov'; render(); }
 
 // =================== PAINEL ===================
+// ---------- dicas contextuais: aparecem uma vez, na primeira vez que você abre uma aba ou vê algo novo ----------
+const TIPS={
+ prov:['📍','Província',['Clique numa <b>província</b> para ver população, fábricas, infraestrutura, instalações e porto.','Clique num <b>exército</b> (retângulo) e depois numa província vizinha: <b>branco</b> = mover, <b>vermelho</b> = atacar.','Generais junto do exército dão bônus e habilidades.']],
+ eco:['💰','Economia',['O topo mostra seu <b>dinheiro</b>, renda mensal, população, tropas e pesquisa.','Fábrica <b>civil</b> rende dinheiro e homens; <b>militar</b> libera recrutamento e barateia tropas.','Construa nas cidades grandes: elas têm mais vagas.']],
+ prod:['🏭','Produção',['Escolha a cidade onde recrutar (precisa de fábrica militar).','<b>Modernização</b>: melhora um tipo de divisão em todo o país, mas exige pesquisa dos <b>Institutos</b>.','Limite: 130 divisões no país e 30 por província.']],
+ dip:['🤝','Diplomacia',['Veja cada nação, sua força e relação com você.','Aqui você declara guerra, faz paz e acompanha alianças.','Declarar guerra a quem não é seu inimigo custa estabilidade.']],
+ pol:['⚖','Política',['<b>Estabilidade</b> e <b>apoio à guerra</b> mantêm o país firme. Propaganda sobe o apoio.','A <b>Academia militar</b> promove generais: cada um dá bônus às tropas que comanda.']],
+ tac:['⚔','Batalha 3D',['Arraste para selecionar tropas; clique no chão para mover; clique num inimigo para atacar.','Botão direito arrastado desenha a linha de formação.','Use <b>Começar batalha</b> quando estiver pronto. Dá para pausar e mudar a velocidade.']],
+ fleet:['⚓','Frotas',['Construa <b>portos</b> em cidades costeiras e navios nelas (aba Província).','Clique na frota e depois numa <b>zona de mar destacada</b> para mover.','Entrar numa zona com frota inimiga abre a <b>batalha naval 3D</b>.']]};
+const tipSeen=()=>{ try{ return JSON.parse(localStorage.getItem('aos_tips')||'{}'); }catch(e){ return {}; } };
+function tip(k,mid){ if(!TIPS[k]||document.getElementById('tip')) return; const sn=tipSeen(); if(sn._off||sn[k]) return;
+  const [ic,t,l]=TIPS[k], el=document.createElement('div'); el.id='tip'; if(mid) el.className='mid';
+  el.innerHTML=`<h4><span>${ic}</span>${t}</h4><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul><div class="tb"><a onclick="tipOff()">Desativar dicas</a><button onclick="tipClose('${k}')">Entendi</button></div>`;
+  document.body.appendChild(el); }
+function tipClose(k){ try{ const sn=tipSeen(); sn[k]=1; localStorage.setItem('aos_tips',JSON.stringify(sn)); }catch(e){} const el=document.getElementById('tip'); if(el) el.remove(); }
+function tipOff(){ try{ const sn=tipSeen(); sn._off=1; localStorage.setItem('aos_tips',JSON.stringify(sn)); }catch(e){} const el=document.getElementById('tip'); if(el) el.remove(); }
+function tipReset(){ try{ localStorage.removeItem('aos_tips'); }catch(e){} const el=document.getElementById('tip'); if(el) el.remove(); tip(tab); }
 const TABS={prov:'Província',eco:'Economia',prod:'Produção',dip:'Diplomacia',pol:'Política'};
 const TABICO={prov:'<path d="M8 14.5s5-4.3 5-8.2a5 5 0 10-10 0c0 3.9 5 8.2 5 8.2z"/><circle cx="8" cy="6.3" r="1.7"/>',eco:'<circle cx="8" cy="8" r="6"/><path d="M8 4.2v7.6M10 6.2c-.4-.8-1.2-1.2-2-1.2-1.2 0-2 .7-2 1.6s.8 1.4 2 1.6 2 .7 2 1.7-.8 1.6-2 1.6c-.9 0-1.7-.5-2.1-1.3"/>',prod:'<path d="M2 14V7l4 2.5V7l4 2.5V3h2v11zM12 5.5h2V14"/>',dip:'<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2.600 4 2.600 6S10 12 8 14c-2-2-2.600-4-2.600-6S6 4 8 2z"/>',pol:'<path d="M8 2v12M3 14h10M3.500 4.500h9M3.500 4.500L1.500 9a2.200 2.200 0 004 0zM12.500 4.500L10.500 9a2.200 2.200 0 004 0z"/>'};
 function armyCard(a){ const me=S.me, g=S.gens.find(x=>x.attach===a.id);
@@ -1060,6 +1090,7 @@ function buildInfra(id){ const n=ECO.infraLvl(P[id])+1; if(ECO.startInfra(S.me,i
 const factRow=p=>`<div class="sl2">${slotsHtml(p)}<span class="bb">${buildBtns(p)}</span></div>`;
 function cityCard(p){ return `<div class="city${p.slots>1?' key':''}"><div class="hd"><span class="n clk" onclick="selProv=${p.id};tab='prov';focus(P[${p.id}].xy);render()">${p.cap?'★ ':''}${p.name}</span>${p.idle>0?'<span class="tag war">parada '+p.idle+'</span>':''}<span class="p">${fmtPop(p.pop)}</span></div><div class="bar"><i style="width:${Math.min(100,p.pop/p.popCap*100)}%"></i></div>${factRow(p)}</div>`; }
 function renderPanel(){
+  if(S&&S.me&&mode==='play') setTimeout(()=>tip(tab),250);
   document.getElementById('tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';renderPanel()"><svg viewBox="0 0 16 16">${TABICO[k]}</svg>${v}</button>`).join('');
   const me=S.me,c=S.ctry[me]; let h='';
   if(tab==='prov'){
@@ -1260,6 +1291,7 @@ function objText(side){ const ob=T.obj; if(!ob) return ''; const zone=ob.type===
   if(ob.type==='hold') return atk?'🎯 Quebrar a defesa antes do tempo acabar':'🛡 Resistir até o fim do tempo';
   return '⚔ Destruir o inimigo (vence quem tiver mais força no fim)'; }
 function startTactical(A,G,from,to,done){
+  setTimeout(()=>{ const el=document.getElementById('tip'); if(el) el.remove(); tip('tac',true); },900);
   loadWehr();
   const p=P[to], o=(A[0]||G[0]).owner;
   const dA=armiesAt(to).filter(x=>atWar(x.owner,o)), dG=gensAt(to).filter(x=>atWar(x.owner,o));
