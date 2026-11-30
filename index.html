@@ -215,7 +215,7 @@
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
 <script src="provinces.js?v=1"></script>
-<script src="eco.js?v=9"></script>
+<script src="eco.js?v=10"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=1"></script>
 <script src="save.js?v=4"></script>
@@ -511,6 +511,7 @@ function move(u,to){
     if(u.owner===S.me){ startTactical(A,G,from,to,win=>{ advance(u,escort,to,win); if(win&&!isArmy) A.forEach(a=>{ if(S.armies.includes(a)) a.prov=to; }); sel=null; render(); checkWin(); }); return true; }
     advance(u,escort,to,attack(A,G,from,to)); return true;
   }
+  if(isArmy&&armiesAt(to).filter(x=>x.owner===u.owner).reduce((n,x)=>n+x.divs.length,0)+u.divs.length>ECO.PROV_CAP){ if(u.owner===S.me) log(`Limite de ${ECO.PROV_CAP} divisões por província em ${p.name}.`); return false; }
   const mc=ECO.moveCost(u.owner,from,to); u.mp=Math.max(0,u.mp-mc); escort.forEach(g=>g.mp=Math.max(0,g.mp-mc));
   advance(u,escort,to,true); return true;
 }
@@ -659,7 +660,7 @@ function aiTurn(t){
       const mine=sidePower([a],S.gens.filter(g=>g.attach===a.id),'atk',a.prov,[]);
       if(targets.length){
         const sc=targets.map(p=>({p,e:sidePower(armiesAt(p.id).filter(x=>atWar(x.owner,t)),gensAt(p.id).filter(x=>atWar(x.owner,t)),'def',p.id,[])})).sort((x,y)=>x.e-y.e);
-        if(sc[0].e===0||mine>sc[0].e*(war&&S.turn-(S.lastWar||0)>6?.95:1.1)*aiDoc(t)*gk){ if(!exposed(sc[0].p.id)){ move(a,sc[0].p.id); continue; } }
+        if(sc[0].e===0||mine>sc[0].e*(war&&S.turn-(S.lastWar||0)>6?.95:1.1)*aiDoc(t)*gk){ if(!exposed(sc[0].p.id)){ if(move(a,sc[0].p.id)) continue; break; } }
         break;
       }
       if(!war||a.org<35) break;
@@ -1048,7 +1049,7 @@ function renderPanel(){
     const spots=owned(me).filter(p=>ECO.milOf(p)>=1).sort((a,b)=>b.pop-a.pop);
     if(!spots.find(p=>p.id===prodProv)) prodProv=spots.length?spots[0].id:null;
     const pp=prodProv===null?null:P[prodProv];
-    h='<h3>Recrutar em</h3>'+(pp?`<select onchange="prodProv=+this.value;render()" style="width:100%;margin-bottom:4px">${spots.map(p=>`<option value="${p.id}"${p.id===prodProv?' selected':''}>${p.cap?'★ ':''}${p.name} · ${fmtPop(p.pop)} · ${ECO.milOf(p)} mil.</option>`).join('')}</select><small>Ficam prontas na cidade escolhida e gastam homens dela. Cada fábrica militar ali: −10% de custo (até −40%), 2+ fábricas: −1 mês, 3+: tropa já sai Regular, 5+: Veterana, e cura mais rápido as tropas. Só cidades com fábrica militar aparecem.</small>`:'<small>Nenhuma cidade com fábrica militar.</small>');
+    h=`<div class="row"><span class="nm">Tropas<br><small>limite: ${ECO.TROOP_CAP} no país · ${ECO.PROV_CAP} por província</small></span><b>${ECO.troopTotal(me)}/${ECO.TROOP_CAP}</b></div>`+'<h3>Recrutar em</h3>'+(pp?`<select onchange="prodProv=+this.value;render()" style="width:100%;margin-bottom:4px">${spots.map(p=>`<option value="${p.id}"${p.id===prodProv?' selected':''}>${p.cap?'★ ':''}${p.name} · ${fmtPop(p.pop)} · ${ECO.milOf(p)} mil.</option>`).join('')}</select><small>Ficam prontas na cidade escolhida e gastam homens dela. Cada fábrica militar ali: −10% de custo (até −40%), 2+ fábricas: −1 mês, 3+: tropa já sai Regular, 5+: Veterana, e cura mais rápido as tropas. Só cidades com fábrica militar aparecem.</small>`:'<small>Nenhuma cidade com fábrica militar.</small>');
     h+='<h3>Divisões</h3>'+Object.entries(UNITS).map(([k,u])=>{ const tm=pp?ECO.recruitTime(pp.id,k):u.time; return `<div class="row"><span class="nm"><b>${u.n}</b><br><small>ataque ${u.atk} · defesa ${u.def} · vida ${u.hp} · velocidade ${u.spd} · ${tm} ${tm>1?'meses':'mês'} · ${ECO.menCost(k)} mil homens${ECO.REQ[k]>1?' · exige '+ECO.REQ[k]+' fábricas militares':''}${k==='at'?'<br>Reduz 30% o ataque de blindados inimigos':''}</small></span><button onclick="build('${k}',${prodProv})" ${pp&&ECO.canRecruit(me,pp.id,k)?'':'disabled'}>$${pp?ECO.unitCost(pp.id,k):u.cost}</button></div>`; }).join('');
     const q=S.queue.filter(x=>x.t===me);
     h+='<h3>Em produção</h3>'+(q.length?q.map(x=>`<div class="row"><span class="nm">${(UNITS[x.u]||ECO.SHIPS[x.u]).n}<br><small>${x.prov!==undefined?P[x.prov].name:''}</small></span><small>${x.left} ${x.left>1?'meses':'mês'}</small></div>`).join(''):'<small>Nada.</small>');

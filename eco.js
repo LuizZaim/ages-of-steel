@@ -77,11 +77,15 @@ const menCost=u=>Math.ceil(UNITS[u].cost/4);
 const REQ={inf:1,at:1,art:1,mot:1,tank:2};
 const unitCost=(provId,u)=>Math.ceil(UNITS[u].cost*(1-.1*Math.min(4,milOf(P[provId]))));
 const recruitTime=(provId,u)=>Math.max(1,UNITS[u].time-(milOf(P[provId])>=2?1:0)-((P[provId].infra||0)>=3?1:0));
+// Limites de tropas: 130 divisões por país (contando as em produção) e 30 por província
+const TROOP_CAP=130, PROV_CAP=30;
+const troopTotal=t=>S.armies.filter(a=>a.owner===t).reduce((n,a)=>n+a.divs.length,0)+S.queue.filter(q=>q.t===t&&!q.ship).length;
+const provTroops=(t,id)=>S.armies.filter(a=>a.owner===t&&a.prov===id).reduce((n,a)=>n+a.divs.length,0)+S.queue.filter(q=>q.t===t&&!q.ship&&q.prov===id).length;
 const startXp=provId=>{ const m=milOf(P[provId]); return m>=5?5:m>=3?2:0; };
 function canRecruit(t,provId,u){ const p=P[provId];
-  return !!p&&p.owner===t&&milOf(p)>=(REQ[u]||1)&&p.idle===0&&p.pop>=menCost(u)&&S.ctry[t].money>=unitCost(provId,u); }
+  return !!p&&p.owner===t&&milOf(p)>=(REQ[u]||1)&&p.idle===0&&troopTotal(t)<TROOP_CAP&&provTroops(t,provId)<PROV_CAP&&p.pop>=menCost(u)&&S.ctry[t].money>=unitCost(provId,u); }
 function recruit(t,provId,u){ if(!canRecruit(t,provId,u)) return false;
   S.ctry[t].money-=unitCost(provId,u); P[provId].pop-=menCost(u);
   S.queue.push({t,u,left:recruitTime(provId,u),prov:provId}); return true; }
-globalThis.ECO={SHIPS,PORT_COST,PORT_MAX,portLvl,canPort,startPort,shipCost,canShip,startShip,FAC,facMax,facLvl,facCost,canFac,startFac,techLvl,techTick,KEY,COST,initProvinces,milOf,growMonth,canBuild,startBuild,tickBuilds,ecoIncome,onConquer,menCost,recruitTime,canRecruit,recruit,REQ,unitCost,startXp,INFRA_COST,INFRA_NAME,INFRA_MAX,infraLvl,canInfra,startInfra,moveCost};
+globalThis.ECO={TROOP_CAP,PROV_CAP,troopTotal,provTroops,SHIPS,PORT_COST,PORT_MAX,portLvl,canPort,startPort,shipCost,canShip,startShip,FAC,facMax,facLvl,facCost,canFac,startFac,techLvl,techTick,KEY,COST,initProvinces,milOf,growMonth,canBuild,startBuild,tickBuilds,ecoIncome,onConquer,menCost,recruitTime,canRecruit,recruit,REQ,unitCost,startXp,INFRA_COST,INFRA_NAME,INFRA_MAX,infraLvl,canInfra,startInfra,moveCost};
 })();
