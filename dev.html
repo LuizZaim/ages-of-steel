@@ -301,7 +301,7 @@ header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{co
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
 <script src="provinces.js?v=7"></script>
-<script src="eco.js?v=14"></script>
+<script src="eco.js?v=15"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=3"></script>
 <script src="save.js?v=11"></script>
@@ -891,7 +891,7 @@ function runPending(next){
 }
 // =================== MARINHA ===================
 const fleetsAt=z=>S.fleets.filter(f=>f.ships.length&&f.z===z);
-function addShip(t,provId,k){ const z=P[provId].sea; if(z===undefined) return; let f=S.fleets.find(x=>x.owner===t&&x.z===z);
+function addShip(t,provId,k){ const z=P[provId].sea; if(z===undefined||ECO.shipTotal(t)>=ECO.SHIP_CAP) return; let f=S.fleets.find(x=>x.owner===t&&x.z===z);
   if(!f){ f={id:S.fid++,owner:t,z,ships:[],mp:1}; S.fleets.push(f); } f.ships.push({t:k,hp:ECO.SHIPS[k].hp}); if(t===S.me) log(`${ECO.SHIPS[k].n} pronto em ${P[provId].name}.`); }
 const shipMax=s=>ECO.SHIPS[s.t].hp, fleetHp=f=>f.ships.reduce((n,s)=>n+s.hp,0)/Math.max(1,f.ships.reduce((n,s)=>n+shipMax(s),0));
 function fleetPow(f,vs){ return f.ships.reduce((n,s)=>{ const d=ECO.SHIPS[s.t]; let a=d.atk*(s.hp/d.hp); if(s.t==='sub'&&vs) a*=vs.ships.some(x=>x.t==='dd')?.7:1.4; if(vs&&vs.ships.every(x=>x.t==='sub')&&s.t==='dd') a*=1.5; return n+a+d.def*.4*(s.hp/d.hp); },0); }
@@ -1375,7 +1375,7 @@ function fleetHalf(id){ const f=S.fleets.find(x=>x.id===id); if(f&&f.ships.lengt
 function fleetTog(i){ fsel.has(i)?fsel.delete(i):fsel.add(i); renderPanel(); }
 function uiEmbark(){ const u=findU(sel); const f=embarkFleet(u); if(f&&embark(u,f)){ selFleet=f.id; sel=null; render(); } }
 function fleetCards(){ const mine=S.fleets.filter(f=>f.owner===S.me&&f.ships.length); if(!mine.length) return '';
-  return '<h3>Frotas</h3>'+mine.map(f=>`<div class="row clk" onclick="if(selFleet!==${f.id})fsel=new Set();selFleet=${f.id};sel=null;render()" style="${f.id===selFleet?'background:#ffffff10':''}">${flag(f.owner,22,14)}<div class="nm"><b>${NZ[f.z].n}</b><br><small>${f.ships.map(s=>ECO.SHIPS[s.t].s).join(' · ')} · vida ${Math.round(fleetHp(f)*100)}% · mov ${f.mp}${fleetCap(f)?` · 🪖 ${cargoSize(f)}/${fleetCap(f)}`:''}${f.rest>0?' · descansando':''}${f.id===selFleet?'<br>Clique numa zona de mar destacada para mover; vermelho = frota inimiga adjacente.'+(cargoSize(f)?(f.rest>0?'<br>🚢 A frota descansa antes de desembarcar de novo.':'<br>🚢 Clique numa costa azul desta zona para desembarcar.'):''):''}</small>${f.id===selFleet&&f.ships.length>1?`<div class="fsplit" onclick="event.stopPropagation()">${f.ships.map((s,i)=>`<label><input type="checkbox" ${fsel.has(i)?'checked':''} onchange="fleetTog(${i})">${ECO.SHIPS[s.t].s} ${ECO.SHIPS[s.t].n} · vida ${Math.round(s.hp/ECO.SHIPS[s.t].hp*100)}%</label>`).join('')}<div class="fb"><button onclick="splitFleet(${f.id},fsel)" ${fsel.size&&fsel.size<f.ships.length?'':'disabled'}>Dividir marcados</button><button onclick="fleetHalf(${f.id})">Dividir ao meio</button></div></div>`:''}</div></div>`).join(''); }
+  return `<h3>Frotas · ${ECO.shipTotal(S.me)}/${ECO.SHIP_CAP} navios</h3>`+mine.map(f=>`<div class="row clk" onclick="if(selFleet!==${f.id})fsel=new Set();selFleet=${f.id};sel=null;render()" style="${f.id===selFleet?'background:#ffffff10':''}">${flag(f.owner,22,14)}<div class="nm"><b>${NZ[f.z].n}</b><br><small>${f.ships.map(s=>ECO.SHIPS[s.t].s).join(' · ')} · vida ${Math.round(fleetHp(f)*100)}% · mov ${f.mp}${fleetCap(f)?` · 🪖 ${cargoSize(f)}/${fleetCap(f)}`:''}${f.rest>0?' · descansando':''}${f.id===selFleet?'<br>Clique numa zona de mar destacada para mover; vermelho = frota inimiga adjacente.'+(cargoSize(f)?(f.rest>0?'<br>🚢 A frota descansa antes de desembarcar de novo.':'<br>🚢 Clique numa costa azul desta zona para desembarcar.'):''):''}</small>${f.id===selFleet&&f.ships.length>1?`<div class="fsplit" onclick="event.stopPropagation()">${f.ships.map((s,i)=>`<label><input type="checkbox" ${fsel.has(i)?'checked':''} onchange="fleetTog(${i})">${ECO.SHIPS[s.t].s} ${ECO.SHIPS[s.t].n} · vida ${Math.round(s.hp/ECO.SHIPS[s.t].hp*100)}%</label>`).join('')}<div class="fb"><button onclick="splitFleet(${f.id},fsel)" ${fsel.size&&fsel.size<f.ships.length?'':'disabled'}>Dividir marcados</button><button onclick="fleetHalf(${f.id})">Dividir ao meio</button></div></div>`:''}</div></div>`).join(''); }
 function upgUnit(k){ if(ECO.upgrade(S.me,k)){ log(`${UNITS[k].n} modernizados para o nível ${ECO.unitLvl(S.me,k)}.`); render(); } }
 function buildFac(id,k){ if(ECO.startFac(S.me,id,k)){ log(`${ECO.FAC[k].n} em obras em ${P[id].name}.`); render(); } }
 function buildInfra(id){ const n=ECO.infraLvl(P[id])+1; if(ECO.startInfra(S.me,id)){ log(`Infraestrutura nível ${n} em obras em ${P[id].name}.`); render(); } }
