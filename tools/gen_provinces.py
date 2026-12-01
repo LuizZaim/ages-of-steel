@@ -90,6 +90,7 @@ GROUPS = [
  ('British Rhodesia',    ['Zimbabwe','Zambia','Malawi'], 4, False),
  ('South Africa',        ['South Africa','Namibia','Botswana','Lesotho','eSwatini'], 8, False),
 ]
+SX, SY, PIV = 0.72, 0.68, (15, 36)
 AFRICA = {'French Morocco','French Algeria','French Tunisia','Libya','British Egypt','Italian East Africa','British East Africa','French West Africa','French Equatorial Africa','Madagascar','British West Africa','Belgian Congo','Portuguese Africa','British Rhodesia','South Africa'}
 COLONIAL = (AFRICA - {'South Africa'}) | {'British India','Burma','Malaya','Indochina','Dutch East Indies','French Levant','British Mandates','British Guiana','Dutch Guiana','French Guiana','British Caribbean'}
 # A China de 1939: Manchúria e litoral norte ocupados pelo Japão (regra pelo centro da província: lon, lat)
@@ -177,6 +178,7 @@ geoms = []
 for label, names, k, clip in GROUPS:
     g = country_geom(names)
     if clip: g = g.difference(old_union)
+    if label in AFRICA: g = affinity.scale(g, SX, SY, origin=PIV)  # África reduzida (era irrealmente grande no mapa)
     if label == 'USSR': g = unary_union([q for q in (g.geoms if hasattr(g, 'geoms') else [g]) if q.centroid.x > 0])  # descarta a ponta da Tchukotka além de 180°
     geoms.append(g)
 try:
@@ -195,16 +197,18 @@ for (label, names, k, clip), g in zip(GROUPS, simp):
     for cell in cells:
         cell = clean(cell.buffer(0), 0.02)
         if cell is None: continue
-        hits = ctree.query(cell, predicate='contains')
+        isA = label in AFRICA; cellq = affinity.scale(cell, 1 / SX, 1 / SY, origin=PIV) if isA else cell  # busca de cidades no espaço original
+        hits = ctree.query(cellq, predicate='contains')
         best = max(hits, key=lambda i: CP[i][2]) if len(hits) else None
-        if best is not None: nm, pt = CP[best][1], list(CP[best][0].coords[0])
+        if best is not None: nm, ptu = CP[best][1], list(CP[best][0].coords[0])
         else:
-            rp = max(cell.geoms, key=lambda p: p.area).representative_point() if cell.geom_type == 'MultiPolygon' else cell.representative_point()
-            near = ctree.nearest(rp); nm, pt = CP[near][1], [rp.x, rp.y]
+            rpq = max(cellq.geoms, key=lambda p: p.area).representative_point() if cellq.geom_type == 'MultiPolygon' else cellq.representative_point()
+            near = ctree.nearest(rpq); nm, ptu = CP[near][1], [rpq.x, rpq.y]
+        pt = [PIV[0] + (ptu[0] - PIV[0]) * SX, PIV[1] + (ptu[1] - PIV[1]) * SY] if isA else ptu
         base_nm = nm; i = 2
         while nm in used: nm = f'{base_nm} {i}'; i += 1
         used.add(nm)
-        pt = [round(pt[0], 2), round(pt[1], 2)]
+        pt = [round(pt[0], 2), round(pt[1], 2)]; ptu = [round(ptu[0], 2), round(ptu[1], 2)]
         owner, core = label, None
         if label == 'China':
             core = 'China'; owner = china_owner(pt)
@@ -217,13 +221,14 @@ for (label, names, k, clip), g in zip(GROUPS, simp):
         polys = flat
         if not polys: continue
         geom = MultiPolygon(polys) if len(polys) > 1 else polys[0]
-        cn = None; ppt = Point(pt)
+        cn = None; ppt = Point(ptu)
         for n_ in names:
             ff = byname.get(n_)
             if ff and shape(ff['geometry']).buffer(0).contains(ppt): cn = n_; break
         if cn is None and len(names) == 1: cn = names[0]
         props = {'name': nm, 'owner': owner, 'gid': f'{label}|{nid}', 'id': nid, 'nb': [], 'c': pt}
         if cn: props['cn'] = cn
+        if isA: props['u'] = ptu
         if label in COLONIAL: props['col'] = 1
         if core: props['core'] = core
         pm = CP[best][2] if best is not None else 0
@@ -245,6 +250,13 @@ for idx, f in enumerate(newf):
             a, b = allf[gi]['properties'], allf[j]['properties']
             if j not in a['nb']: a['nb'].append(j)
             if gi not in b['nb']: b['nb'].append(gi)
+# a África encolhida perdeu o contato com o Oriente Médio: liga o Egito (Sinai) à Palestina por terra
+allf0 = feats + newf
+eg = [i for i, f in enumerate(allf0) if f['properties'].get('gid', '').startswith('British Egypt|')]
+pl = [i for i, f in enumerate(allf0) if f['properties'].get('gid', '').startswith('British Mandates|')]
+if eg and pl:
+    _a, _b = min(((a, b) for a in eg for b in pl), key=lambda ab: shape(allf0[ab[0]]['geometry']).distance(shape(allf0[ab[1]]['geometry'])))
+    allf0[_a]['properties']['nb'].append(_b); allf0[_b]['properties']['nb'].append(_a)
 for f in feats + newf: f['properties']['nb'] = sorted(set(f['properties']['nb']))
 BASE['features'] = feats + newf
 out = 'window.PROVINCES=' + json.dumps(BASE, separators=(',', ':'), ensure_ascii=False) + ';\n'
