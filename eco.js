@@ -17,6 +17,7 @@ function initProvinces(){
     else if(k==='media'){ p.pop=Math.round(300+r*300); p.slots=5; }
     else { p.pop=Math.round(40+r*80); p.slots=2; }
     if(p.cap) p.slots+=1;
+    if(p.col&&!p.cap){ p.pop=Math.round(p.pop*.5); p.slots=Math.min(p.slots,2); } // colônias: metade da população e poucas vagas de fábrica
     p.popBase=Math.round(p.pop*1.3); p.popCap=p.popBase; p.port=p.sea===undefined?0:p.cap?2:k==='grande'?1:0; p.civ=0; p.mil=0; p.air=0; p.ins=0; p.dep=0; p.idle=0; p.infra=p.cap?2:k==='grande'?1:0;
   }
 }
@@ -31,7 +32,8 @@ function growMonth(t){
   }
 }
 const pending=provId=>S.builds.filter(b=>b.prov===provId&&(b.kind==='civ'||b.kind==='mil')).length;
-function canBuild(t,provId,kind){ const p=P[provId];
+function canBuild(t,provId,kind){ const p=P[provId]; if(p&&p.col&&kind==='mil') return false; // colônia não tem fábrica militar
+  
   return !!p&&p.owner===t&&p.civ+p.mil+pending(provId)<p.slots&&S.ctry[t].money>=COST[kind]; }
 function startBuild(t,provId,kind){ if(!canBuild(t,provId,kind)) return false;
   S.ctry[t].money-=COST[kind]; S.builds.push({t,prov:provId,kind,left:3}); return true; }
