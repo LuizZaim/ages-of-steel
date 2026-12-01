@@ -299,11 +299,11 @@ header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{co
 <style>.ic{vertical-align:-3px;margin-right:6px}</style>
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
-<script src="provinces.js?v=3"></script>
+<script src="provinces.js?v=4"></script>
 <script src="eco.js?v=14"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=3"></script>
-<script src="save.js?v=6"></script>
+<script src="save.js?v=7"></script>
 <script src="naval.js?v=5"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
@@ -321,7 +321,7 @@ const MAPNAME={'Germany':'GER','Czechoslovakia':'GER','United Kingdom':'UK','Fra
  'Mongolia':'MON','Japan':'JPN','Korea':'JPN','Taiwan':'JPN','Manchukuo':'JPN','Japanese China':'JPN','China':'CHN','Thailand':'THA','Afghanistan':'AFG','Iran':'IRN',
  'Saudi Arabia':'SAU','Iraq':'IRQ','French Levant':'FRA','British Mandates':'UK','British India':'UK','Burma':'UK','Malaya':'UK','Indochina':'FRA','Dutch East Indies':'NED',
  'Philippines':'USA','Australia':'AUS','French Morocco':'FRA','French Algeria':'FRA','French Tunisia':'FRA','Libya':'ITA','British Egypt':'UK','Italian East Africa':'ITA','British East Africa':'UK',
- 'French West Africa':'FRA','French Equatorial Africa':'FRA','Madagascar':'FRA','British West Africa':'UK','Belgian Congo':'BEL','Portuguese Africa':'POR','British Rhodesia':'UK','South Africa':'SAF','United States':'USA','Canada':'CAN','Mexico':'MEX','Brazil':'BRA','Argentina':'ARG','Chile':'CHL','Colombia':'COL','Peru':'PER','Venezuela':'VEN','Iceland':'ISL'};
+ 'French West Africa':'FRA','French Equatorial Africa':'FRA','Madagascar':'FRA','British West Africa':'UK','Belgian Congo':'BEL','Portuguese Africa':'POR','British Rhodesia':'UK','South Africa':'SAF','United States':'USA','Canada':'CAN','Mexico':'MEX','Brazil':'BRA','Argentina':'ARG','Chile':'CHL','Colombia':'COL','Peru':'PER','Venezuela':'VEN','Paraguay':'PAR','Bolivia':'BOL','Uruguay':'URU','Ecuador':'ECU','Iceland':'ISL'};
 const C={
  GER:{n:'Alemanha',l:'Adolf Hitler',t:'Führer',g:['Guderian','von Rundstedt','von Bock','von Manstein','Rommel'],col:'#8d8a7a',f:{h:['#000','#fff','#d22']},cap:[13.4,52.5],ic:60,arm:8,ideo:'Fascismo',fac:'Eixo'},
  UK:{n:'Reino Unido',l:'Neville Chamberlain',t:'Primeiro-ministro',g:['Gort','Ironside','Wavell','Montgomery'],col:'#c9a0a0',f:'uk',cap:[-0.1,51.5],ic:50,arm:3,ideo:'Democracia',fac:'Aliados'},
@@ -368,10 +368,14 @@ const C={
  COL:{n:'Colômbia',l:'Eduardo Santos',t:'Presidente',g:['Ospina'],col:'#e3d27a',f:{h:['#fcd116','#fcd116','#003893','#ce1126']},cap:[-74.07,4.71],ic:2,arm:1,ideo:'Democracia'},
  PER:{n:'Peru',l:'Manuel Prado',t:'Presidente',g:['Odría'],col:'#d8a0a8',f:{v:['#d91023','#fff','#d91023']},cap:[-77.03,-12.05],ic:2,arm:1,ideo:'Autoritarismo'},
  VEN:{n:'Venezuela',l:'López Contreras',t:'Presidente',g:['Medina'],col:'#c9d27a',f:{h:['#ffcc00','#00247d','#cf142b']},cap:[-66.9,10.5],ic:2,arm:1,ideo:'Autoritarismo'},
+ PAR:{n:'Paraguai',l:'Higinio Morínigo',t:'Presidente',g:['Estigarribia'],col:'#e08a7a',f:{h:['#d52b1e','#fff','#0038a8']},cap:[-57.63,-25.28],ic:1,arm:1,ideo:'Autoritarismo'},
+ BOL:{n:'Bolívia',l:'Enrique Peñaranda',t:'Presidente',g:['Kundt'],col:'#a8c07a',f:{h:['#d52b1e','#f9e300','#007a3d']},cap:[-68.15,-16.5],ic:1,arm:1,ideo:'Autoritarismo'},
+ URU:{n:'Uruguai',l:'Alfredo Baldomir',t:'Presidente',g:['Campos'],col:'#8fb8d8',f:{h:['#fff','#0038a8','#fff']},cap:[-56.19,-34.9],ic:1,arm:1,ideo:'Democracia'},
+ ECU:{n:'Equador',l:'Carlos Arroyo del Río',t:'Presidente',g:['Rivadeneira'],col:'#d8c25a',f:{h:['#ffdd00','#034ea2','#ed1c24']},cap:[-78.5,-0.22],ic:1,arm:1,ideo:'Autoritarismo'},
  SAF:{n:'África do Sul',l:'Jan Smuts',t:'Primeiro-ministro',g:['Brink','Pienaar','Klopper','Dan Pienaar'],col:'#e0b87a',f:{h:['#e8742c','#fff','#003b8e']},cap:[28.19,-25.75],ic:10,arm:3,ideo:'Democracia',fac:'Aliados'},
  ISL:{n:'Islândia',l:'Hermann Jónasson',t:'Primeiro-ministro',g:[],col:'#b7d0e0',f:{nordic:['#02529c','#fff','#dc1e35']},cap:[-21.9,64.15],ic:1,arm:1,ideo:'Democracia'},
 };
-const CAPNAME={GER:'Berlim',UK:'Londres',FRA:'Paris',ITA:'Roma',URS:'Moscou',POL:'Varsóvia',ESP:'Madri',POR:'Lisboa',IRL:'Dublin',BEL:'Bruxelas',NED:'Amsterdã',LUX:'Luxemburgo',SUI:'Berna',DEN:'Copenhague',NOR:'Oslo',SWE:'Estocolmo',FIN:'Helsinque',EST:'Tallinn',LAT:'Riga',LIT:'Kaunas',SVK:'Bratislava',HUN:'Budapeste',ROM:'Bucareste',YUG:'Belgrado',BUL:'Sófia',GRE:'Atenas',TUR:'Ancara',JPN:'Tóquio',CHN:'Chongqing',USA:'Washington',CAN:'Ottawa',AUS:'Camberra',MON:'Ulã Bator',THA:'Bangkok',AFG:'Cabul',IRN:'Teerã',SAU:'Riad',IRQ:'Bagdá',MEX:'Cidade do México',BRA:'Rio de Janeiro',ARG:'Buenos Aires',CHL:'Santiago',COL:'Bogotá',PER:'Lima',VEN:'Caracas',ISL:'Reykjavik',SAF:'Pretória'};
+const CAPNAME={GER:'Berlim',UK:'Londres',FRA:'Paris',ITA:'Roma',URS:'Moscou',POL:'Varsóvia',ESP:'Madri',POR:'Lisboa',IRL:'Dublin',BEL:'Bruxelas',NED:'Amsterdã',LUX:'Luxemburgo',SUI:'Berna',DEN:'Copenhague',NOR:'Oslo',SWE:'Estocolmo',FIN:'Helsinque',EST:'Tallinn',LAT:'Riga',LIT:'Kaunas',SVK:'Bratislava',HUN:'Budapeste',ROM:'Bucareste',YUG:'Belgrado',BUL:'Sófia',GRE:'Atenas',TUR:'Ancara',JPN:'Tóquio',CHN:'Chongqing',USA:'Washington',CAN:'Ottawa',AUS:'Camberra',MON:'Ulã Bator',THA:'Bangkok',AFG:'Cabul',IRN:'Teerã',SAU:'Riad',IRQ:'Bagdá',MEX:'Cidade do México',BRA:'Rio de Janeiro',ARG:'Buenos Aires',CHL:'Santiago',COL:'Bogotá',PER:'Lima',VEN:'Caracas',PAR:'Assunção',BOL:'La Paz',URU:'Montevidéu',ECU:'Quito',ISL:'Reykjavik',SAF:'Pretória'};
 // Divisões: ataque, defesa, vida, velocidade (províncias/turno)
 const UNITS={
  inf:{n:'Infantaria',s:'INF',atk:2,def:3,hp:10,spd:1,cost:40,time:1},
@@ -497,7 +501,7 @@ const HIST={GER:[[16.5,53.8],[20.5,54],[17.5,51],[19,49.6],[7.5,49.5],[6.8,51.2]
  MON:[[106.9,47.9]], THA:[[100.5,13.75],[99,18.8],[102.8,16.4]], AFG:[[69.2,34.5]], IRN:[[51.4,35.7],[48.3,31.3],[59.6,36.3]], SAU:[[46.7,24.7]], IRQ:[[44.4,33.3],[47.8,30.5]],
  AUS:[[151.2,-33.9],[144.9,-37.8],[115.9,-31.9]],
  USA:[[-77,38.9],[-122.4,37.8],[-95.4,29.8],[-157.9,21.3]], CAN:[[-79.4,43.7],[-73.6,45.5]], MEX:[[-99.1,19.4],[-100.3,25.7]],
- BRA:[[-43.2,-22.9],[-46.6,-23.5],[-51.2,-30]], ARG:[[-58.4,-34.6],[-64.2,-31.4]], CHL:[[-70.7,-33.4]], COL:[[-74.1,4.7]], PER:[[-77,-12]], VEN:[[-66.9,10.5]], SAF:[[28.2,-25.7],[18.4,-33.9],[31,-29.9]], ISL:[[-21.9,64.15]]};
+ BRA:[[-43.2,-22.9],[-46.6,-23.5],[-51.2,-30]], ARG:[[-58.4,-34.6],[-64.2,-31.4]], CHL:[[-70.7,-33.4]], COL:[[-74.1,4.7]], PER:[[-77,-12]], VEN:[[-66.9,10.5]],PAR:[[-57.6,-25.3]],BOL:[[-68.1,-16.5]],URU:[[-56.2,-34.9]],ECU:[[-78.5,-0.2]], SAF:[[28.2,-25.7],[18.4,-33.9],[31,-29.9]], ISL:[[-21.9,64.15]]};
 HIST.URS.push([131.9,43.1],[135,48.5],[113.5,52],[92.9,56],[69.2,41.3],[49.9,40.4],[73,55]); // Extremo Oriente (Khalkhin Gol), Sibéria, Ásia Central, Cáucaso
 // guarnições coloniais de 1939: [dono, [lon,lat], divisões]
 const GARR=[['UK',[77.2,28.6],'inf,inf,inf'],['UK',[72.8,19.1],'inf,inf'],['UK',[88.4,22.6],'inf,inf'],['UK',[103.8,1.35],'inf,inf,art'],['UK',[96.2,16.8],'inf,inf'],['UK',[35.2,31.8],'inf,inf'],
@@ -702,7 +706,7 @@ function histBlocked(a,b){ const now=S.year*12+S.month, AXIS=['GER','ITA','HUN',
   if(pair('JPN','URS')&&now<1945*12+7) return true; // pacto de neutralidade soviético-japonês
   if(now<1941*12+11&&(a==='USA'||b==='USA'||a==='JPN'&&b!=='CHN'||b==='JPN'&&a!=='CHN')) return true; // Pearl Harbor só em dezembro de 1941
   if(AXIS.includes(a)&&AXIS.includes(b)) return true;
-  if(now<1943*12&&['SUI','SWE','IRL','POR','ESP','TUR','EST','LAT','LIT','NOR','DEN','USA','MEX','BRA','ARG','CHL','COL','PER','VEN','SAU','AFG','IRN','IRQ','MON','ISL','THA','CAN','AUS'].some(x=>x===a||x===b)) return true; // neutros só entram em guerra pelo calendário até 1943
+  if(now<1943*12&&['SUI','SWE','IRL','POR','ESP','TUR','EST','LAT','LIT','NOR','DEN','USA','MEX','BRA','ARG','CHL','COL','PER','VEN','PAR','BOL','URU','ECU','SAU','AFG','IRN','IRQ','MON','ISL','THA','CAN','AUS'].some(x=>x===a||x===b)) return true; // neutros só entram em guerra pelo calendário até 1943
   if((a==='URS'&&['UK','FRA','TUR'].includes(b))||(b==='URS'&&['UK','FRA','TUR'].includes(a))) return true;
   return HISTORIA.some(e=>((e.a===a&&e.t===b)||(e.a===b&&e.t===a))&&now<e.d[0]*12+e.d[1]); } // não antecipa invasões do calendário
 function aiWarPlan(t){
@@ -1056,10 +1060,20 @@ function setupMap(){
 let __mvT=0; function mvOn(){ svg.classList.add('mv'); clearTimeout(__mvT); __mvT=setTimeout(()=>svg.classList.remove('mv'),220); } // enquanto mexe no mapa, desliga os filtros pesados
 function setVB0(){ VB={x:0,y:0,w:1000,h:700}; setVB(); }
 function setVB(){ svg.setAttribute('viewBox',`${VB.x} ${VB.y} ${VB.w} ${VB.h}`); }
+
+// ---------- câmera do mapa: W A S D / setas movem, Q/E (ou +/-) dão zoom ----------
+const PANK=new Set(); let panRaf=0, panT=0;
+function panOn(){ return typeof mode!=='undefined'&&mode==='play'&&document.getElementById('game')&&!document.getElementById('conq')&&(document.getElementById('tac')||{hidden:true}).hidden&&!(window.CINE&&CINE.on)&&!document.querySelector('.modal:not([hidden]),#modal:not([hidden])'); }
+function panLoop(t){ const dt=Math.min(.05,(t-panT)/1000||.016); panT=t; if(!PANK.size||!panOn()){ panRaf=0; return; }
+  const v=VB.w*dt*.9; let dx=0,dy=0,zm=0; if(PANK.has('a')||PANK.has('arrowleft')) dx-=v; if(PANK.has('d')||PANK.has('arrowright')) dx+=v; if(PANK.has('w')||PANK.has('arrowup')) dy-=v; if(PANK.has('s')||PANK.has('arrowdown')) dy+=v; if(PANK.has('q')||PANK.has('-')) zm=1; if(PANK.has('e')||PANK.has('+')||PANK.has('=')) zm=-1;
+  if(zm){ const f=1+zm*dt*1.2, cx=VB.x+VB.w/2, cy=VB.y+VB.h/2; { const nw=Math.max(120,Math.min(6500,VB.w*f)), r=nw/VB.w; VB.w=nw; VB.h*=r; } VB.x=cx-VB.w/2; VB.y=cy-VB.h/2; }
+  VB.x+=dx; VB.y+=dy; setVB(); if(typeof renderMapLayers==='function'&&PANK.size) { clearTimeout(panLoop.rt); panLoop.rt=setTimeout(renderMapLayers,60); } panRaf=requestAnimationFrame(panLoop); }
+addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey) return; const tg=e.target&&e.target.tagName; if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT') return; const k=e.key.toLowerCase(); if(!'wasdqe-+='.includes(k)&&!k.startsWith('arrow')) return; if(!panOn()) return; e.preventDefault(); PANK.add(k); if(!panRaf){ panT=performance.now(); panRaf=requestAnimationFrame(panLoop); } });
+addEventListener('keyup',e=>PANK.delete(e.key.toLowerCase())); addEventListener('blur',()=>PANK.clear());
 function focus([x,y]){ VB={x:x-250,y:y-175,w:500,h:350}; setVB(); }
 
 function render(){ document.getElementById('game').dataset.mode=mode; renderMapLayers(); if(mode==='pick'){ const a=document.getElementById('advisor'); if(a) a.hidden=true; return renderPick(); } renderHeader(); renderPanel(); renderAdvisor(); }
-const REGIONS=[['Europa',['GER','UK','FRA','ITA','URS','POL','ESP','POR','IRL','BEL','NED','LUX','SUI','DEN','NOR','SWE','FIN','EST','LAT','LIT','SVK','HUN','ROM','YUG','BUL','GRE','TUR','ISL']],['Ásia e Oriente Médio',['JPN','CHN','MON','THA','AFG','IRN','IRQ','SAU']],['Oceania',['AUS']],['África',['SAF']],['Américas',['USA','CAN','MEX','BRA','ARG','CHL','COL','PER','VEN']]];
+const REGIONS=[['Europa',['GER','UK','FRA','ITA','URS','POL','ESP','POR','IRL','BEL','NED','LUX','SUI','DEN','NOR','SWE','FIN','EST','LAT','LIT','SVK','HUN','ROM','YUG','BUL','GRE','TUR','ISL']],['Ásia e Oriente Médio',['JPN','CHN','MON','THA','AFG','IRN','IRQ','SAU']],['Oceania',['AUS']],['África',['SAF']],['Américas',['USA','CAN','MEX','BRA','ARG','CHL','COL','PER','VEN','PAR','BOL','URU','ECU']]];
 function pickList(){ return REGIONS.map(([r,l])=>`<h3>${r}</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${l.filter(t=>C[t]).map(t=>`<button title="${C[t].n}" style="display:flex;gap:6px;align-items:center;padding:4px 8px" onclick="pickSel='${t}';renderPick();focus(P[C['${t}'].capProv].xy)">${flag(t,20,13)}<span>${C[t].n}</span></button>`).join('')}</div>`).join(''); }
 function renderPick(){
   document.getElementById('me').innerHTML='<b style="font-family:Georgia;font-size:15px;color:var(--gold)">Escolha sua nação</b> <small>— clique num país no mapa</small>';

@@ -31,7 +31,7 @@ GROUPS = [
  ('Japan',               ['Japan'], 8, False),
  ('Korea',               ['South Korea','North Korea'], 3, False),
  ('Taiwan',              ['Taiwan'], 1, False),
- ('China',               ['China'], 24, False),
+ ('China',               ['China'], 40, False),
  ('Thailand',            ['Thailand'], 4, False),
  ('Afghanistan',         ['Afghanistan'], 3, False),
  ('Iran',                ['Iran'], 6, False),
@@ -55,30 +55,34 @@ GROUPS = [
  ('Colombia',            ['Colombia'], 3, False),
  ('Peru',                ['Peru'], 3, False),
  ('Venezuela',           ['Venezuela'], 3, False),
+ ('Paraguay',            ['Paraguay'], 2, False),
+ ('Bolivia',             ['Bolivia'], 3, False),
+ ('Uruguay',             ['Uruguay'], 1, False),
+ ('Ecuador',             ['Ecuador'], 2, False),
  ('Iceland',             ['Iceland'], 1, False),
  # África da Segunda Guerra: Norte da África, Chifre, África Oriental/Ocidental, Madagascar, África do Sul
- ('French Morocco',      ['Morocco','Western Sahara'], 3, False),
- ('French Algeria',      ['Algeria'], 4, False),
- ('French Tunisia',      ['Tunisia'], 1, False),
- ('Libya',               ['Libya'], 4, False),
- ('British Egypt',       ['Egypt'], 4, False),
- ('Italian East Africa', ['Ethiopia','Eritrea','Somalia','Somaliland','Djibouti'], 5, False),
- ('British East Africa', ['Sudan','South Sudan','Kenya','Uganda','Tanzania'], 6, False),
- ('French West Africa',  ['Senegal','Mali','Mauritania','Niger','Guinea','Ivory Coast','Burkina Faso','Benin','Gambia','Guinea-Bissau'], 5, False),
- ('French Equatorial Africa', ['Chad','Central African Republic','Gabon','Republic of the Congo','Cameroon'], 3, False),
- ('Madagascar',          ['Madagascar'], 1, False),
- ('British West Africa', ['Nigeria','Ghana','Sierra Leone','Liberia'], 3, False),
- ('Belgian Congo',       ['Democratic Republic of the Congo'], 3, False),
- ('Portuguese Africa',   ['Angola','Mozambique'], 3, False),
- ('British Rhodesia',    ['Zimbabwe','Zambia','Malawi'], 2, False),
- ('South Africa',        ['South Africa','Namibia','Botswana','Lesotho','eSwatini'], 5, False),
+ ('French Morocco',      ['Morocco','Western Sahara'], 5, False),
+ ('French Algeria',      ['Algeria'], 9, False),
+ ('French Tunisia',      ['Tunisia'], 2, False),
+ ('Libya',               ['Libya'], 7, False),
+ ('British Egypt',       ['Egypt'], 5, False),
+ ('Italian East Africa', ['Ethiopia','Eritrea','Somalia','Somaliland','Djibouti'], 9, False),
+ ('British East Africa', ['Sudan','South Sudan','Kenya','Uganda','Tanzania'], 13, False),
+ ('French West Africa',  ['Senegal','Mali','Mauritania','Niger','Guinea','Ivory Coast','Burkina Faso','Benin','Gambia','Guinea-Bissau'], 14, False),
+ ('French Equatorial Africa', ['Chad','Central African Republic','Gabon','Republic of the Congo','Cameroon'], 8, False),
+ ('Madagascar',          ['Madagascar'], 2, False),
+ ('British West Africa', ['Nigeria','Ghana','Sierra Leone','Liberia'], 6, False),
+ ('Belgian Congo',       ['Democratic Republic of the Congo'], 8, False),
+ ('Portuguese Africa',   ['Angola','Mozambique'], 7, False),
+ ('British Rhodesia',    ['Zimbabwe','Zambia','Malawi'], 4, False),
+ ('South Africa',        ['South Africa','Namibia','Botswana','Lesotho','eSwatini'], 8, False),
 ]
 # A China de 1939: Manchúria e litoral norte ocupados pelo Japão (regra pelo centro da província: lon, lat)
 def china_owner(c):
     lon, lat = c
-    if lat >= 40 and lon >= 118: return 'Manchukuo'          # Manchúria (Japão)
-    if lat >= 41 and lon >= 111: return 'Manchukuo'          # Mongólia Interior/Rehe
-    if 31 <= lat < 41 and lon >= 113: return 'Japanese China' # planície do norte e Xangai/Nanquim
+    if lat >= 40 and lon >= 119: return 'Manchukuo'          # Manchúria (Japão)
+    if lat >= 33 and lon >= 115.5 and lat < 40.5: return 'Japanese China'  # Pequim-Tianjin, Shandong, norte de Jiangsu
+    if 29.5 <= lat < 33 and lon >= 118: return 'Japanese China'  # Xangai e Nanquim (baixo Yangtzé)
     return 'China'
 
 base = open(os.path.join(ROOT, 'tools', 'provinces.base.js'), encoding='utf-8').read()
