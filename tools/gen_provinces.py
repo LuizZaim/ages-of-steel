@@ -26,7 +26,7 @@ def get(name):
 
 # (rótulo do dono no mapa, países Natural Earth, nº de províncias, só o que está fora das províncias antigas?)
 GROUPS = [
- ('USSR',                ['Russia','Kazakhstan','Uzbekistan','Turkmenistan','Kyrgyzstan','Tajikistan','Georgia','Armenia','Azerbaijan'], 24, True),
+ ('USSR',                ['Russia','Kazakhstan','Uzbekistan','Turkmenistan','Kyrgyzstan','Tajikistan','Georgia','Armenia','Azerbaijan'], 64, True),
  ('Mongolia',            ['Mongolia'], 4, False),
  ('Japan',               ['Japan'], 8, False),
  ('Korea',               ['South Korea','North Korea'], 3, False),
@@ -59,6 +59,8 @@ GROUPS = [
  ('Bolivia',             ['Bolivia'], 3, False),
  ('Uruguay',             ['Uruguay'], 1, False),
  ('Ecuador',             ['Ecuador'], 2, False),
+ ('British Guiana',      ['Guyana'], 1, False),
+ ('Dutch Guiana',        ['Suriname'], 1, False),
  ('Iceland',             ['Iceland'], 1, False),
  # África da Segunda Guerra: Norte da África, Chifre, África Oriental/Ocidental, Madagascar, África do Sul
  ('French Morocco',      ['Morocco','Western Sahara'], 5, False),
@@ -134,8 +136,14 @@ def split(geom, k, seed=7):
     pts = np.array(pts[:4000]); cs = kmeans(pts, k, seed)
     vor = shapely.voronoi_polygons(MultiPoint([tuple(c) for c in cs]), extend_to=box(minx - 5, miny - 5, maxx + 5, maxy + 5))
     out = []
+    def warp(xy):
+        x, y = xy[:, 0], xy[:, 1]
+        dx = .22 * np.sin(y * 2.1 + x * .9) + .12 * np.sin(y * 5.3 - x * 3.1 + 1.7)
+        dy = .22 * np.sin(x * 2.3 - y * 1.1 + .6) + .12 * np.sin(x * 5.1 + y * 3.7)
+        return np.stack([x + dx, y + dy], axis=1)
     for cell in vor.geoms:
-        part = g.intersection(cell)
+        cell = shapely.transform(shapely.segmentize(cell, 0.25), warp)
+        part = g.intersection(cell.buffer(0))
         if part.is_empty: continue
         out.append(affinity.scale(part, 1 / sx, 1, origin=(0, 0)))
     return out
@@ -189,7 +197,13 @@ for (label, names, k, clip), g in zip(GROUPS, simp):
         polys = flat
         if not polys: continue
         geom = MultiPolygon(polys) if len(polys) > 1 else polys[0]
+        cn = None; ppt = Point(pt)
+        for n_ in names:
+            ff = byname.get(n_)
+            if ff and shape(ff['geometry']).buffer(0).contains(ppt): cn = n_; break
+        if cn is None and len(names) == 1: cn = names[0]
         props = {'name': nm, 'owner': owner, 'gid': f'{label}|{nid}', 'id': nid, 'nb': [], 'c': pt}
+        if cn: props['cn'] = cn
         if core: props['core'] = core
         pm = CP[best][2] if best is not None else 0
         props['tier'] = 'grande' if pm >= 9e6 else 'media' if pm >= 3e6 else 'peq'

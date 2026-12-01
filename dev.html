@@ -299,7 +299,7 @@ header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{co
 <style>.ic{vertical-align:-3px;margin-right:6px}</style>
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
-<script src="provinces.js?v=4"></script>
+<script src="provinces.js?v=6"></script>
 <script src="eco.js?v=14"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=3"></script>
@@ -321,7 +321,7 @@ const MAPNAME={'Germany':'GER','Czechoslovakia':'GER','United Kingdom':'UK','Fra
  'Mongolia':'MON','Japan':'JPN','Korea':'JPN','Taiwan':'JPN','Manchukuo':'JPN','Japanese China':'JPN','China':'CHN','Thailand':'THA','Afghanistan':'AFG','Iran':'IRN',
  'Saudi Arabia':'SAU','Iraq':'IRQ','French Levant':'FRA','British Mandates':'UK','British India':'UK','Burma':'UK','Malaya':'UK','Indochina':'FRA','Dutch East Indies':'NED',
  'Philippines':'USA','Australia':'AUS','French Morocco':'FRA','French Algeria':'FRA','French Tunisia':'FRA','Libya':'ITA','British Egypt':'UK','Italian East Africa':'ITA','British East Africa':'UK',
- 'French West Africa':'FRA','French Equatorial Africa':'FRA','Madagascar':'FRA','British West Africa':'UK','Belgian Congo':'BEL','Portuguese Africa':'POR','British Rhodesia':'UK','South Africa':'SAF','United States':'USA','Canada':'CAN','Mexico':'MEX','Brazil':'BRA','Argentina':'ARG','Chile':'CHL','Colombia':'COL','Peru':'PER','Venezuela':'VEN','Paraguay':'PAR','Bolivia':'BOL','Uruguay':'URU','Ecuador':'ECU','Iceland':'ISL'};
+ 'French West Africa':'FRA','French Equatorial Africa':'FRA','Madagascar':'FRA','British West Africa':'UK','Belgian Congo':'BEL','Portuguese Africa':'POR','British Rhodesia':'UK','South Africa':'SAF','United States':'USA','Canada':'CAN','Mexico':'MEX','Brazil':'BRA','Argentina':'ARG','Chile':'CHL','Colombia':'COL','Peru':'PER','Venezuela':'VEN','Guyana':'UK','Suriname':'NED','British Guiana':'UK','Dutch Guiana':'NED','Paraguay':'PAR','Bolivia':'BOL','Uruguay':'URU','Ecuador':'ECU','Iceland':'ISL'};
 const C={
  GER:{n:'Alemanha',l:'Adolf Hitler',t:'Führer',g:['Guderian','von Rundstedt','von Bock','von Manstein','Rommel'],col:'#8d8a7a',f:{h:['#000','#fff','#d22']},cap:[13.4,52.5],ic:60,arm:8,ideo:'Fascismo',fac:'Eixo'},
  UK:{n:'Reino Unido',l:'Neville Chamberlain',t:'Primeiro-ministro',g:['Gort','Ironside','Wavell','Montgomery'],col:'#c9a0a0',f:'uk',cap:[-0.1,51.5],ic:50,arm:3,ideo:'Democracia',fac:'Aliados'},
@@ -427,7 +427,7 @@ function loadMap(){
   for(const f of g.features) if(d3.geoArea(f)>2*Math.PI){ const gm=f.geometry; (gm.type==='Polygon'?[gm.coordinates]:gm.coordinates).forEach(p=>p.forEach(r=>r.reverse())); }
   proj=d3.geoNaturalEarth1().rotate([-15,0]).fitExtent([[10,10],[W-10,H-10]],{type:'FeatureCollection',features:g.features.filter(f=>f.properties.id<374&&f.properties.c[0]<42)}); // mundo inteiro; o enquadramento inicial é a Europa
   path=d3.geoPath(proj);
-  P=g.features.map((f,i)=>{const p=f.properties;return{id:p.id,name:p.name,owner:MAPNAME[p.owner],core:MAPNAME[p.core||p.owner],tier:p.tier,nb:[...p.nb],d:path(f),xy:proj(p.c),ll:p.c,cap:false,tone:0.93+((i*37)%13)/100};});
+  P=g.features.map((f,i)=>{const p=f.properties;return{id:p.id,name:p.name,owner:MAPNAME[p.owner],core:MAPNAME[p.core||p.owner],tier:p.tier,cn:p.cn,nb:[...p.nb],d:path(f),xy:proj(p.c),ll:p.c,cap:false,tone:0.93+((i*37)%13)/100};});
   // segmentos de fronteira compartilhados (para desenhar fronteiras de país e frentes)
   const seg=new Map();
   g.features.forEach((f,i)=>{ const gm=f.geometry; (gm.type==='Polygon'?[gm.coordinates]:gm.coordinates).forEach(poly=>poly.forEach(r=>{
@@ -874,7 +874,10 @@ function navalFight(A,D){ for(let r=0;r<10&&A.ships.length&&D.ships.length;r++){
 // escolta: transportes sem navios de guerra são alvo fácil; com escolta forte, o fogo se divide
 function pickShip(fl,esc){ const w=s=>s.t==='trn'?(esc>=4?.45:esc>=2?.8:esc>=1?1.4:3):1; let tot=0; for(const s of fl.ships) tot+=w(s); let r=Math.random()*tot; for(const s of fl.ships){ r-=w(s); if(r<=0) return s; } return fl.ships[fl.ships.length-1]; }
 const foeHere=f=>fleetsAt(f.z).some(x=>atWar(x.owner,f.owner)&&x.ships.length); // inimigo na mesma zona: dá para atacar sem se mover
-function moveFleet(f,z){ if(f.mp<=0||!(NZ[f.z].nb.includes(z)||(z===f.z&&foeHere(f)))) return false; const from=f.z; f.mp=0;
+// apoio logístico: a frota só opera até 2 zonas de mar de uma costa sua ou de aliado (ou voltando para perto dela)
+const SUP_R=2; function supDist(t,z){ const hs=new Set(); for(const q of P) if(q.sea!==undefined&&allied(t,q.owner)) hs.add(q.sea); let m=99; for(const h of hs){ const d=nzDist(h,z); if(d<m) m=d; } return m; }
+function supOK(f,z){ if(z===f.z) return true; const d=supDist(f.owner,z); return d<=SUP_R||d<supDist(f.owner,f.z); }
+function moveFleet(f,z){ if(f.mp<=0||!(NZ[f.z].nb.includes(z)||(z===f.z&&foeHere(f)))) return false; if(!supOK(f,z)){ if(f.owner===S.me) log('Sem apoio logístico: a frota só se afasta até '+SUP_R+' zonas de um porto seu ou aliado.'); return false; } const from=f.z; f.mp=0;
   const foe=fleetsAt(z).find(x=>atWar(x.owner,f.owner));
   if(foe&&(f.owner===S.me||foe.owner===S.me)&&window.NAVAL&&!NAVAL.active&&!(T&&!T.over&&document.getElementById('tac')&&!document.getElementById('tac').hidden)){ // batalha naval 3D quando você participa
     const me=f.owner===S.me?'a':'d'; NAVAL.start({a:{owner:f.owner,ships:f.ships},d:{owner:foe.owner,ships:foe.ships},me,zone:NZ[z].n,seed:S.turn+z,done:r=>{
@@ -1061,6 +1064,14 @@ let __mvT=0; function mvOn(){ svg.classList.add('mv'); clearTimeout(__mvT); __mv
 function setVB0(){ VB={x:0,y:0,w:1000,h:700}; setVB(); }
 function setVB(){ svg.setAttribute('viewBox',`${VB.x} ${VB.y} ${VB.w} ${VB.h}`); }
 
+
+// ---------- nomes dos países (África, Ásia colonial, América do Sul): aparecem no mapa-múndi quando o dono tem outro nome ----------
+const CNPT={'Morocco':'Marrocos','Western Sahara':'Saara Ocidental','Algeria':'Argélia','Tunisia':'Tunísia','Libya':'Líbia','Egypt':'Egito','Ethiopia':'Etiópia','Eritrea':'Eritreia','Somalia':'Somália','Somaliland':'Somalilândia','Djibouti':'Djibuti','Sudan':'Sudão','South Sudan':'Sudão do Sul','Kenya':'Quênia','Uganda':'Uganda','Tanzania':'Tanzânia','Senegal':'Senegal','Mali':'Mali','Mauritania':'Mauritânia','Niger':'Níger','Guinea':'Guiné','Ivory Coast':'Costa do Marfim','Burkina Faso':'Alto Volta','Benin':'Daomé','Gambia':'Gâmbia','Guinea-Bissau':'Guiné Port.','Chad':'Chade','Central African Republic':'Ubangui-Chari','Gabon':'Gabão','Republic of the Congo':'Congo Francês','Cameroon':'Camarões','Madagascar':'Madagascar','Nigeria':'Nigéria','Ghana':'Costa do Ouro','Sierra Leone':'Serra Leoa','Liberia':'Libéria','Democratic Republic of the Congo':'Congo Belga','Angola':'Angola','Mozambique':'Moçambique','Zimbabwe':'Rodésia do Sul','Zambia':'Rodésia do Norte','Malawi':'Niassalândia','South Africa':'África do Sul','Namibia':'Sudoeste Africano','Botswana':'Bechuanalândia','Lesotho':'Basutolândia','eSwatini':'Suazilândia',
+ 'India':'Índia','Pakistan':'Paquistão','Bangladesh':'Bengala','Nepal':'Nepal','Bhutan':'Butão','Sri Lanka':'Ceilão','Myanmar':'Birmânia','Malaysia':'Malásia','Brunei':'Brunei','Singapore':'Singapura','Vietnam':'Vietnã','Laos':'Laos','Cambodia':'Camboja','Indonesia':'Indonésia','Timor-Leste':'Timor','Papua New Guinea':'Papua','Australia':'Austrália','Syria':'Síria','Lebanon':'Líbano','Israel':'Palestina','Palestine':'Palestina','Jordan':'Transjordânia','Guyana':'Guiana Inglesa','Suriname':'Suriname','French Guiana':'Guiana Francesa','Paraguay':'Paraguai','Bolivia':'Bolívia','Uruguay':'Uruguai','Ecuador':'Equador'};
+function cnLayer(z){ let g=document.getElementById('cn'); if(!g||!g.isConnected){ g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.id='cn'; g.setAttribute('pointer-events','none'); const l=document.getElementById('labels'); l.parentNode.insertBefore(g,l); }
+  if(mode!=='play'||z>2.6||z<.18){ g.innerHTML=''; return; }
+  const by=new Map(); for(const p of P){ if(!p.cn||!CNPT[p.cn]) continue; if(C[p.owner]&&C[p.owner].n===CNPT[p.cn]) continue; let e=by.get(p.cn); if(!e){ e={x:0,y:0,n:0}; by.set(p.cn,e); } e.x+=p.xy[0]; e.y+=p.xy[1]; e.n++; }
+  const fs=Math.max(7,9*z*1.25); g.innerHTML=[...by].map(([k,e])=>`<text x="${(e.x/e.n).toFixed(1)}" y="${(e.y/e.n).toFixed(1)}" font-size="${(fs*(1+Math.min(.5,e.n/20))).toFixed(1)}" text-anchor="middle" fill="#2a2418" fill-opacity=".8" stroke="#f2e7c8" stroke-opacity=".7" stroke-width="${(fs*.12).toFixed(2)}" paint-order="stroke" letter-spacing="${(fs*.12).toFixed(2)}" font-family="Georgia,serif" font-style="italic">${CNPT[k]}</text>`).join(''); }
 // ---------- câmera do mapa: W A S D / setas movem, Q/E (ou +/-) dão zoom ----------
 const PANK=new Set(); let panRaf=0, panT=0;
 function panOn(){ return typeof mode!=='undefined'&&mode==='play'&&document.getElementById('game')&&!document.getElementById('conq')&&(document.getElementById('tac')||{hidden:true}).hidden&&!(window.CINE&&CINE.on)&&!document.querySelector('.modal:not([hidden]),#modal:not([hidden])'); }
@@ -1107,7 +1118,7 @@ function renderMapLayers(){
   const tg=u&&u.mp>0?P[u.prov].nb.filter(j=>canEnter(u.owner,P[j])):[];
   const sfl=S.fleets.find(x=>x.id===selFleet), lt=sfl&&sfl.owner===me?landTargetsF(sfl):[]; // costas onde a frota selecionada pode desembarcar
   document.getElementById('hl').innerHTML=lt.map(j=>`<path d="${P[j].d}" fill="#3a9ad040" stroke="#5ab4e8" stroke-width="1.8" stroke-dasharray="6 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`).join('')+tg.map(j=>`<path class="${atWar(me,P[j].owner)||armiesAt(j).some(x=>atWar(x.owner,me))?'atk':'tgt'}" d="${P[j].d}"/>`).join('');
-  const z=VB.w/1000, us=Math.max(3.2,9*z);
+  const z=VB.w/1000, us=Math.max(3.2,9*z); cnLayer(z);
   if(mode==='pick'){ // escolha: nome grande + bandeira em destaque no centro de cada país
     document.getElementById('units').innerHTML='';
     document.getElementById('labels').innerHTML=Object.keys(C).filter(t=>alive(t)).map(t=>{
@@ -1177,7 +1188,7 @@ function renderMapLayers(){
   document.getElementById('seaN').innerHTML=seaLayer(us,z);
 }
 // zonas de mar: marcador clicável (destaque nas vizinhas da frota selecionada)
-function seaLayer(us,z){ if(mode==='pick') return ''; const f=S.fleets.find(x=>x.id===selFleet), tg=f&&f.owner===S.me&&f.mp>0?[...NZ[f.z].nb,...(foeHere(f)?[f.z]:[])]:[];
+function seaLayer(us,z){ if(mode==='pick') return ''; const f=S.fleets.find(x=>x.id===selFleet), tg=f&&f.owner===S.me&&f.mp>0?[...NZ[f.z].nb.filter(q=>supOK(f,q)),...(foeHere(f)?[f.z]:[])]:[];
   return NZ.map((q,i)=>{ const [x,y]=q.xy, on=tg.includes(i), r=us*(on?1.5:1);
     return `<g onclick="clickSea(${i})" style="cursor:pointer;pointer-events:${on?'auto':'none'}"><circle cx="${x}" cy="${y}" r="${r}" fill="${on?'#ffe27a':'#0b2a3a'}" fill-opacity="${on?.35:.22}" stroke="${on?'#ffe27a':'#cfe6ee'}" stroke-opacity="${on?.95:.5}" stroke-width="${us*.1}" stroke-dasharray="${on?'':us*.3+' '+us*.2}"/>`
       +`<path transform="translate(${x} ${y}) scale(${us/10})" d="M0-6.5a1.7 1.7 0 110 3.4 1.7 1.7 0 010-3.4zM-.9-3v6.2a4 4 0 01-3.8-2.6l-1.2.7 2-3.6 1.6 1.2-.9.7a2.4 2.4 0 002.3 1.5 2.4 2.4 0 002.3-1.5l-.9-.7 1.6-1.2 2 3.6-1.2-.7a4 4 0 01-3.8 2.6V-3z" fill="#dff1f6" fill-opacity=".7" pointer-events="none"/>`
