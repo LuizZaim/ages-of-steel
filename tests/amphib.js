@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),path=require('path');
 const D=process.env.CDN_DIR||'./cdn';
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1400,height:800}});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.route(/cdn\.jsdelivr\.net\/npm\//,r=>{const u=r.request().url().replace(/.*\/npm\//,'').replace(/@[\d.]+/,'');r.fulfill({path:path.join(D,'cdn','node_modules',u)});});
+await p.route(/cdn\.jsdelivr\.net\/npm\//,r=>{const u=r.request().url().replace(/.*\/npm\//,'').replace(/@[\d.]+/,'');r.fulfill({path:path.join(D,'node_modules',u)});});
 await p.goto('file://'+path.resolve(__dirname,'..','index.html'));await p.waitForTimeout(1500);
 const R=await p.evaluate(async()=>{ const out=[]; const ok=(n,c,x)=>out.push((c?'✔ ':'✘ FALHA ')+n+(x!==undefined?' ['+x+']':''));
  const fresh=(t)=>{ initWorld(); newGame(t); closeModal&&closeModal(); window.__mute=true; };
