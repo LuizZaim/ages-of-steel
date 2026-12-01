@@ -299,12 +299,12 @@ header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{co
 <style>.ic{vertical-align:-3px;margin-right:6px}</style>
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
-<script src="provinces.js?v=2"></script>
+<script src="provinces.js?v=3"></script>
 <script src="eco.js?v=13"></script>
 <script src="vis.js?v=1"></script>
-<script src="generals.js?v=2"></script>
+<script src="generals.js?v=3"></script>
 <script src="save.js?v=4"></script>
-<script src="naval.js?v=4"></script>
+<script src="naval.js?v=5"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -320,7 +320,8 @@ const MAPNAME={'Germany':'GER','Czechoslovakia':'GER','United Kingdom':'UK','Fra
  // mundo: Ásia, Oriente Médio, Oceania e Américas (colônias pertencem à metrópole de 1939)
  'Mongolia':'MON','Japan':'JPN','Korea':'JPN','Taiwan':'JPN','Manchukuo':'JPN','Japanese China':'JPN','China':'CHN','Thailand':'THA','Afghanistan':'AFG','Iran':'IRN',
  'Saudi Arabia':'SAU','Iraq':'IRQ','French Levant':'FRA','British Mandates':'UK','British India':'UK','Burma':'UK','Malaya':'UK','Indochina':'FRA','Dutch East Indies':'NED',
- 'Philippines':'USA','Australia':'AUS','United States':'USA','Canada':'CAN','Mexico':'MEX','Brazil':'BRA','Argentina':'ARG','Chile':'CHL','Colombia':'COL','Peru':'PER','Venezuela':'VEN','Iceland':'ISL'};
+ 'Philippines':'USA','Australia':'AUS','French Morocco':'FRA','French Algeria':'FRA','French Tunisia':'FRA','Libya':'ITA','British Egypt':'UK','Italian East Africa':'ITA','British East Africa':'UK',
+ 'French West Africa':'FRA','French Equatorial Africa':'FRA','Madagascar':'FRA','British West Africa':'UK','Belgian Congo':'BEL','Portuguese Africa':'POR','British Rhodesia':'UK','South Africa':'SAF','United States':'USA','Canada':'CAN','Mexico':'MEX','Brazil':'BRA','Argentina':'ARG','Chile':'CHL','Colombia':'COL','Peru':'PER','Venezuela':'VEN','Iceland':'ISL'};
 const C={
  GER:{n:'Alemanha',l:'Adolf Hitler',t:'Führer',g:['Guderian','von Rundstedt','von Bock','von Manstein','Rommel'],col:'#8d8a7a',f:{h:['#000','#fff','#d22']},cap:[13.4,52.5],ic:60,arm:8,ideo:'Fascismo',fac:'Eixo'},
  UK:{n:'Reino Unido',l:'Neville Chamberlain',t:'Primeiro-ministro',g:['Gort','Ironside','Wavell','Montgomery'],col:'#c9a0a0',f:'uk',cap:[-0.1,51.5],ic:50,arm:3,ideo:'Democracia',fac:'Aliados'},
@@ -367,9 +368,10 @@ const C={
  COL:{n:'Colômbia',l:'Eduardo Santos',t:'Presidente',g:['Ospina'],col:'#e3d27a',f:{h:['#fcd116','#fcd116','#003893','#ce1126']},cap:[-74.07,4.71],ic:2,arm:1,ideo:'Democracia'},
  PER:{n:'Peru',l:'Manuel Prado',t:'Presidente',g:['Odría'],col:'#d8a0a8',f:{v:['#d91023','#fff','#d91023']},cap:[-77.03,-12.05],ic:2,arm:1,ideo:'Autoritarismo'},
  VEN:{n:'Venezuela',l:'López Contreras',t:'Presidente',g:['Medina'],col:'#c9d27a',f:{h:['#ffcc00','#00247d','#cf142b']},cap:[-66.9,10.5],ic:2,arm:1,ideo:'Autoritarismo'},
- ISL:{n:'Islândia',l:'Hermann Jónasson',t:'Primeiro-ministro',g:[],col:'#b7d0e0',f:{nordic:['#02529c','#fff','#dc1e35']},cap:[-21.9,64.15],ic:1,arm:0,ideo:'Democracia'},
+ SAF:{n:'África do Sul',l:'Jan Smuts',t:'Primeiro-ministro',g:['Brink','Pienaar','Klopper','Dan Pienaar'],col:'#e0b87a',f:{h:['#e8742c','#fff','#003b8e']},cap:[28.19,-25.75],ic:10,arm:3,ideo:'Democracia',fac:'Aliados'},
+ ISL:{n:'Islândia',l:'Hermann Jónasson',t:'Primeiro-ministro',g:[],col:'#b7d0e0',f:{nordic:['#02529c','#fff','#dc1e35']},cap:[-21.9,64.15],ic:1,arm:1,ideo:'Democracia'},
 };
-const CAPNAME={GER:'Berlim',UK:'Londres',FRA:'Paris',ITA:'Roma',URS:'Moscou',POL:'Varsóvia',ESP:'Madri',POR:'Lisboa',IRL:'Dublin',BEL:'Bruxelas',NED:'Amsterdã',LUX:'Luxemburgo',SUI:'Berna',DEN:'Copenhague',NOR:'Oslo',SWE:'Estocolmo',FIN:'Helsinque',EST:'Tallinn',LAT:'Riga',LIT:'Kaunas',SVK:'Bratislava',HUN:'Budapeste',ROM:'Bucareste',YUG:'Belgrado',BUL:'Sófia',GRE:'Atenas',TUR:'Ancara',JPN:'Tóquio',CHN:'Chongqing',USA:'Washington',CAN:'Ottawa',AUS:'Camberra',MON:'Ulã Bator',THA:'Bangcoc',AFG:'Cabul',IRN:'Teerã',SAU:'Riad',IRQ:'Bagdá',MEX:'Cidade do México',BRA:'Rio de Janeiro',ARG:'Buenos Aires',CHL:'Santiago',COL:'Bogotá',PER:'Lima',VEN:'Caracas',ISL:'Reykjavik'};
+const CAPNAME={GER:'Berlim',UK:'Londres',FRA:'Paris',ITA:'Roma',URS:'Moscou',POL:'Varsóvia',ESP:'Madri',POR:'Lisboa',IRL:'Dublin',BEL:'Bruxelas',NED:'Amsterdã',LUX:'Luxemburgo',SUI:'Berna',DEN:'Copenhague',NOR:'Oslo',SWE:'Estocolmo',FIN:'Helsinque',EST:'Tallinn',LAT:'Riga',LIT:'Kaunas',SVK:'Bratislava',HUN:'Budapeste',ROM:'Bucareste',YUG:'Belgrado',BUL:'Sófia',GRE:'Atenas',TUR:'Ancara',JPN:'Tóquio',CHN:'Chongqing',USA:'Washington',CAN:'Ottawa',AUS:'Camberra',MON:'Ulã Bator',THA:'Bangcoc',AFG:'Cabul',IRN:'Teerã',SAU:'Riad',IRQ:'Bagdá',MEX:'Cidade do México',BRA:'Rio de Janeiro',ARG:'Buenos Aires',CHL:'Santiago',COL:'Bogotá',PER:'Lima',VEN:'Caracas',ISL:'Reykjavik',SAF:'Pretória'};
 // Divisões: ataque, defesa, vida, velocidade (províncias/turno)
 const UNITS={
  inf:{n:'Infantaria',s:'INF',atk:2,def:3,hp:10,spd:1,cost:40,time:1},
@@ -406,9 +408,10 @@ const NZ=[{n:'Atlântico Norte',c:[-17,50],nb:[1,2,3]},{n:'Golfo da Biscaia',c:[
  {n:'Atlântico Central',c:[-40,33],nb:[0,6,12,13,25]},{n:'Mar do Caribe',c:[-75,20],nb:[11,13,23,25]},{n:'Atlântico Sul',c:[-28,-20],nb:[11,12,14,24]},{n:'Oceano Índico',c:[70,-12],nb:[13,15,16,20,26]},
  {n:'Mar Arábico',c:[62,16],nb:[8,14]},{n:'Baía de Bengala',c:[88,12],nb:[14,17]},{n:'Mar do Sul da China',c:[112,12],nb:[16,18,19,20]},{n:'Mar Amarelo e do Japão',c:[127,36],nb:[17,19,22]},
  {n:'Pacífico Oeste',c:[150,22],nb:[17,18,20,21,22]},{n:'Mar das Índias Orientais',c:[122,-4],nb:[14,17,19,21,26]},{n:'Mar de Coral',c:[158,-18],nb:[19,20,23,26]},{n:'Pacífico Norte',c:[-172,50],nb:[18,19,23]},
- {n:'Pacífico Leste',c:[-128,28],nb:[12,21,22,24]},{n:'Pacífico Sul',c:[-82,-25],nb:[13,23]},{n:'Costa Leste dos EUA',c:[-62,38],nb:[0,11,12]},{n:'Austrália Sul',c:[125,-38],nb:[14,20,21]}];
-NZ[0].nb.push(11,25); NZ[6].nb.push(11); NZ[8].nb.push(15); // Gibraltar e Suez ligam o Atlântico, o Mediterrâneo e o Índico
-const SEAS=[['OCEANO ATLÂNTICO',-17,47,14],['MAR DO NORTE',3,56.5,9],['MAR MEDITERRÂNEO',17,35.3,11],['MAR NEGRO',34,43.3,9],['MAR BÁLTICO',19.5,57.3,7],['MAR DA NORUEGA',2,66,9],['MAR TIRRENO',11.5,40,6],['MAR EGEU',25,38.8,6],['OCEANO ÍNDICO',72,-12,14],['OCEANO PACÍFICO',150,18,14],['OCEANO PACÍFICO',-138,22,14],['OCEANO ATLÂNTICO',-30,-12,12],['MAR DA CHINA',112,12,7],['MAR DO CARIBE',-75,20,6],['MAR ARÁBICO',62,16,6]];
+ {n:'Pacífico Leste',c:[-128,28],nb:[12,21,22,24]},{n:'Pacífico Sul',c:[-82,-25],nb:[13,23]},{n:'Costa Leste dos EUA',c:[-62,38],nb:[0,11,12]},{n:'Austrália Sul',c:[125,-38],nb:[14,20,21]},
+ {n:'Atlântico Tropical',c:[-18,8],nb:[11,13,29]},{n:'Mar Vermelho',c:[38,19],nb:[8,15]},{n:'Cabo da Boa Esperança',c:[14,-34],nb:[13,14,27]},{n:'Canal de Moçambique',c:[42,-17],nb:[14,29]}];
+NZ[0].nb.push(11,25); NZ[6].nb.push(11); NZ[8].nb.push(28); NZ[15].nb=[28,14]; NZ[11].nb.push(27); NZ[13].nb.push(27,29); NZ[14].nb.push(29,30); // Gibraltar e Suez ligam o Atlântico, o Mediterrâneo e o Índico
+const SEAS=[['OCEANO ATLÂNTICO',-17,47,14],['MAR DO NORTE',3,56.5,9],['MAR MEDITERRÂNEO',17,35.3,11],['MAR NEGRO',34,43.3,9],['MAR BÁLTICO',19.5,57.3,7],['MAR DA NORUEGA',2,66,9],['MAR TIRRENO',11.5,40,6],['MAR EGEU',25,38.8,6],['OCEANO ÍNDICO',72,-12,14],['OCEANO PACÍFICO',150,18,14],['OCEANO PACÍFICO',-138,22,14],['OCEANO ATLÂNTICO',-30,-12,12],['MAR DA CHINA',112,12,7],['MAR DO CARIBE',-75,20,6],['MAR ARÁBICO',62,16,6],['MAR VERMELHO',38,19,4],['GOLFO DA GUINÉ',-2,2,6]];
 
 // =================== MAPA ===================
 let P=[], proj, path, VB, BORD={};
@@ -434,6 +437,8 @@ function loadMap(){
     if(best[2]>130) continue; // longe demais: só por mar (transportes)
     link(best[0],best[1]); main.push(...c); c.done=true; ch=true; } }
   linkNearest('UK','FRA'); linkNearest('SWE','DEN');
+  { const nearP=([x,y])=>{ const [px,py]=proj([x,y]); let b=null,bd=1e9; for(const q of P){ const d=Math.hypot(q.xy[0]-px,q.xy[1]-py); if(d<bd){bd=d;b=q;} } return b; };
+    for(const [A,B] of [[[13.2,32.9],[14,37.1]],[[10.2,36.8],[12.5,37.8]],[[20,32.1],[24.9,35.3]],[[-5.8,35.7],[-6.3,36.5]],[[-0.6,35.7],[-2.4,36.8]],[[2.9,36.7],[2.7,39.5]]]){ const a=nearP(A), b=nearP(B); if(a&&b&&a!==b) link(a.id,b.id); } } // comboios pelo Mediterrâneo
   for(const t in C){ let best=P.find((p,i)=>p.owner===t&&d3.geoContains(g.features[i],C[t].cap));
     if(!best){ let m=1e9; for(const p of P) if(p.owner===t){const d=Math.hypot(p.ll[0]-C[t].cap[0],p.ll[1]-C[t].cap[1]); if(d<m){m=d;best=p;}} }
     if(best){best.cap=t; best.name=CAPNAME[t]; best.xy=proj(C[t].cap); C[t].capProv=best.id;} }
@@ -492,11 +497,15 @@ const HIST={GER:[[16.5,53.8],[20.5,54],[17.5,51],[19,49.6],[7.5,49.5],[6.8,51.2]
  MON:[[106.9,47.9]], THA:[[100.5,13.75],[99,18.8],[102.8,16.4]], AFG:[[69.2,34.5]], IRN:[[51.4,35.7],[48.3,31.3],[59.6,36.3]], SAU:[[46.7,24.7]], IRQ:[[44.4,33.3],[47.8,30.5]],
  AUS:[[151.2,-33.9],[144.9,-37.8],[115.9,-31.9]],
  USA:[[-77,38.9],[-122.4,37.8],[-95.4,29.8],[-157.9,21.3]], CAN:[[-79.4,43.7],[-73.6,45.5]], MEX:[[-99.1,19.4],[-100.3,25.7]],
- BRA:[[-43.2,-22.9],[-46.6,-23.5],[-51.2,-30]], ARG:[[-58.4,-34.6],[-64.2,-31.4]], CHL:[[-70.7,-33.4]], COL:[[-74.1,4.7]], PER:[[-77,-12]], VEN:[[-66.9,10.5]]};
+ BRA:[[-43.2,-22.9],[-46.6,-23.5],[-51.2,-30]], ARG:[[-58.4,-34.6],[-64.2,-31.4]], CHL:[[-70.7,-33.4]], COL:[[-74.1,4.7]], PER:[[-77,-12]], VEN:[[-66.9,10.5]], SAF:[[28.2,-25.7],[18.4,-33.9],[31,-29.9]], ISL:[[-21.9,64.15]]};
 HIST.URS.push([131.9,43.1],[135,48.5],[113.5,52],[92.9,56],[69.2,41.3],[49.9,40.4],[73,55]); // Extremo Oriente (Khalkhin Gol), Sibéria, Ásia Central, Cáucaso
 // guarnições coloniais de 1939: [dono, [lon,lat], divisões]
 const GARR=[['UK',[77.2,28.6],'inf,inf,inf'],['UK',[72.8,19.1],'inf,inf'],['UK',[88.4,22.6],'inf,inf'],['UK',[103.8,1.35],'inf,inf,art'],['UK',[96.2,16.8],'inf,inf'],['UK',[35.2,31.8],'inf,inf'],
- ['FRA',[105.8,21],'inf,inf,inf'],['FRA',[106.7,10.8],'inf,inf'],['FRA',[36.3,33.5],'inf,inf'],['NED',[106.8,-6.2],'inf,inf,inf'],['NED',[112.7,-7.3],'inf,inf'],['USA',[121,14.6],'inf,inf,inf']];
+ ['FRA',[105.8,21],'inf,inf,inf'],['FRA',[106.7,10.8],'inf,inf'],['FRA',[36.3,33.5],'inf,inf'],['NED',[106.8,-6.2],'inf,inf,inf'],['NED',[112.7,-7.3],'inf,inf'],['USA',[121,14.6],'inf,inf,inf'],
+ // África (1939): guarnições italianas na Líbia e no Leste Africano, britânicas no Egito, francesas no Magrebe
+ ['ITA',[13.2,32.9],'inf,inf,inf,art'],['ITA',[20,32.1],'inf,inf,inf,art'],['ITA',[22.6,32.8],'inf,inf'],['ITA',[38.7,9],'inf,inf,inf'],['ITA',[38.9,15.3],'inf,inf'],['ITA',[45.3,2],'inf'],
+ ['UK',[31.2,30.1],'inf,inf,inf'],['UK',[29.9,31.2],'inf,inf'],['UK',[32.5,15.6],'inf'],['UK',[36.8,-1.3],'inf,inf'],['UK',[3.4,6.5],'inf'],
+ ['FRA',[3,36.7],'inf,inf,inf'],['FRA',[10.2,36.8],'inf,inf'],['FRA',[-7.6,33.6],'inf,inf'],['FRA',[-17.4,14.7],'inf'],['FRA',[47.5,-18.9],'inf'],['BEL',[15.3,-4.3],'inf,inf']];
 function nearOwn(t,[x,y]){ let b=null,bd=1e9; for(const p of owned(t)){const d=(p.ll[0]-x)**2+(p.ll[1]-y)**2; if(d<bd){bd=d;b=p;}} return b; }
 function initWorld(){
   S={me:null,month:8,year:1939,turn:0,wars:new Set(),dead:new Set(),armies:[],gens:[],queue:[],builds:[],ctry:{},fx:[],fleets:[],fid:1,axisActive:false};
@@ -515,7 +524,7 @@ function initWorld(){
       if(k<Math.min(C[t].g.length,Math.ceil(C[t].arm/2)+ (big?1:0))) addGen(t,C[t].g[k],at);
     }
   }
-  ['POL','UK','FRA','AUS'].forEach(t=>S.wars.add(key('GER',t))); S.wars.add(key('JPN','CHN')); // Japão já está em guerra com a China desde 1937
+  ['POL','UK','FRA','AUS','SAF'].forEach(t=>S.wars.add(key('GER',t))); S.wars.add(key('JPN','CHN')); // Japão já está em guerra com a China desde 1937
   for(const [t,pt,l] of GARR) if(C[t]&&!S.dead.has(t)){ const at=nearOwn(t,pt); if(at) addArmy(t,at.id,l.split(',')); }
   // frotas de 1939 (aproximadas): [zona, navios]
   const NSTART={UK:[[2,'bb,bb,cru,cru,cru,dd,dd,dd,sub'],[0,'bb,cru,dd,dd,trn'],[17,'cru,cru,dd,dd,sub'],[14,'cru,dd,dd']],GER:[[5,'cru,cru,dd,dd,dd,trn'],[0,'sub,sub,sub,sub,sub']],FRA:[[1,'bb,cru,cru,dd,dd,dd,sub'],[6,'cru,dd,dd,sub'],[17,'cru,dd,sub']],ITA:[[7,'bb,bb,cru,cru,cru,dd,dd,dd,sub,sub,sub,trn']],
@@ -1001,7 +1010,7 @@ function setVB(){ svg.setAttribute('viewBox',`${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
 function focus([x,y]){ VB={x:x-250,y:y-175,w:500,h:350}; setVB(); }
 
 function render(){ document.getElementById('game').dataset.mode=mode; renderMapLayers(); if(mode==='pick'){ const a=document.getElementById('advisor'); if(a) a.hidden=true; return renderPick(); } renderHeader(); renderPanel(); renderAdvisor(); }
-const REGIONS=[['Europa',['GER','UK','FRA','ITA','URS','POL','ESP','POR','IRL','BEL','NED','LUX','SUI','DEN','NOR','SWE','FIN','EST','LAT','LIT','SVK','HUN','ROM','YUG','BUL','GRE','TUR','ISL']],['Ásia e Oriente Médio',['JPN','CHN','MON','THA','AFG','IRN','IRQ','SAU']],['Oceania',['AUS']],['Américas',['USA','CAN','MEX','BRA','ARG','CHL','COL','PER','VEN']]];
+const REGIONS=[['Europa',['GER','UK','FRA','ITA','URS','POL','ESP','POR','IRL','BEL','NED','LUX','SUI','DEN','NOR','SWE','FIN','EST','LAT','LIT','SVK','HUN','ROM','YUG','BUL','GRE','TUR','ISL']],['Ásia e Oriente Médio',['JPN','CHN','MON','THA','AFG','IRN','IRQ','SAU']],['Oceania',['AUS']],['África',['SAF']],['Américas',['USA','CAN','MEX','BRA','ARG','CHL','COL','PER','VEN']]];
 function pickList(){ return REGIONS.map(([r,l])=>`<h3>${r}</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${l.filter(t=>C[t]).map(t=>`<button title="${C[t].n}" style="display:flex;gap:6px;align-items:center;padding:4px 8px" onclick="pickSel='${t}';renderPick();focus(P[C['${t}'].capProv].xy)">${flag(t,20,13)}<span>${C[t].n}</span></button>`).join('')}</div>`).join(''); }
 function renderPick(){
   document.getElementById('me').innerHTML='<b style="font-family:Georgia;font-size:15px;color:var(--gold)">Escolha sua nação</b> <small>— clique num país no mapa</small>';
@@ -1456,7 +1465,7 @@ const WXF={clear:{n:'Céu limpo',sight:1,spd:1},rain:{n:'Chuva',sight:.8,spd:.88
 function pickEnv(p){
   const ll=p.ll||[15,50], lon=ll[0], lat=ll[1], m=S.month||0, winter=m===11||m<=1;
   let h=(p.id*7351+(S.turn||0)*131+(S.year||1939)*17)%233280; const rr=()=>{h=(h*9301+49297)%233280;return h/233280;};
-  const wide=lon<-30||lon>=95||lat<-12, bio=(lat>=60||(winter&&lat>=44))?'snow':(lat<28&&lat>-15&&((lon>=92&&lon<135)||(lon>-82&&lon<-40)))?'jungle':wide?((lon>-112&&lon<-96&&lat>28&&lat<52)||(lon>=95&&lon<125&&lat>36&&lat<50)?'steppe':'temperate'):lat<41?'dry':(lon>24&&lat>44&&lat<53)?'steppe':'temperate', q=rr();
+  const wide=lon<-30||lon>=95||lat<-12, bio=(lat>=60||(winter&&lat>=44))?'snow':(lat<28&&lat>-15&&((lon>=92&&lon<135)||(lon>-82&&lon<-40)))||(lat<8&&lat>-8&&lon>8&&lon<32)?'jungle':wide?((lon>-112&&lon<-96&&lat>28&&lat<52)||(lon>=95&&lon<125&&lat>36&&lat<50)?'steppe':'temperate'):lat<41?'dry':(lon>24&&lat>44&&lat<53)?'steppe':'temperate', q=rr();
   let wx='clear'; if(q<.14) wx='night'; else if(q<.30) wx=bio==='snow'?'snow':'rain'; else if(q<.37) wx='fog'; else if(bio==='snow'&&q<.6) wx='snow';
   const f=WXF[wx]; return {bio,wx,wn:f.n,bn:BIO[bio].n,sight:f.sight,spd:f.spd*(bio==='snow'?.92:1)}; }
 // neblina é passageira: começa fechada e some em ~90 s

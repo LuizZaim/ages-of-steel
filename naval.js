@@ -24,7 +24,7 @@ function boom(vol,low){ try{ const AC=window.AudioContext||window.webkitAudioCon
 // ---------- modelos ----------
 function hullGeo(L,B,h,bow){ const s=new THREE.Shape(), b=B/2; s.moveTo(-L/2,-b*.78); s.lineTo(-L/2,b*.78); s.bezierCurveTo(-L*.2,b*1.08,L*.2,b*1.02,L/2,0); s.bezierCurveTo(L*.2,-b*1.02,-L*.2,-b*1.08,-L/2,-b*.78);
   const g=new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:false,curveSegments:10}); g.rotateX(-Math.PI/2); return g; }
-function mkShip(type,owner){ const d=SH[type], L=d.len, B=d.beam, g=new THREE.Group(), col=(window.C&&C[owner]&&C[owner].col)||'#777';
+function mkShip(type,owner){ const d=SH[type], L=d.len, B=d.beam, g=new THREE.Group(), col=(typeof C!=='undefined'&&C[owner]&&C[owner].col)||'#777';
   const M=(c,r=.7,m=.2)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m}), grey=M(0x5d676e,.8,.2), dark=M(0x2c3338,.85,.25), red=M(0x5a2420,.9,0), wood=M(0x8b7a58,.9,0), accent=M(col,.6,.1);
   const T={turrets:[],mz:[]}; const add=(geo,m,x,y,z,p=g)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); p.add(o); return o; };
   if(type==='sub'){ const hull=add(new THREE.CylinderGeometry(B/2,B/2,L*.82,14).rotateZ(Math.PI/2),dark,0,0,0); hull.scale.set(1,1,.9); add(new THREE.SphereGeometry(B/2,14,10),dark,L*.41,0,0).scale.set(1.3,1,.9); add(new THREE.SphereGeometry(B/2,14,10),dark,-L*.41,0,0).scale.set(1.7,1,.9);
@@ -136,7 +136,7 @@ const CSS=`#nav3d{position:fixed;inset:0;z-index:8;background:#06141c;font-famil
 #nav3d .help{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);font-size:12px;background:#000a;padding:6px 12px;border-radius:6px;max-width:92%;text-align:center;pointer-events:none}
 #nav3d .log{position:absolute;left:12px;top:78px;font-size:12px;display:flex;flex-direction:column;gap:3px;pointer-events:none}#nav3d .log span{background:#000a;padding:3px 8px;border-radius:4px;animation:nvf 7s forwards}@keyframes nvf{0%,85%{opacity:1}100%{opacity:0}}
 #nav3d .end{position:absolute;inset:0;background:#000b;display:flex;align-items:center;justify-content:center}#nav3d .end div{background:#1b1709;border:2px solid #8a6d2a;border-radius:8px;padding:22px 30px;text-align:center;min-width:260px}#nav3d .end h2{font:700 30px Georgia,serif;margin:0 0 8px;letter-spacing:.08em}`;
-function hud(){ const el=ST.ui; const T=ST, nm=s=>(window.C&&C[T.cfg[s].owner]?C[T.cfg[s].owner].n:s);
+function hud(){ const el=ST.ui; const T=ST, nm=s=>(typeof C!=='undefined'&&C[T.cfg[s].owner]?C[T.cfg[s].owner].n:s);
   el.innerHTML=`<div class="top"><div class="side"><b id="nvA"></b><div class="bar"><i id="nvAb"></i></div><small id="nvAs"></small></div><div class="mid"><b>${T.cfg.zone||'Batalha naval'}</b><br>${T.wx.n} · <span id="nvT">0:00</span></div><div class="side r"><b id="nvD"></b><div class="bar"><i id="nvDb"></i></div><small id="nvDs"></small></div></div>
   <div class="log" id="nvLog"></div><div class="help" id="nvHelp">Arraste para selecionar · clique na água: move o grupo · botão direito arrastado: desenha a linha · clique no inimigo: ataca · WASD/setas: câmera · Q/E: girar · roda: zoom · espaço: pausa</div>
   <div class="bot"><button id="nvP">⏸ Pausar</button><button id="nvS1">x1</button><button id="nvS2" class="on">x2</button><button id="nvS4">x4</button><button id="nvCam">🎥 Câmera automática</button><button id="nvAll">Selecionar todos</button><button id="nvFlee">↩ Retirar frota</button><button id="nvAuto">⏩ Resolver automático</button></div>`;

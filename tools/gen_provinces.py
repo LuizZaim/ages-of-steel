@@ -56,6 +56,22 @@ GROUPS = [
  ('Peru',                ['Peru'], 3, False),
  ('Venezuela',           ['Venezuela'], 3, False),
  ('Iceland',             ['Iceland'], 1, False),
+ # África da Segunda Guerra: Norte da África, Chifre, África Oriental/Ocidental, Madagascar, África do Sul
+ ('French Morocco',      ['Morocco','Western Sahara'], 3, False),
+ ('French Algeria',      ['Algeria'], 4, False),
+ ('French Tunisia',      ['Tunisia'], 1, False),
+ ('Libya',               ['Libya'], 4, False),
+ ('British Egypt',       ['Egypt'], 4, False),
+ ('Italian East Africa', ['Ethiopia','Eritrea','Somalia','Somaliland','Djibouti'], 5, False),
+ ('British East Africa', ['Sudan','South Sudan','Kenya','Uganda','Tanzania'], 6, False),
+ ('French West Africa',  ['Senegal','Mali','Mauritania','Niger','Guinea','Ivory Coast','Burkina Faso','Benin','Gambia','Guinea-Bissau'], 5, False),
+ ('French Equatorial Africa', ['Chad','Central African Republic','Gabon','Republic of the Congo','Cameroon'], 3, False),
+ ('Madagascar',          ['Madagascar'], 1, False),
+ ('British West Africa', ['Nigeria','Ghana','Sierra Leone','Liberia'], 3, False),
+ ('Belgian Congo',       ['Democratic Republic of the Congo'], 3, False),
+ ('Portuguese Africa',   ['Angola','Mozambique'], 3, False),
+ ('British Rhodesia',    ['Zimbabwe','Zambia','Malawi'], 2, False),
+ ('South Africa',        ['South Africa','Namibia','Botswana','Lesotho','eSwatini'], 5, False),
 ]
 # A China de 1939: Manchúria e litoral norte ocupados pelo Japão (regra pelo centro da província: lon, lat)
 def china_owner(c):
@@ -68,6 +84,9 @@ def china_owner(c):
 base = open(os.path.join(ROOT, 'tools', 'provinces.base.js'), encoding='utf-8').read()
 BASE = json.loads(base[base.index('{'):base.rindex('}') + 1])
 feats = BASE['features']
+# correção do mapa antigo: a província de Odessa era da Romênia, mas em 1939 pertencia à URSS
+for _f in feats:
+    if _f['properties']['name'] == 'Odessa': _f['properties']['owner'] = 'USSR'
 old_geoms = [shape(f['geometry']) for f in feats]
 old_union = unary_union([g.buffer(0.03) for g in old_geoms])
 
