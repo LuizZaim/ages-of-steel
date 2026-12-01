@@ -1,6 +1,6 @@
 // Salvar/carregar partida: local (navegador) + nuvem opcional (Cloudflare Worker em ../worker).
 (function(){
-const SLOTS=['auto','1','2','3'], VER=1, LS='aos_save_', CODE_KEY='aos_code';
+const SLOTS=['auto','1','2','3'], VER=2, LS='aos_save_', CODE_KEY='aos_code';
 const ok=s=>SLOTS.includes(String(s));
 function pack(S,P,C,nextId){
   const s=Object.assign({},S,{wars:[...S.wars],dead:[...S.dead],pending:undefined});
@@ -33,5 +33,5 @@ const cloud={
   async list(){ if(!this.url) return null; try{ const r=await fetch(`${this.url}/save/${this.code()}`); return r.ok?await r.json():null; }catch(e){ return null; } },
   async get(slot){ if(!this.url||!ok(slot)) return null; try{ const r=await fetch(`${this.url}/save/${this.code()}/${slot}`); return r.ok?await r.json():null; }catch(e){ return null; } }
 };
-globalThis.SAVE={SLOTS,pack,unpack,meta,local,cloud};
+globalThis.SAVE={SLOTS,VER,pack,unpack,meta,local,cloud};
 })();

@@ -1,7 +1,7 @@
 // Generais: limite histórico por país e reservas de oficiais (lógica pura). Usado por index.html.
 (function(){
 // quantos generais/comandantes de exército cada país pôde ter ao mesmo tempo (aprox. histórica)
-const CAP={GER:22,URS:26,UK:16,FRA:13,ITA:14,POL:9,ESP:8,POR:4,IRL:2,BEL:5,NED:4,LUX:1,SUI:3,DEN:2,NOR:3,SWE:5,FIN:7,EST:2,LAT:2,LIT:3,SVK:3,HUN:7,ROM:8,YUG:8,BUL:6,GRE:7,TUR:9};
+const CAP={GER:22,URS:26,UK:16,FRA:13,ITA:14,POL:9,ESP:8,POR:4,IRL:2,BEL:5,NED:4,LUX:1,SUI:3,DEN:2,NOR:3,SWE:5,FIN:7,EST:2,LAT:2,LIT:3,SVK:3,HUN:7,ROM:8,YUG:8,BUL:6,GRE:7,TUR:9,JPN:20,CHN:18,USA:20,CAN:5,AUS:6,BRA:4,ARG:3,IRN:4,MEX:3,SAF:4};
 // oficiais históricos além dos já nomeados no jogo (ordem = ordem em que vão sendo promovidos)
 const POOL={
  GER:['Hoth','von Kluge','List','von Leeb','von Reichenau','Busch','von Kleist','Model','Paulus','Hoepner','von Weichs','Kesselring','Student','Dietrich','Balck','von Küchler','Blaskowitz','Heinrici','Schörner'],

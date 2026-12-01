@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Gera as províncias dos países novos (Ásia, Oriente Médio, Américas, Islândia) e as acrescenta a provinces.js.
+
+Fonte: Natural Earth (domínio público): fronteiras de países 50m e cidades 10m (nomes das províncias = maior cidade dentro dela).
+Uso:  python3 tools/gen_provinces.py [pasta_de_cache]      (baixa os dados na primeira vez; precisa de shapely e numpy)
+O script parte de tools/provinces.base.js (as 374 províncias originais da Europa) e grava provinces.js.
+"""
+import json, math, os, sys, urllib.request
+import numpy as np
+import shapely
+from shapely.geometry import shape, mapping, Point, MultiPoint, Polygon, MultiPolygon, box
+from shapely.ops import unary_union
+from shapely import affinity, STRtree
+from shapely.geometry.polygon import orient
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CACHE = sys.argv[1] if len(sys.argv) > 1 else '/tmp/ne'
+os.makedirs(CACHE, exist_ok=True)
+RAW = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/'
+def get(name):
+    p = os.path.join(CACHE, name)
+    if not os.path.exists(p):
+        req = urllib.request.Request(RAW + name, headers={'User-Agent': 'AgesOfSteelGame/1.0'})
+        open(p, 'wb').write(urllib.request.urlopen(req, timeout=120).read())
+    return json.load(open(p, encoding='utf-8'))
+
+# (rótulo do dono no mapa, países Natural Earth, nº de províncias, só o que está fora das províncias antigas?)
+GROUPS = [
+ ('USSR',                ['Russia','Kazakhstan','Uzbekistan','Turkmenistan','Kyrgyzstan','Tajikistan','Georgia','Armenia','Azerbaijan'], 24, True),
+ ('Mongolia',            ['Mongolia'], 4, False),
+ ('Japan',               ['Japan'], 8, False),
+ ('Korea',               ['South Korea','North Korea'], 3, False),
+ ('Taiwan',              ['Taiwan'], 1, False),
+ ('China',               ['China'], 24, False),
+ ('Thailand',            ['Thailand'], 4, False),
+ ('Afghanistan',         ['Afghanistan'], 3, False),
+ ('Iran',                ['Iran'], 6, False),
+ ('Saudi Arabia',        ['Saudi Arabia'], 4, False),
+ ('Iraq',                ['Iraq'], 3, False),
+ ('French Levant',       ['Syria','Lebanon'], 2, False),
+ ('British Mandates',    ['Israel','Palestine','Jordan'], 2, False),
+ ('British India',       ['India','Pakistan','Bangladesh','Nepal','Bhutan','Sri Lanka'], 14, False),
+ ('Burma',               ['Myanmar'], 4, False),
+ ('Malaya',              ['Malaysia','Brunei','Singapore'], 3, False),
+ ('Indochina',           ['Vietnam','Laos','Cambodia'], 5, False),
+ ('Dutch East Indies',   ['Indonesia','Timor-Leste'], 8, False),
+ ('Philippines',         ['Philippines'], 4, False),
+ ('Australia',           ['Australia','Papua New Guinea'], 6, False),
+ ('United States',       ['United States of America'], 14, False),
+ ('Canada',              ['Canada'], 8, False),
+ ('Mexico',              ['Mexico'], 5, False),
+ ('Brazil',              ['Brazil'], 8, False),
+ ('Argentina',           ['Argentina'], 5, False),
+ ('Chile',               ['Chile'], 3, False),
+ ('Colombia',            ['Colombia'], 3, False),
+ ('Peru',                ['Peru'], 3, False),
+ ('Venezuela',           ['Venezuela'], 3, False),
+ ('Iceland',             ['Iceland'], 1, False),
+ # África da Segunda Guerra: Norte da África, Chifre, África Oriental/Ocidental, Madagascar, África do Sul
+ ('French Morocco',      ['Morocco','Western Sahara'], 3, False),
+ ('French Algeria',      ['Algeria'], 4, False),
+ ('French Tunisia',      ['Tunisia'], 1, False),
+ ('Libya',               ['Libya'], 4, False),
+ ('British Egypt',       ['Egypt'], 4, False),
+ ('Italian East Africa', ['Ethiopia','Eritrea','Somalia','Somaliland','Djibouti'], 5, False),
+ ('British East Africa', ['Sudan','South Sudan','Kenya','Uganda','Tanzania'], 6, False),
+ ('French West Africa',  ['Senegal','Mali','Mauritania','Niger','Guinea','Ivory Coast','Burkina Faso','Benin','Gambia','Guinea-Bissau'], 5, False),
+ ('French Equatorial Africa', ['Chad','Central African Republic','Gabon','Republic of the Congo','Cameroon'], 3, False),
+ ('Madagascar',          ['Madagascar'], 1, False),
+ ('British West Africa', ['Nigeria','Ghana','Sierra Leone','Liberia'], 3, False),
+ ('Belgian Congo',       ['Democratic Republic of the Congo'], 3, False),
+ ('Portuguese Africa',   ['Angola','Mozambique'], 3, False),
+ ('British Rhodesia',    ['Zimbabwe','Zambia','Malawi'], 2, False),
+ ('South Africa',        ['South Africa','Namibia','Botswana','Lesotho','eSwatini'], 5, False),
+]
+# A China de 1939: Manchúria e litoral norte ocupados pelo Japão (regra pelo centro da província: lon, lat)
+def china_owner(c):
+    lon, lat = c
+    if lat >= 40 and lon >= 118: return 'Manchukuo'          # Manchúria (Japão)
+    if lat >= 41 and lon >= 111: return 'Manchukuo'          # Mongólia Interior/Rehe
+    if 31 <= lat < 41 and lon >= 113: return 'Japanese China' # planície do norte e Xangai/Nanquim
+    return 'China'
+
+base = open(os.path.join(ROOT, 'tools', 'provinces.base.js'), encoding='utf-8').read()
+BASE = json.loads(base[base.index('{'):base.rindex('}') + 1])
+feats = BASE['features']
+# correção do mapa antigo: a província de Odessa era da Romênia, mas em 1939 pertencia à URSS
+for _f in feats:
+    if _f['properties']['name'] == 'Odessa': _f['properties']['owner'] = 'USSR'
+old_geoms = [shape(f['geometry']) for f in feats]
+old_union = unary_union([g.buffer(0.03) for g in old_geoms])
+
+adm0 = get('ne_50m_admin_0_countries.geojson')['features']
+byname = {}
+for f in adm0:
+    for k in ('NAME', 'NAME_LONG', 'ADMIN'):
+        byname[f['properties'][k]] = f
+cities = get('ne_10m_populated_places_simple.geojson')['features']
+CP = [(Point(c['geometry']['coordinates']), c['properties']['name'], c['properties']['pop_max'] or 0) for c in cities]
+ctree = STRtree([p for p, _, _ in CP])
+
+def country_geom(names):
+    gs = []
+    for n in names:
+        f = byname.get(n)
+        if not f: print('  (sem dados:', n, ')'); continue
+        gs.append(shape(f['geometry']).buffer(0))
+    return unary_union(gs)
+
+def kmeans(pts, k, seed=7, it=40):
+    rng = np.random.default_rng(seed)
+    c = pts[rng.choice(len(pts), k, replace=False)]
+    for _ in range(it):
+        d = ((pts[:, None, :] - c[None, :, :]) ** 2).sum(-1); a = d.argmin(1)
+        for i in range(k):
+            m = pts[a == i]
+            if len(m): c[i] = m.mean(0)
+    return c
+
+def split(geom, k, seed=7):
+    """Divide a geometria em k células de Voronoi (em lon/lat achatado pelo cosseno da latitude)."""
+    if k <= 1: return [geom]
+    lat0 = geom.centroid.y; sx = math.cos(math.radians(max(-70, min(70, lat0))))
+    g = affinity.scale(geom, sx, 1, origin=(0, 0))
+    rng = np.random.default_rng(seed); minx, miny, maxx, maxy = g.bounds; pts = []
+    area = g.area; n = 0
+    while len(pts) < 4000 and n < 400000:
+        xs = rng.uniform(minx, maxx, 4000); ys = rng.uniform(miny, maxy, 4000); n += 4000
+        pts += [(x, y) for x, y in zip(xs, ys) if shapely.contains_xy(g, x, y)]
+    pts = np.array(pts[:4000]); cs = kmeans(pts, k, seed)
+    vor = shapely.voronoi_polygons(MultiPoint([tuple(c) for c in cs]), extend_to=box(minx - 5, miny - 5, maxx + 5, maxy + 5))
+    out = []
+    for cell in vor.geoms:
+        part = g.intersection(cell)
+        if part.is_empty: continue
+        out.append(affinity.scale(part, 1 / sx, 1, origin=(0, 0)))
+    return out
+
+def clean(g, minarea):
+    if g.geom_type == 'Polygon': parts = [g]
+    else: parts = [p for p in getattr(g, 'geoms', []) if p.geom_type == 'Polygon']
+    parts = [p for p in parts if p.area >= minarea]
+    return unary_union(parts) if parts else None
+
+# 1) geometria de cada grupo, com cobertura simplificada em conjunto (fronteiras de países vizinhos coincidem)
+geoms = []
+for label, names, k, clip in GROUPS:
+    g = country_geom(names)
+    if clip: g = g.difference(old_union)
+    if label == 'USSR': g = unary_union([q for q in (g.geoms if hasattr(g, 'geoms') else [g]) if q.centroid.x > 0])  # descarta a ponta da Tchukotka além de 180°
+    geoms.append(g)
+try:
+    simp = list(shapely.coverage_simplify(np.array(geoms, dtype=object), 0.07))
+except Exception as e:
+    print('coverage_simplify falhou, usando simplify por país:', e); simp = [g.simplify(0.07) for g in geoms]
+
+newf = []; nid = len(feats); used = set(f['properties']['name'] for f in feats)
+report = []
+for (label, names, k, clip), g in zip(GROUPS, simp):
+    g = clean(g.buffer(0), 0.4 if clip else 0.05)
+    if g is None: print('vazio', label); continue
+    cells = split(g, k)
+    for cell in cells:
+        cell = clean(cell.buffer(0), 0.02)
+        if cell is None: continue
+        hits = ctree.query(cell, predicate='contains')
+        best = max(hits, key=lambda i: CP[i][2]) if len(hits) else None
+        if best is not None: nm, pt = CP[best][1], list(CP[best][0].coords[0])
+        else:
+            rp = max(cell.geoms, key=lambda p: p.area).representative_point() if cell.geom_type == 'MultiPolygon' else cell.representative_point()
+            near = ctree.nearest(rp); nm, pt = CP[near][1], [rp.x, rp.y]
+        base_nm = nm; i = 2
+        while nm in used: nm = f'{base_nm} {i}'; i += 1
+        used.add(nm)
+        pt = [round(pt[0], 2), round(pt[1], 2)]
+        owner, core = label, None
+        if label == 'China':
+            core = 'China'; owner = china_owner(pt)
+        poly = cell if cell.geom_type == 'MultiPolygon' else MultiPolygon([cell])
+        polys = [orient(p, sign=-1.0) for p in poly.geoms]
+        flat = []
+        for p in polys:
+            q = shapely.set_precision(p, 0.01)
+            flat += [x for x in (q.geoms if hasattr(q, 'geoms') else [q]) if x.geom_type == 'Polygon' and not x.is_empty and x.area > 0]
+        polys = flat
+        if not polys: continue
+        geom = MultiPolygon(polys) if len(polys) > 1 else polys[0]
+        props = {'name': nm, 'owner': owner, 'gid': f'{label}|{nid}', 'id': nid, 'nb': [], 'c': pt}
+        if core: props['core'] = core
+        pm = CP[best][2] if best is not None else 0
+        props['tier'] = 'grande' if pm >= 9e6 else 'media' if pm >= 3e6 else 'peq'
+        newf.append({'type': 'Feature', 'properties': props, 'geometry': mapping(geom)})
+        nid += 1
+    report.append((label, len([f for f in newf if f['properties']['gid'].startswith(label + '|')])))
+
+# 2) vizinhança: novas × todas (tolerância para fronteiras de fontes diferentes)
+allg = old_geoms + [shape(f['geometry']) for f in newf]
+tree = STRtree(allg); TOL = 0.12
+for idx, f in enumerate(newf):
+    gi = len(old_geoms) + idx; g = allg[gi]
+    for j in tree.query(g.buffer(TOL)):
+        j = int(j)
+        if j == gi: continue
+        if g.distance(allg[j]) <= TOL:
+            allf = (feats + newf)
+            a, b = allf[gi]['properties'], allf[j]['properties']
+            if j not in a['nb']: a['nb'].append(j)
+            if gi not in b['nb']: b['nb'].append(gi)
+for f in feats + newf: f['properties']['nb'] = sorted(set(f['properties']['nb']))
+BASE['features'] = feats + newf
+out = 'window.PROVINCES=' + json.dumps(BASE, separators=(',', ':'), ensure_ascii=False) + ';\n'
+open(os.path.join(ROOT, 'provinces.js'), 'w', encoding='utf-8').write(out)
+print(len(feats), '+', len(newf), '=', len(BASE['features']), 'províncias;', len(out) // 1024, 'KB')
+for r in report: print('  ', r)
