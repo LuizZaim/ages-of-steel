@@ -300,11 +300,11 @@ header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{co
 <style>.ic{vertical-align:-3px;margin-right:6px}</style>
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
-<script src="provinces.js?v=9"></script>
-<script src="eco.js?v=15"></script>
+<script src="provinces.js?v=10"></script>
+<script src="eco.js?v=16"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=3"></script>
-<script src="save.js?v=12"></script>
+<script src="save.js?v=13"></script>
 <script src="naval.js?v=8"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
@@ -437,7 +437,7 @@ function loadMap(){
   for(const f of g.features) if(d3.geoArea(f)>2*Math.PI){ const gm=f.geometry; (gm.type==='Polygon'?[gm.coordinates]:gm.coordinates).forEach(p=>p.forEach(r=>r.reverse())); }
   proj=d3.geoNaturalEarth1().rotate([-15,0]).fitExtent([[10,10],[W-10,H-10]],{type:'FeatureCollection',features:g.features.filter(f=>f.properties.id<374&&f.properties.c[0]<42)}); // mundo inteiro; o enquadramento inicial é a Europa
   path=d3.geoPath(proj);
-  P=g.features.map((f,i)=>{const p=f.properties;return{id:p.id,name:p.name,owner:MAPNAME[p.owner],core:MAPNAME[p.core||p.owner],tier:p.tier,cn:p.cn,nb:[...p.nb],d:path(f),xy:proj(p.c),ll:p.c,cap:false,tone:0.93+((i*37)%13)/100};});
+  P=g.features.map((f,i)=>{const p=f.properties;return{id:p.id,name:p.name,owner:MAPNAME[p.owner],core:MAPNAME[p.core||p.owner],tier:p.tier,cn:p.cn,col:p.col,nb:[...p.nb],d:path(f),xy:proj(p.c),ll:p.c,cap:false,tone:0.93+((i*37)%13)/100};});
   // segmentos de fronteira compartilhados (para desenhar fronteiras de país e frentes)
   const seg=new Map();
   g.features.forEach((f,i)=>{ const gm=f.geometry; (gm.type==='Polygon'?[gm.coordinates]:gm.coordinates).forEach(poly=>poly.forEach(r=>{
@@ -482,7 +482,7 @@ const owned=t=>P.filter(p=>p.owner===t);
 const armiesAt=id=>S.armies.filter(a=>a.prov===id);
 const gensAt=id=>S.gens.filter(g=>g.prov===id);
 const inWar=t=>[...S.wars].some(k=>k.split('|').includes(t));
-const income=t=>Math.round((C[t].ic*S.ctry[t].ind+(Math.min(owned(t).length,45)*0.6+Math.max(0,owned(t).length-45)*0.12)+(owned(t).length-P.filter(p=>p.core===t&&p.owner===t).length)*0.4+ECO.ecoIncome(t))*(t==='GER'&&t!==S.me?(S.year<=1943?1.9:1.4):(t==='ITA'||t==='JPN')&&t!==S.me&&S.year<=1943?1.3:1)); // indústria alemã (IA) mais forte
+const income=t=>Math.round((C[t].ic*S.ctry[t].ind+(Math.min(owned(t).filter(p=>!p.col).length,45)*0.6+Math.max(0,owned(t).filter(p=>!p.col).length-45)*0.12+owned(t).filter(p=>p.col).length*0.04)+(owned(t).length-P.filter(p=>p.core===t&&p.owner===t).length)*0.4+ECO.ecoIncome(t))*(t==='GER'&&t!==S.me?(S.year<=1943?1.9:1.4):(t==='ITA'||t==='JPN')&&t!==S.me&&S.year<=1943?1.3:1)); // indústria alemã (IA) mais forte
 const fx=(prov,type,t)=>S.fx.some(e=>e.prov===prov&&e.type===type&&e.owner===t&&e.until>=S.turn);
 const findU=s=>s&&(s.k==='a'?S.armies.find(x=>x.id===s.id):S.gens.find(x=>x.id===s.id));
 

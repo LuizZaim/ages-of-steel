@@ -91,6 +91,7 @@ GROUPS = [
  ('South Africa',        ['South Africa','Namibia','Botswana','Lesotho','eSwatini'], 8, False),
 ]
 AFRICA = {'French Morocco','French Algeria','French Tunisia','Libya','British Egypt','Italian East Africa','British East Africa','French West Africa','French Equatorial Africa','Madagascar','British West Africa','Belgian Congo','Portuguese Africa','British Rhodesia','South Africa'}
+COLONIAL = (AFRICA - {'South Africa'}) | {'British India','Burma','Malaya','Indochina','Dutch East Indies','French Levant','British Mandates','British Guiana','Dutch Guiana','French Guiana','British Caribbean'}
 # A China de 1939: Manchúria e litoral norte ocupados pelo Japão (regra pelo centro da província: lon, lat)
 def china_owner(c):
     lon, lat = c
@@ -223,6 +224,7 @@ for (label, names, k, clip), g in zip(GROUPS, simp):
         if cn is None and len(names) == 1: cn = names[0]
         props = {'name': nm, 'owner': owner, 'gid': f'{label}|{nid}', 'id': nid, 'nb': [], 'c': pt}
         if cn: props['cn'] = cn
+        if label in COLONIAL: props['col'] = 1
         if core: props['core'] = core
         pm = CP[best][2] if best is not None else 0
         props['tier'] = 'grande' if pm >= 9e6 else 'media' if pm >= 3e6 else 'peq'
