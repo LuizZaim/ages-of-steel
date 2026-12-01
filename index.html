@@ -916,7 +916,7 @@ function disembark(f,id){ if(!landTargetsF(f).includes(id)) return 0; const p=P[
     const esc=whole?f.cargo.filter(g=>g.k==='g'&&g.u.attach===u.id):[];
     S.armies.push(u); u.prov=u.src; esc.forEach(g=>{ f.cargo=f.cargo.filter(x=>x!==g); S.gens.push(g.u); g.u.prov=u.src; if(hostile) g.u.noAbil=S.turn; }); // general acompanha e fica sem habilidades no desembarque
     u.mp=1; if(hostile) u.org=Math.max(15,u.org-pen); u.landed=S.turn; u.fid=f.id;
-    window.__landing=hostile; try{ move(u,id,true); } finally{ window.__landing=false; } landDone(u,id); }
+    window.__landing=hostile; let okm=false; try{ okm=move(u,id,true); } finally{ window.__landing=false; } if(!okm) landDone(u,id); } // se a batalha é do jogador (3D), o resultado chega depois: quem chama landDone é o fim da batalha
   if(!hostile) for(const c of [...f.cargo.filter(c=>c.k==='g')]){ f.cargo=f.cargo.filter(x=>x!==c); S.gens.push(c.u); c.u.prov=id; c.u.mp=0; } // generais soltos só em terra amiga
   autoAttach(); f.rest=hostile?2:1; f.mp=0; // a frota descansa antes de outro embarque/desembarque
   if(f.owner===S.me&&landed) log(`🚢 Desembarque em ${p.name}: ${landed} divisão(ões)${hostile?' (praia inimiga: máx. '+BEACH_CAP+' divisões, ataque enfraquecido)':''}.`);
