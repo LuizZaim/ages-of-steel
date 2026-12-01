@@ -170,6 +170,13 @@ header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{co
     #cineVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;background:#000;transition:opacity 1.5s}#start.menu #cineVid{opacity:0;pointer-events:none}
     #cine canvas{width:100%!important;height:100%!important;display:block}
     .lbox{position:absolute;left:0;right:0;height:11vh;background:#000;z-index:2;transition:height 1.2s}
+    /* fundo de imagem do menu (usado só se img/menu-bg.jpg existir; senão fica o cenário 3D) */
+    #menuBg{position:absolute;inset:0;z-index:1;opacity:0;pointer-events:none;overflow:hidden;transition:opacity 1.4s;background:#000}
+    #menuBg i{position:absolute;inset:-4%;background:center/cover no-repeat;animation:mbz 40s ease-in-out infinite alternate}
+    #menuBg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 70% at 50% 58%,#000000b8 0%,#00000080 45%,#00000030 100%),linear-gradient(#0000008a,#0000 22%,#0000 55%,#000000d0)}
+    #start.menu.hasbg #menuBg{opacity:1}
+    @keyframes mbz{from{transform:scale(1) translateX(0)}to{transform:scale(1.08) translateX(-1.2%)}}
+    @media(prefers-reduced-motion:reduce){#menuBg i{animation:none}}
     .lbox.t{top:0}.lbox.b{bottom:0}
     #start.menu .lbox{height:0}
     #cineText{position:absolute;left:0;right:0;bottom:16vh;text-align:center;z-index:3;pointer-events:none}
@@ -196,7 +203,7 @@ header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{co
     #mFoot{position:absolute;bottom:14px;left:0;right:0;text-align:center;font:11px system-ui;letter-spacing:3px;color:#8a7d60}
     #credits{position:absolute;inset:0;z-index:7;background:#000d;display:none;align-items:center;justify-content:center;text-align:center;font:15px Georgia;line-height:1.8}
   </style>
-  <div id="cine"></div><video id="cineVid" src="media/intro.mp4?v=1" muted playsinline preload="auto"></video>
+  <div id="cine"></div><div id="menuBg"><i></i></div><video id="cineVid" src="media/intro.mp4?v=1" muted playsinline preload="auto"></video>
   <div class="lbox t"></div><div class="lbox b"></div>
   <div id="cineText"></div>
   <button id="skip" onclick="cineEnd()">Pular ⏭</button>
@@ -2650,6 +2657,7 @@ function cineStart(){ document.getElementById('splash').style.display='none'; sn
   addEventListener('keydown',CINE.key=e=>{ if(e.key==='Escape'||e.key===' '||e.key==='Enter') cineEnd(); }); requestAnimationFrame(cineLoop); }
 function cineVid(){ const v=document.getElementById('cineVid'); v.currentTime=0; v.onended=()=>cineEnd(); v.play().catch(()=>{}); }
 function cineReplay(){ document.getElementById('start').classList.remove('menu'); CINE.t0=performance.now(); CINE.menu=false; CINE.txt=-1; if(!CINE.R) cineStart(); else cineVid(); }
+(function(){ const im=new Image(); im.onload=()=>{ const b=document.querySelector('#menuBg i'); if(b){ b.style.backgroundImage="url('img/menu-bg.jpg?v=1')"; document.getElementById('start').classList.add('hasbg'); } }; im.src='img/menu-bg.jpg?v=1'; })(); // se a imagem existir, vira o fundo do menu
 function cineEnd(){ document.getElementById('splash').style.display='none'; document.getElementById('start').classList.add('menu'); CINE.menu=true; CINE.mt0=performance.now(); document.getElementById('cineVid').pause(); }
 function cineStop(){ document.getElementById('cineVid').pause(); CINE.on=false; removeEventListener('keydown',CINE.key); removeEventListener('resize',CINE.rs); if(CINE.R){ CINE.R.dispose(); CINE.R.domElement.remove(); CINE.R=null; } }
 function cineBuild(){
