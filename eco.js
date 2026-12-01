@@ -11,7 +11,7 @@ const rand=(id,salt)=>{ const x=Math.sin(id*12.9898+salt*78.233)*43758.5453; ret
 function initProvinces(){
   for(const p of P){
     if(p.orig===undefined) p.orig=p.name;
-    const k=p.cap?'grande':KEY[p.orig];
+    const k=p.cap?'grande':KEY[p.orig]||(p.tier==='peq'?undefined:p.tier);
     const r=rand(p.id,1);
     if(k==='grande'){ p.pop=Math.round(600+r*400); p.slots=7; }
     else if(k==='media'){ p.pop=Math.round(300+r*300); p.slots=5; }
