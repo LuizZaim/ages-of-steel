@@ -61,6 +61,17 @@ GROUPS = [
  ('Ecuador',             ['Ecuador'], 2, False),
  ('British Guiana',      ['Guyana'], 1, False),
  ('Dutch Guiana',        ['Suriname'], 1, False),
+ ('French Guiana',       ['France:Guiana'], 1, False),
+ ('Guatemala',           ['Guatemala'], 1, False),
+ ('El Salvador',         ['El Salvador'], 1, False),
+ ('Honduras',            ['Honduras'], 1, False),
+ ('Nicaragua',           ['Nicaragua'], 1, False),
+ ('Costa Rica',          ['Costa Rica'], 1, False),
+ ('Panama',              ['Panama'], 1, False),
+ ('Cuba',                ['Cuba'], 2, False),
+ ('Haiti',               ['Haiti'], 1, False),
+ ('Dominican Republic',  ['Dominican Republic'], 1, False),
+ ('British Caribbean',   ['Belize','Jamaica','The Bahamas','Trinidad and Tobago','Barbados'], 5, False),
  ('Iceland',             ['Iceland'], 1, False),
  # África da Segunda Guerra: Norte da África, Chifre, África Oriental/Ocidental, Madagascar, África do Sul
  ('French Morocco',      ['Morocco','Western Sahara'], 5, False),
@@ -108,6 +119,11 @@ ctree = STRtree([p for p, _, _ in CP])
 def country_geom(names):
     gs = []
     for n in names:
+        if n == 'France:Guiana':  # Guiana Francesa: o polígono sul-americano da França
+            ff = byname.get('France')
+            for pg in (shape(ff['geometry']).geoms if ff else []):
+                if pg.centroid.x < -40 and pg.centroid.y < 10: gs.append(pg.buffer(0))
+            continue
         f = byname.get(n)
         if not f: print('  (sem dados:', n, ')'); continue
         gs.append(shape(f['geometry']).buffer(0))
@@ -162,9 +178,9 @@ for label, names, k, clip in GROUPS:
     if label == 'USSR': g = unary_union([q for q in (g.geoms if hasattr(g, 'geoms') else [g]) if q.centroid.x > 0])  # descarta a ponta da Tchukotka além de 180°
     geoms.append(g)
 try:
-    simp = list(shapely.coverage_simplify(np.array(geoms, dtype=object), 0.07))
+    simp = list(shapely.coverage_simplify(np.array(geoms, dtype=object), 0.035))
 except Exception as e:
-    print('coverage_simplify falhou, usando simplify por país:', e); simp = [g.simplify(0.07) for g in geoms]
+    print('coverage_simplify falhou, usando simplify por país:', e); simp = [g.simplify(0.035) for g in geoms]
 
 newf = []; nid = len(feats); used = set(f['properties']['name'] for f in feats)
 report = []

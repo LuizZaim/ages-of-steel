@@ -83,6 +83,7 @@
     body{overflow:auto} main{flex-direction:column;height:auto}
     #mapWrap{height:60vh;flex:none} aside{width:auto;border-left:0}
   }
+.bBanner{position:absolute;left:50%;top:26%;transform:translateX(-50%);z-index:60;padding:14px 34px;border-radius:12px;background:rgba(16,14,10,.82);border:2px solid currentColor;font:700 30px Georgia,serif;letter-spacing:2px;text-shadow:0 2px 8px #000;pointer-events:none;animation:bbIn 3.2s ease forwards;white-space:nowrap}@keyframes bbIn{0%{opacity:0;transform:translateX(-50%) scale(.7)}10%{opacity:1;transform:translateX(-50%) scale(1.06)}16%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0}}@media(max-width:700px){.bBanner{font-size:19px;padding:10px 18px}}
 </style>
 <style id="ui2">
 /* ===== painel lateral: visual renovado ===== */
@@ -299,12 +300,12 @@ header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{co
 <style>.ic{vertical-align:-3px;margin-right:6px}</style>
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
-<script src="provinces.js?v=6"></script>
+<script src="provinces.js?v=7"></script>
 <script src="eco.js?v=14"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=3"></script>
-<script src="save.js?v=7"></script>
-<script src="naval.js?v=5"></script>
+<script src="save.js?v=8"></script>
+<script src="naval.js?v=8"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -321,7 +322,7 @@ const MAPNAME={'Germany':'GER','Czechoslovakia':'GER','United Kingdom':'UK','Fra
  'Mongolia':'MON','Japan':'JPN','Korea':'JPN','Taiwan':'JPN','Manchukuo':'JPN','Japanese China':'JPN','China':'CHN','Thailand':'THA','Afghanistan':'AFG','Iran':'IRN',
  'Saudi Arabia':'SAU','Iraq':'IRQ','French Levant':'FRA','British Mandates':'UK','British India':'UK','Burma':'UK','Malaya':'UK','Indochina':'FRA','Dutch East Indies':'NED',
  'Philippines':'USA','Australia':'AUS','French Morocco':'FRA','French Algeria':'FRA','French Tunisia':'FRA','Libya':'ITA','British Egypt':'UK','Italian East Africa':'ITA','British East Africa':'UK',
- 'French West Africa':'FRA','French Equatorial Africa':'FRA','Madagascar':'FRA','British West Africa':'UK','Belgian Congo':'BEL','Portuguese Africa':'POR','British Rhodesia':'UK','South Africa':'SAF','United States':'USA','Canada':'CAN','Mexico':'MEX','Brazil':'BRA','Argentina':'ARG','Chile':'CHL','Colombia':'COL','Peru':'PER','Venezuela':'VEN','Guyana':'UK','Suriname':'NED','British Guiana':'UK','Dutch Guiana':'NED','Paraguay':'PAR','Bolivia':'BOL','Uruguay':'URU','Ecuador':'ECU','Iceland':'ISL'};
+ 'French West Africa':'FRA','French Equatorial Africa':'FRA','Madagascar':'FRA','British West Africa':'UK','Belgian Congo':'BEL','Portuguese Africa':'POR','British Rhodesia':'UK','South Africa':'SAF','United States':'USA','Canada':'CAN','Mexico':'MEX','Brazil':'BRA','Argentina':'ARG','Chile':'CHL','Colombia':'COL','Peru':'PER','Venezuela':'VEN','Guyana':'UK','Suriname':'NED','British Guiana':'UK','Dutch Guiana':'NED','French Guiana':'FRA','Guatemala':'GUA','El Salvador':'SLV','Honduras':'HON','Nicaragua':'NIC','Costa Rica':'CRI','Panama':'PAN','Cuba':'CUB','Haiti':'HAI','Dominican Republic':'DOM','British Caribbean':'UK','Paraguay':'PAR','Bolivia':'BOL','Uruguay':'URU','Ecuador':'ECU','Iceland':'ISL'};
 const C={
  GER:{n:'Alemanha',l:'Adolf Hitler',t:'Führer',g:['Guderian','von Rundstedt','von Bock','von Manstein','Rommel'],col:'#8d8a7a',f:{h:['#000','#fff','#d22']},cap:[13.4,52.5],ic:60,arm:8,ideo:'Fascismo',fac:'Eixo'},
  UK:{n:'Reino Unido',l:'Neville Chamberlain',t:'Primeiro-ministro',g:['Gort','Ironside','Wavell','Montgomery'],col:'#c9a0a0',f:'uk',cap:[-0.1,51.5],ic:50,arm:3,ideo:'Democracia',fac:'Aliados'},
@@ -351,7 +352,7 @@ const C={
  GRE:{n:'Grécia',l:'Ioannis Metaxas',t:'Primeiro-ministro',g:['Papagos'],col:'#9fc0dd',f:{h:['#0d5eaf','#fff','#0d5eaf','#fff','#0d5eaf']},cap:[23.73,37.98],ic:3,arm:2,ideo:'Autoritarismo'},
  TUR:{n:'Turquia',l:'İsmet İnönü',t:'Presidente',g:['Çakmak'],col:'#d7b9a0',f:{h:['#e30a17']},cap:[32.85,39.93],ic:6,arm:3,ideo:'Autoritarismo'},
  JPN:{n:'Japão',l:'Hirohito',t:'Imperador',g:['Yamashita','Homma','Imamura','Terauchi','Kuribayashi','Yamamoto'],col:'#e3a7b8',f:'jpn',cap:[139.7,35.7],ic:40,arm:10,ideo:'Fascismo',fac:'Eixo',late:[1941,11]},
- CHN:{n:'China',l:'Chiang Kai-shek',t:'Generalíssimo',g:['Chen Cheng','He Yingqin','Bai Chongxi','Li Zongren','Sun Li-jen'],col:'#d9d27a',f:'chn',cap:[106.55,29.56],ic:16,arm:12,ideo:'Autoritarismo',fac:'Aliados',late:[1941,11]},
+ CHN:{n:'China',l:'Chiang Kai-shek',t:'Generalíssimo',g:['Chen Cheng','He Yingqin','Bai Chongxi','Li Zongren','Sun Li-jen'],col:'#d9d27a',f:'chn',cap:[106.55,29.56],ic:20,arm:16,ideo:'Autoritarismo',fac:'Aliados',late:[1941,11]},
  USA:{n:'Estados Unidos',l:'Franklin D. Roosevelt',t:'Presidente',g:['Marshall','Eisenhower','Patton','MacArthur','Bradley','Stilwell'],col:'#7fa7e0',f:'usa',cap:[-77.04,38.9],ic:80,arm:4,ideo:'Democracia',fac:'Aliados',late:[1941,11]},
  CAN:{n:'Canadá',l:'Mackenzie King',t:'Primeiro-ministro',g:['McNaughton','Crerar','Simonds'],col:'#d49a8a',f:'can',cap:[-75.7,45.4],ic:14,arm:2,ideo:'Democracia',fac:'Aliados'},
  AUS:{n:'Austrália',l:'Robert Menzies',t:'Primeiro-ministro',g:['Blamey','Morshead','Bennett','Lavarack'],col:'#a9c98f',f:'aus',cap:[149.13,-35.28],ic:12,arm:3,ideo:'Democracia',fac:'Aliados'},
@@ -368,6 +369,15 @@ const C={
  COL:{n:'Colômbia',l:'Eduardo Santos',t:'Presidente',g:['Ospina'],col:'#e3d27a',f:{h:['#fcd116','#fcd116','#003893','#ce1126']},cap:[-74.07,4.71],ic:2,arm:1,ideo:'Democracia'},
  PER:{n:'Peru',l:'Manuel Prado',t:'Presidente',g:['Odría'],col:'#d8a0a8',f:{v:['#d91023','#fff','#d91023']},cap:[-77.03,-12.05],ic:2,arm:1,ideo:'Autoritarismo'},
  VEN:{n:'Venezuela',l:'López Contreras',t:'Presidente',g:['Medina'],col:'#c9d27a',f:{h:['#ffcc00','#00247d','#cf142b']},cap:[-66.9,10.5],ic:2,arm:1,ideo:'Autoritarismo'},
+ GUA:{n:'Guatemala',l:'Jorge Ubico',t:'Presidente',g:['Ubico'],col:'#8fc0e0',f:{h:['#4997d0','#fff','#4997d0']},cap:[-90.5,14.63],ic:1,arm:1,ideo:'Autoritarismo'},
+ SLV:{n:'El Salvador',l:'Maximiliano Martínez',t:'Presidente',g:['Martínez'],col:'#7aa8d8',f:{h:['#0f47af','#fff','#0f47af']},cap:[-89.2,13.7],ic:1,arm:1,ideo:'Autoritarismo'},
+ HON:{n:'Honduras',l:'Tiburcio Carías',t:'Presidente',g:['Carías'],col:'#6fb0c8',f:{h:['#0073cf','#fff','#0073cf']},cap:[-87.2,14.1],ic:1,arm:1,ideo:'Autoritarismo'},
+ NIC:{n:'Nicarágua',l:'Anastasio Somoza',t:'Presidente',g:['Somoza'],col:'#9ac0d0',f:{h:['#0067c6','#fff','#0067c6']},cap:[-86.27,12.13],ic:1,arm:1,ideo:'Autoritarismo'},
+ CRI:{n:'Costa Rica',l:'León Cortés',t:'Presidente',g:['Cortés'],col:'#c0a0d0',f:{h:['#002b7f','#fff','#ce1126']},cap:[-84.08,9.93],ic:1,arm:1,ideo:'Democracia'},
+ PAN:{n:'Panamá',l:'Juan Demóstenes Arosemena',t:'Presidente',g:['Arosemena'],col:'#d0a070',f:{h:['#fff','#d21034','#005293']},cap:[-79.52,8.98],ic:1,arm:1,ideo:'Democracia'},
+ CUB:{n:'Cuba',l:'Fulgencio Batista',t:'Presidente',g:['Batista'],col:'#c07070',f:{h:['#002a8f','#fff','#cf142b']},cap:[-82.37,23.13],ic:1,arm:1,ideo:'Autoritarismo'},
+ HAI:{n:'Haiti',l:'Sténio Vincent',t:'Presidente',g:['Vincent'],col:'#7090c0',f:{h:['#00209f','#d21034','#00209f']},cap:[-72.34,18.54],ic:1,arm:1,ideo:'Autoritarismo'},
+ DOM:{n:'República Dominicana',l:'Rafael Trujillo',t:'Presidente',g:['Trujillo'],col:'#a08ac0',f:{h:['#002d62','#fff','#ce1126']},cap:[-69.93,18.48],ic:1,arm:1,ideo:'Autoritarismo'},
  PAR:{n:'Paraguai',l:'Higinio Morínigo',t:'Presidente',g:['Estigarribia'],col:'#e08a7a',f:{h:['#d52b1e','#fff','#0038a8']},cap:[-57.63,-25.28],ic:1,arm:1,ideo:'Autoritarismo'},
  BOL:{n:'Bolívia',l:'Enrique Peñaranda',t:'Presidente',g:['Kundt'],col:'#a8c07a',f:{h:['#d52b1e','#f9e300','#007a3d']},cap:[-68.15,-16.5],ic:1,arm:1,ideo:'Autoritarismo'},
  URU:{n:'Uruguai',l:'Alfredo Baldomir',t:'Presidente',g:['Campos'],col:'#8fb8d8',f:{h:['#fff','#0038a8','#fff']},cap:[-56.19,-34.9],ic:1,arm:1,ideo:'Democracia'},
@@ -375,7 +385,7 @@ const C={
  SAF:{n:'África do Sul',l:'Jan Smuts',t:'Primeiro-ministro',g:['Brink','Pienaar','Klopper','Dan Pienaar'],col:'#e0b87a',f:{h:['#e8742c','#fff','#003b8e']},cap:[28.19,-25.75],ic:10,arm:3,ideo:'Democracia',fac:'Aliados'},
  ISL:{n:'Islândia',l:'Hermann Jónasson',t:'Primeiro-ministro',g:[],col:'#b7d0e0',f:{nordic:['#02529c','#fff','#dc1e35']},cap:[-21.9,64.15],ic:1,arm:1,ideo:'Democracia'},
 };
-const CAPNAME={GER:'Berlim',UK:'Londres',FRA:'Paris',ITA:'Roma',URS:'Moscou',POL:'Varsóvia',ESP:'Madri',POR:'Lisboa',IRL:'Dublin',BEL:'Bruxelas',NED:'Amsterdã',LUX:'Luxemburgo',SUI:'Berna',DEN:'Copenhague',NOR:'Oslo',SWE:'Estocolmo',FIN:'Helsinque',EST:'Tallinn',LAT:'Riga',LIT:'Kaunas',SVK:'Bratislava',HUN:'Budapeste',ROM:'Bucareste',YUG:'Belgrado',BUL:'Sófia',GRE:'Atenas',TUR:'Ancara',JPN:'Tóquio',CHN:'Chongqing',USA:'Washington',CAN:'Ottawa',AUS:'Camberra',MON:'Ulã Bator',THA:'Bangkok',AFG:'Cabul',IRN:'Teerã',SAU:'Riad',IRQ:'Bagdá',MEX:'Cidade do México',BRA:'Rio de Janeiro',ARG:'Buenos Aires',CHL:'Santiago',COL:'Bogotá',PER:'Lima',VEN:'Caracas',PAR:'Assunção',BOL:'La Paz',URU:'Montevidéu',ECU:'Quito',ISL:'Reykjavik',SAF:'Pretória'};
+const CAPNAME={GER:'Berlim',UK:'Londres',FRA:'Paris',ITA:'Roma',URS:'Moscou',POL:'Varsóvia',ESP:'Madri',POR:'Lisboa',IRL:'Dublin',BEL:'Bruxelas',NED:'Amsterdã',LUX:'Luxemburgo',SUI:'Berna',DEN:'Copenhague',NOR:'Oslo',SWE:'Estocolmo',FIN:'Helsinque',EST:'Tallinn',LAT:'Riga',LIT:'Kaunas',SVK:'Bratislava',HUN:'Budapeste',ROM:'Bucareste',YUG:'Belgrado',BUL:'Sófia',GRE:'Atenas',TUR:'Ancara',JPN:'Tóquio',CHN:'Chongqing',USA:'Washington',CAN:'Ottawa',AUS:'Camberra',MON:'Ulã Bator',THA:'Bangkok',AFG:'Cabul',IRN:'Teerã',SAU:'Riad',IRQ:'Bagdá',MEX:'Cidade do México',BRA:'Rio de Janeiro',ARG:'Buenos Aires',CHL:'Santiago',COL:'Bogotá',PER:'Lima',VEN:'Caracas',PAR:'Assunção',GUA:'Cidade da Guatemala',SLV:'San Salvador',HON:'Tegucigalpa',NIC:'Manágua',CRI:'San José',PAN:'Panamá',CUB:'Havana',HAI:'Porto Príncipe',DOM:'Santo Domingo',BOL:'La Paz',URU:'Montevidéu',ECU:'Quito',ISL:'Reykjavik',SAF:'Pretória'};
 // Divisões: ataque, defesa, vida, velocidade (províncias/turno)
 const UNITS={
  inf:{n:'Infantaria',s:'INF',atk:2,def:3,hp:10,spd:1,cost:40,time:1},
@@ -501,7 +511,7 @@ const HIST={GER:[[16.5,53.8],[20.5,54],[17.5,51],[19,49.6],[7.5,49.5],[6.8,51.2]
  MON:[[106.9,47.9]], THA:[[100.5,13.75],[99,18.8],[102.8,16.4]], AFG:[[69.2,34.5]], IRN:[[51.4,35.7],[48.3,31.3],[59.6,36.3]], SAU:[[46.7,24.7]], IRQ:[[44.4,33.3],[47.8,30.5]],
  AUS:[[151.2,-33.9],[144.9,-37.8],[115.9,-31.9]],
  USA:[[-77,38.9],[-122.4,37.8],[-95.4,29.8],[-157.9,21.3]], CAN:[[-79.4,43.7],[-73.6,45.5]], MEX:[[-99.1,19.4],[-100.3,25.7]],
- BRA:[[-43.2,-22.9],[-46.6,-23.5],[-51.2,-30]], ARG:[[-58.4,-34.6],[-64.2,-31.4]], CHL:[[-70.7,-33.4]], COL:[[-74.1,4.7]], PER:[[-77,-12]], VEN:[[-66.9,10.5]],PAR:[[-57.6,-25.3]],BOL:[[-68.1,-16.5]],URU:[[-56.2,-34.9]],ECU:[[-78.5,-0.2]], SAF:[[28.2,-25.7],[18.4,-33.9],[31,-29.9]], ISL:[[-21.9,64.15]]};
+ BRA:[[-43.2,-22.9],[-46.6,-23.5],[-51.2,-30]], ARG:[[-58.4,-34.6],[-64.2,-31.4]], CHL:[[-70.7,-33.4]], COL:[[-74.1,4.7]], PER:[[-77,-12]], VEN:[[-66.9,10.5]],PAR:[[-57.6,-25.3]],GUA:[[-90.5,14.6]],SLV:[[-89.2,13.7]],HON:[[-87.2,14.1]],NIC:[[-86.3,12.1]],CRI:[[-84.1,9.9]],PAN:[[-79.5,9]],CUB:[[-82.4,23.1]],HAI:[[-72.3,18.5]],DOM:[[-69.9,18.5]],BOL:[[-68.1,-16.5]],URU:[[-56.2,-34.9]],ECU:[[-78.5,-0.2]], SAF:[[28.2,-25.7],[18.4,-33.9],[31,-29.9]], ISL:[[-21.9,64.15]]};
 HIST.URS.push([131.9,43.1],[135,48.5],[113.5,52],[92.9,56],[69.2,41.3],[49.9,40.4],[73,55]); // Extremo Oriente (Khalkhin Gol), Sibéria, Ásia Central, Cáucaso
 // guarnições coloniais de 1939: [dono, [lon,lat], divisões]
 const GARR=[['UK',[77.2,28.6],'inf,inf,inf'],['UK',[72.8,19.1],'inf,inf'],['UK',[88.4,22.6],'inf,inf'],['UK',[103.8,1.35],'inf,inf,art'],['UK',[96.2,16.8],'inf,inf'],['UK',[35.2,31.8],'inf,inf'],
@@ -603,7 +613,8 @@ function attack(armies,gens,from,to){
   const p=P[to], o=(armies[0]||gens[0]).owner;
   const dA=armiesAt(to).filter(x=>atWar(x.owner,o)), dG=gensAt(to).filter(x=>atWar(x.owner,o));
   const allD=dA.flatMap(a=>a.divs), allA=armies.flatMap(a=>a.divs);
-  const terr=(p.cap?1.4:p.owner===p.core?1.25:1.1); // defender em casa leva vantagem
+  const guerr=(p.core==='CHN'&&armies[0]&&armies[0].owner==='JPN'&&p.owner==='CHN')?1.3:1; // China imensa e guerrilha: avanço japonês é lento
+  const terr=(p.cap?1.4:p.owner===p.core?1.25:1.1)*guerr; // defender em casa leva vantagem
   const hist=(o==='GER'&&o!==S.me&&S.year<=1942?1.18:1), histD=(dA[0]&&dA[0].owner==='GER'&&dA[0].owner!==S.me?1.15:1); // Wehrmacht: ofensiva forte no início, defesa tenaz depois
   const ap=sidePower(armies,gens,'atk',from,allD)*rnd(.85,1.2)*hist*(window.__landing?.65:1), dp=sidePower(dA,dG,'def',to,allA)*terr*rnd(.85,1.2)*histD*(window.__landing?1+defBonus(p):1);
   const win=ap>dp;
@@ -706,7 +717,7 @@ function histBlocked(a,b){ const now=S.year*12+S.month, AXIS=['GER','ITA','HUN',
   if(pair('JPN','URS')&&now<1945*12+7) return true; // pacto de neutralidade soviético-japonês
   if(now<1941*12+11&&(a==='USA'||b==='USA'||a==='JPN'&&b!=='CHN'||b==='JPN'&&a!=='CHN')) return true; // Pearl Harbor só em dezembro de 1941
   if(AXIS.includes(a)&&AXIS.includes(b)) return true;
-  if(now<1943*12&&['SUI','SWE','IRL','POR','ESP','TUR','EST','LAT','LIT','NOR','DEN','USA','MEX','BRA','ARG','CHL','COL','PER','VEN','PAR','BOL','URU','ECU','SAU','AFG','IRN','IRQ','MON','ISL','THA','CAN','AUS'].some(x=>x===a||x===b)) return true; // neutros só entram em guerra pelo calendário até 1943
+  if(now<1943*12&&['SUI','SWE','IRL','POR','ESP','TUR','EST','LAT','LIT','NOR','DEN','USA','MEX','BRA','ARG','CHL','COL','PER','VEN','PAR','BOL','URU','ECU','GUA','SLV','HON','NIC','CRI','PAN','CUB','HAI','DOM','SAU','AFG','IRN','IRQ','MON','ISL','THA','CAN','AUS'].some(x=>x===a||x===b)) return true; // neutros só entram em guerra pelo calendário até 1943
   if((a==='URS'&&['UK','FRA','TUR'].includes(b))||(b==='URS'&&['UK','FRA','TUR'].includes(a))) return true;
   return HISTORIA.some(e=>((e.a===a&&e.t===b)||(e.a===b&&e.t===a))&&now<e.d[0]*12+e.d[1]); } // não antecipa invasões do calendário
 function aiWarPlan(t){
@@ -899,7 +910,7 @@ const fleetCap=f=>f.ships.filter(s=>s.t==='trn').length*4;
 // A carga fica dentro da frota (f.cargo). Sem escolta, submarinos e destróieres afundam os transportes e as tropas morrem com eles.
 const BEACH_CAP=8; // divisões que cabem numa praia inimiga por turno (porto amigo = sem limite)
 const cargoSize=f=>(f.cargo||[]).reduce((n,c)=>n+(c.k==='a'?c.u.divs.length:1),0), fleetFree=f=>fleetCap(f)-cargoSize(f);
-const defBonus=p=>.1+(p.port||0)*.08+(p.air||0)*.06; // defesa costeira (estilo Muralha do Atlântico): porto e aeroporto reforçam quem defende
+const defBonus=p=>.1+(p.port||0)*.05+(p.air||0)*.04; // defesa costeira (estilo Muralha do Atlântico): porto e aeroporto reforçam quem defende
 function trimCargo(f){ if(!f||!f.cargo||!f.cargo.length) return; let lost=0;
   if(!f.ships.length){ lost=cargoSize(f); f.cargo=[]; }
   else while(cargoSize(f)>fleetCap(f)&&f.cargo.length){ const c=f.cargo[f.cargo.length-1]; if(c.k==='a'&&c.u.divs.length>1){ c.u.divs.pop(); lost++; } else { f.cargo.pop(); lost+=c.k==='a'?c.u.divs.length:1; } }
@@ -1067,7 +1078,7 @@ function setVB(){ svg.setAttribute('viewBox',`${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
 
 // ---------- nomes dos países (África, Ásia colonial, América do Sul): aparecem no mapa-múndi quando o dono tem outro nome ----------
 const CNPT={'Morocco':'Marrocos','Western Sahara':'Saara Ocidental','Algeria':'Argélia','Tunisia':'Tunísia','Libya':'Líbia','Egypt':'Egito','Ethiopia':'Etiópia','Eritrea':'Eritreia','Somalia':'Somália','Somaliland':'Somalilândia','Djibouti':'Djibuti','Sudan':'Sudão','South Sudan':'Sudão do Sul','Kenya':'Quênia','Uganda':'Uganda','Tanzania':'Tanzânia','Senegal':'Senegal','Mali':'Mali','Mauritania':'Mauritânia','Niger':'Níger','Guinea':'Guiné','Ivory Coast':'Costa do Marfim','Burkina Faso':'Alto Volta','Benin':'Daomé','Gambia':'Gâmbia','Guinea-Bissau':'Guiné Port.','Chad':'Chade','Central African Republic':'Ubangui-Chari','Gabon':'Gabão','Republic of the Congo':'Congo Francês','Cameroon':'Camarões','Madagascar':'Madagascar','Nigeria':'Nigéria','Ghana':'Costa do Ouro','Sierra Leone':'Serra Leoa','Liberia':'Libéria','Democratic Republic of the Congo':'Congo Belga','Angola':'Angola','Mozambique':'Moçambique','Zimbabwe':'Rodésia do Sul','Zambia':'Rodésia do Norte','Malawi':'Niassalândia','South Africa':'África do Sul','Namibia':'Sudoeste Africano','Botswana':'Bechuanalândia','Lesotho':'Basutolândia','eSwatini':'Suazilândia',
- 'India':'Índia','Pakistan':'Paquistão','Bangladesh':'Bengala','Nepal':'Nepal','Bhutan':'Butão','Sri Lanka':'Ceilão','Myanmar':'Birmânia','Malaysia':'Malásia','Brunei':'Brunei','Singapore':'Singapura','Vietnam':'Vietnã','Laos':'Laos','Cambodia':'Camboja','Indonesia':'Indonésia','Timor-Leste':'Timor','Papua New Guinea':'Papua','Australia':'Austrália','Syria':'Síria','Lebanon':'Líbano','Israel':'Palestina','Palestine':'Palestina','Jordan':'Transjordânia','Guyana':'Guiana Inglesa','Suriname':'Suriname','French Guiana':'Guiana Francesa','Paraguay':'Paraguai','Bolivia':'Bolívia','Uruguay':'Uruguai','Ecuador':'Equador'};
+ 'India':'Índia','Pakistan':'Paquistão','Bangladesh':'Bengala','Nepal':'Nepal','Bhutan':'Butão','Sri Lanka':'Ceilão','Myanmar':'Birmânia','Malaysia':'Malásia','Brunei':'Brunei','Singapore':'Singapura','Vietnam':'Vietnã','Laos':'Laos','Cambodia':'Camboja','Indonesia':'Indonésia','Timor-Leste':'Timor','Papua New Guinea':'Papua','Australia':'Austrália','Syria':'Síria','Lebanon':'Líbano','Israel':'Palestina','Palestine':'Palestina','Jordan':'Transjordânia','Guyana':'Guiana Inglesa','Jamaica':'Jamaica','Belize':'Belize','Trinidad and Tobago':'Trinidad','The Bahamas':'Bahamas','Barbados':'Barbados','Suriname':'Suriname','French Guiana':'Guiana Francesa','Paraguay':'Paraguai','Bolivia':'Bolívia','Uruguay':'Uruguai','Ecuador':'Equador'};
 function cnLayer(z){ let g=document.getElementById('cn'); if(!g||!g.isConnected){ g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.id='cn'; g.setAttribute('pointer-events','none'); const l=document.getElementById('labels'); l.parentNode.insertBefore(g,l); }
   if(mode!=='play'||z>2.6||z<.18){ g.innerHTML=''; return; }
   const by=new Map(); for(const p of P){ if(!p.cn||!CNPT[p.cn]) continue; if(C[p.owner]&&C[p.owner].n===CNPT[p.cn]) continue; let e=by.get(p.cn); if(!e){ e={x:0,y:0,n:0}; by.set(p.cn,e); } e.x+=p.xy[0]; e.y+=p.xy[1]; e.n++; }
@@ -1084,7 +1095,7 @@ addEventListener('keyup',e=>PANK.delete(e.key.toLowerCase())); addEventListener(
 function focus([x,y]){ VB={x:x-250,y:y-175,w:500,h:350}; setVB(); }
 
 function render(){ document.getElementById('game').dataset.mode=mode; renderMapLayers(); if(mode==='pick'){ const a=document.getElementById('advisor'); if(a) a.hidden=true; return renderPick(); } renderHeader(); renderPanel(); renderAdvisor(); }
-const REGIONS=[['Europa',['GER','UK','FRA','ITA','URS','POL','ESP','POR','IRL','BEL','NED','LUX','SUI','DEN','NOR','SWE','FIN','EST','LAT','LIT','SVK','HUN','ROM','YUG','BUL','GRE','TUR','ISL']],['Ásia e Oriente Médio',['JPN','CHN','MON','THA','AFG','IRN','IRQ','SAU']],['Oceania',['AUS']],['África',['SAF']],['Américas',['USA','CAN','MEX','BRA','ARG','CHL','COL','PER','VEN','PAR','BOL','URU','ECU']]];
+const REGIONS=[['Europa',['GER','UK','FRA','ITA','URS','POL','ESP','POR','IRL','BEL','NED','LUX','SUI','DEN','NOR','SWE','FIN','EST','LAT','LIT','SVK','HUN','ROM','YUG','BUL','GRE','TUR','ISL']],['Ásia e Oriente Médio',['JPN','CHN','MON','THA','AFG','IRN','IRQ','SAU']],['Oceania',['AUS']],['África',['SAF']],['Américas',['USA','CAN','MEX','BRA','ARG','CHL','COL','PER','VEN','PAR','BOL','URU','ECU','GUA','SLV','HON','NIC','CRI','PAN','CUB','HAI','DOM']]];
 function pickList(){ return REGIONS.map(([r,l])=>`<h3>${r}</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${l.filter(t=>C[t]).map(t=>`<button title="${C[t].n}" style="display:flex;gap:6px;align-items:center;padding:4px 8px" onclick="pickSel='${t}';renderPick();focus(P[C['${t}'].capProv].xy)">${flag(t,20,13)}<span>${C[t].n}</span></button>`).join('')}</div>`).join(''); }
 function renderPick(){
   document.getElementById('me').innerHTML='<b style="font-family:Georgia;font-size:15px;color:var(--gold)">Escolha sua nação</b> <small>— clique num país no mapa</small>';
@@ -1839,7 +1850,7 @@ function loop(now){
         if(head!=null){ const df=angDiff(u.face,head); if(Math.abs(df)>.05) u.face+=Math.max(-4*dt,Math.min(4*dt,df*Math.min(1,dt*6))); } }
       u.moving=u.spd>(u.moving?3:6);
       if(u.moving&&(u.t==='tank'||u.t==='mot')&&Math.random()<dt*7) puff(u.x-Math.cos(u.face)*14,u.y-Math.sin(u.face)*14,{c:'150,130,95',a:.3,r:4,life:1.3});
-      if(d<=4&&u.retreat){ u.fled=true; T.sel.delete(u.id); T.fledN=(T.fledN||{a:0,d:0}); T.fledN[u.side]++; note(`${u.t==='gen'?'General '+u.g.name:UNITS[u.t].n} ${u.side===T.me?'aliada':'inimiga'} recuou do campo.`); }
+      if(d<=4&&u.retreat){ u.fled=true; T.sel.delete(u.id); T.fledN=(T.fledN||{a:0,d:0}); T.fledN[u.side]++; note(`${u.t==='gen'?'General '+u.g.name:UNITS[u.t].n} ${u.side===T.me?'aliada':'inimiga'} recuou do campo.`);  if(u.side!==T.me){ const left=T.us.filter(v=>v.side===u.side&&uAlive(v)).length; bigBanner(left?`💨 ${u.t==='gen'?'O GENERAL '+u.g.name.toUpperCase():'UNIDADE INIMIGA'} FUGIU!`:'💨 O INIMIGO FUGIU!',left?'#ffd27a':'#8fd48f'); } }
       else if(d<=4&&u.moveOnly) u.moveOnly=false;
       u.x=Math.max(15,Math.min(BW-15,u.x)); u.y=Math.max(15,Math.min(BH-15,u.y)); }
     for(const p of T.parts||[]){ p.t+=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; }
@@ -2049,6 +2060,7 @@ function bPause(){ T.paused=!T.paused; hud(); }
 function bSpeed(){ T.speed=T.speed>=3?1:T.speed+1; hud(); }
 function bAuto(){ sndInit(); T.started=true; T.auto=true; let g=0; T.paused=false; const sp=T.speed; T.speed=1; T.noDraw=true; while(!T.over&&g++<7000){ T.last=performance.now()-50; loopStep(); } T.noDraw=false; T.speed=sp; if(!T.over) draw(); }
 function loopStep(){ const f=requestAnimationFrame; window.requestAnimationFrame=()=>0; loop(performance.now()); window.requestAnimationFrame=f; }
+function bigBanner(txt,col){ const tac=document.getElementById('tac'); if(!tac) return; const now=performance.now(); if(T.bbT&&now-T.bbT<1800&&!/O INIMIGO FUGIU/.test(txt)) return; T.bbT=now; tac.querySelectorAll('.bBanner').forEach(e=>e.remove()); const d=document.createElement('div'); d.className='bBanner'; d.textContent=txt; d.style.color=col||'#ffd27a'; tac.appendChild(d); setTimeout(()=>d.remove(),3200); }
 function note(t){ T.msg=t; T.msgT=performance.now(); const el=document.getElementById('bmsg'); if(el){ el.textContent=t; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); } }
 // ---------- HUD ----------
 function tacHTML(){ return `<style>
@@ -2315,14 +2327,13 @@ function makeVis(u){
       addMuzzle(t,24,11); t.position.set(0,0,(i-1)*20); body.add(t); o.guns.push(t); } }
   else if(u.t==='gen'){ const m=realGeneral(own,1.2)||wwSoldier(own,1.3,true); body.add(m); o.genMan=m;
     const img=gImg(u.g), pt=texCanvas(96,96,x=>{ x.beginPath(); x.arc(48,48,44,0,7); x.closePath(); x.save(); x.clip(); if(img) x.drawImage(img,4,0,88,110); else { x.fillStyle=col; x.fillRect(0,0,96,96); x.fillStyle='#ffe27a'; x.font='bold 50px Georgia'; x.textAlign='center'; x.fillText('★',48,66); } x.restore(); x.lineWidth=6; x.strokeStyle='#d8b45a'; x.stroke(); });
-    const ph=new THREE.Sprite(new THREE.SpriteMaterial({map:pt,depthWrite:false})); ph.scale.setScalar(22); ph.position.y=32; root.add(ph); o.photo=ph;
     const aura=new THREE.Mesh(new THREE.RingGeometry(156,160,64).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:.5,depthWrite:false})); aura.position.y=1.5; aura.visible=false; root.add(aura); o.aura=aura; }
   else { // infantaria / motorizada / antitanque
     if(u.t==='mot'){ const tr=vehicle('truck',own); tr.position.set(-38,0,0); body.add(tr); }
     if(u.t==='at'){ const t=vehicle('atgun',own); t.position.set(16,0,0); body.add(t); addMuzzle(t,20,7); }
     for(let i=0,N=10;i<N;i++){ const c=i%5, r=Math.floor(i/5), m=realSoldier(own)||wwSoldier(own); m.position.set(-r*10+(c&1)*3,0,(c-2)*10); body.add(m); o.men.push(m); if(i%3===0) addMuzzle(m,10.5,6.7); } }
   if(u.t!=='gen'){ const pole=new THREE.Mesh(G.pole,mat('#4a3826')), fl=new THREE.Mesh(G.flag,new THREE.MeshLambertMaterial({map:flagTex(own),side:THREE.DoubleSide})); pole.castShadow=fl.castShadow=true; const fg=new THREE.Group(); fg.add(pole,fl); fg.position.set(-22,0,-16); root.add(fg); o.flag=fl; }
-  o.tex=overlayTex(u); const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:o.tex,depthTest:false,transparent:true})); const foeU=u.side!==T.me; lab.scale.set(foeU?74:58,foeU?27.4:21.5,1); lab.position.y=(u.t==='gen'?52:u.t==='tank'?36:34)+(foeU?6:0); lab.renderOrder=10; root.add(lab); o.lab=lab;
+  o.tex=overlayTex(u); const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:o.tex,depthTest:false,transparent:true})); const foeU=u.side!==T.me; lab.scale.set(foeU?74:58,foeU?27.4:21.5,1); lab.position.y=(u.t==='gen'?42:u.t==='tank'?36:34)+(foeU?6:0); lab.renderOrder=10; root.add(lab); o.lab=lab;
   body.scale.setScalar(1.45); g3.S3.add(root); g3.vis.set(u.id,o); return o; }
 function poolSprite(arr,i,tex,blend){ let s=arr[i]; if(!s){ s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,blending:blend||THREE.NormalBlending})); arr[i]=s; T.g3.S3.add(s); } s.visible=true; return s; }
 function setLines(l,segs){ const a=l.geometry.attributes.position, n=Math.min(segs.length,a.count/2); for(let i=0;i<n;i++){ const s=segs[i]; a.setXYZ(i*2,s[0],s[1],s[2]); a.setXYZ(i*2+1,s[3],s[4],s[5]); } a.needsUpdate=true; l.geometry.setDrawRange(0,n*2); }
