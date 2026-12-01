@@ -303,7 +303,7 @@ header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{co
 <script src="eco.js?v=14"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=3"></script>
-<script src="save.js?v=4"></script>
+<script src="save.js?v=6"></script>
 <script src="naval.js?v=5"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
@@ -1442,6 +1442,7 @@ async function loadGame(slot){
   let o=SAVE.local.get(slot); const c=await SAVE.cloud.get(slot);
   if(c&&(!o||(c.S&&o.S&&(c.S.year*12+c.S.month+c.S.turn*0.001)>=(o.S.year*12+o.S.month+o.S.turn*0.001)))) o=c;
   if(!o){ log('Nada salvo neste slot.'); return; }
+  if(o.v!==SAVE.VER){ log('Save incompatível com esta versão (de antes da atualização com novos países). A partida atual foi mantida.'); return; } // confere a versão ANTES de apagar a partida em andamento
   try{ initWorld(); const r=SAVE.unpack(o,P,C); S=r.S; nextId=r.nextId; }catch(e){ log('Save incompatível com esta versão.'); return; }
   if(typeof cineStop==='function') cineStop();
   sel=null; selProv=null; divSel.clear(); mode='play'; closeModal(); showGame(); focus(P[C[S.me].capProv].xy); render(); log('Partida carregada.'); }
