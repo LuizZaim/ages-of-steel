@@ -90,7 +90,7 @@ GROUPS = [
  ('British Rhodesia',    ['Zimbabwe','Zambia','Malawi'], 4, False),
  ('South Africa',        ['South Africa','Namibia','Botswana','Lesotho','eSwatini'], 8, False),
 ]
-SX, SY, PIV = 0.72, 0.68, (15, 36)
+SX, SY, PIV = 0.62, 0.58, (15, 36)
 AFRICA = {'French Morocco','French Algeria','French Tunisia','Libya','British Egypt','Italian East Africa','British East Africa','French West Africa','French Equatorial Africa','Madagascar','British West Africa','Belgian Congo','Portuguese Africa','British Rhodesia','South Africa'}
 COLONIAL = (AFRICA - {'South Africa'}) | {'British India','Burma','Malaya','Indochina','Dutch East Indies','French Levant','British Mandates','British Guiana','Dutch Guiana','French Guiana','British Caribbean'}
 # A China de 1939: Manchúria e litoral norte ocupados pelo Japão (regra pelo centro da província: lon, lat)
