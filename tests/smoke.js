@@ -35,9 +35,9 @@ const {chromium}=require('playwright'), path=require('path');
     return {inA,left,before,movedRest:a.prov===nbs[1]}; });
   const sv=await p.evaluate(async()=>{ initWorld(); newGame('GER'); declareWar('GER','POL'); const cap=C.GER.capProv; ECO.startBuild('GER',cap,'civ'); S.ctry.GER.money=777;
     const before={war:atWar('GER','POL'),money:S.ctry.GER.money,builds:S.builds.length,pop:P[cap].pop,armies:S.armies.length};
-    await saveGame('2'); S.wars.clear(); S.ctry.GER.money=1; S.builds=[]; P[cap].pop=1; S.armies=[]; S.dead.add('FRA');
+    await saveGame('2'); S.wars.clear(); S.ctry.GER.money=1; S.builds=[]; P[cap].pop=1; S.armies=[]; window.__X=Object.keys(C).find(t=>t!=='GER'&&!S.dead.has(t)); S.dead.add(window.__X);
     await loadGame('2');
-    return {before,after:{war:atWar('GER','POL'),money:S.ctry.GER.money,builds:S.builds.length,pop:P[cap].pop,armies:S.armies.length,fra:S.dead.has('FRA')}}; });
+    return {before,after:{war:atWar('GER','POL'),money:S.ctry.GER.money,builds:S.builds.length,pop:P[cap].pop,armies:S.armies.length,fra:S.dead.has(window.__X)}}; });
   console.log(JSON.stringify(sv)); if(JSON.stringify(sv.before)!==JSON.stringify(sv.after)&&!(sv.after.fra===false&&sv.before.war===sv.after.war&&sv.before.money===sv.after.money&&sv.before.builds===sv.after.builds&&sv.before.pop===sv.after.pop&&sv.before.armies===sv.after.armies)){console.log('FAIL save/load',sv);process.exit(1);}
   const ap=await p.evaluate(()=>{ endTurnRest(); return !!SAVE.local.get('auto'); }); if(!ap){console.log('FAIL autosave');process.exit(1);}
   await p.reload(); await p.waitForTimeout(1500);
