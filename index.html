@@ -884,9 +884,9 @@ function clickSea(z){ if(svg.dataset.jd) return; const f=S.fleets.find(x=>x.id==
 function clickFleet(e,id){ e.stopPropagation(); const f=S.fleets.find(x=>x.id===id); if(!f) return; if(f.owner===S.me){ selFleet=id; sel=null; tab='prov'; render(); tip('fleet'); } else { const m=S.fleets.find(x=>x.id===selFleet); if(m&&m.owner===S.me&&(NZ[m.z].nb.includes(f.z)||m.z===f.z)) clickSea(f.z); } }
 // ---------- desembarque anfíbio e bloqueio ----------
 const fleetCap=f=>f.ships.filter(s=>s.t==='trn').length*4;
-function landFleet(u){ const z=P[u.prov].sea; if(z===undefined||u.mp<=0) return null; if(fleetsAt(z).some(x=>atWar(x.owner,u.owner))) return null; return S.fleets.find(f=>f.owner===u.owner&&f.z===z&&f.mp>0&&fleetCap(f)>=u.divs.length)||null; }
-function landTargets(u){ if(!u||!u.divs||!landFleet(u)) return []; const z=P[u.prov].sea; return P.filter(q=>q.sea!==undefined&&q.id!==u.prov&&!P[u.prov].nb.includes(q.id)&&nzDist(z,q.sea)<=3&&canEnter(u.owner,q)&&!(q.owner===u.owner&&P[u.prov].owner===u.owner&&false)).map(q=>q.id); }
-function amphib(u,id){ const f=landFleet(u); if(!f||!landTargets(u).includes(id)) return false; f.mp=0; window.__landing=true; const n=P[id].name, ok=move(u,id,true); window.__landing=false; if(S.armies.includes(u)) u.mp=0; if(u.owner===S.me) log(`🚢 Desembarque anfíbio em ${n}.`); return ok; }
+function landFleet(u){ const z=P[u.prov].sea; if(z===undefined||u.mp<=0) return null; if(fleetsAt(z).some(x=>atWar(x.owner,u.owner))) return null; return S.fleets.find(f=>f.owner===u.owner&&f.z===z&&f.mp>0&&fleetCap(f)>=(u.divs?u.divs.length:1))||null; } // general sozinho ocupa 1 vaga de transporte
+function landTargets(u){ if(!u||!landFleet(u)) return []; const z=P[u.prov].sea; return P.filter(q=>q.sea!==undefined&&q.id!==u.prov&&!P[u.prov].nb.includes(q.id)&&nzDist(z,q.sea)<=3&&canEnter(u.owner,q)&&!(q.owner===u.owner&&P[u.prov].owner===u.owner&&false)).map(q=>q.id).filter(id=>u.divs||(!atWar(u.owner,P[id].owner)&&!armiesAt(id).some(x=>atWar(x.owner,u.owner)))); } // general desembarca só em terra amiga (para se juntar às tropas)
+function amphib(u,id){ const f=landFleet(u); if(!f||!landTargets(u).includes(id)) return false; f.mp=0; window.__landing=true; const n=P[id].name, ok=move(u,id,true); window.__landing=false; if(S.armies.includes(u)||S.gens.includes(u)) u.mp=0; if(u.owner===S.me) log(`🚢 Desembarque anfíbio em ${n}.`); return ok; }
 const NZDC={}; function nzDist(a,b){ const k=a*64+b; if(NZDC[k]!==undefined) return NZDC[k]; if(a===b) return NZDC[k]=0; const seen=new Map([[a,0]]),q=[a]; while(q.length){ const x=q.shift(); for(const y of NZ[x].nb) if(!seen.has(y)){ seen.set(y,seen.get(x)+1); q.push(y); } } return NZDC[k]=seen.has(b)?seen.get(b):99; }
 function nzNext(a,b){ if(a===b) return undefined; const prev=new Map([[a,null]]), q=[a]; while(q.length){ const x=q.shift(); if(x===b) break; for(const y of NZ[x].nb) if(!prev.has(y)){ prev.set(y,x); q.push(y); } } if(!prev.has(b)) return undefined; let c=b; while(prev.get(c)!==a) c=prev.get(c); return c; }
 const NHOME={GER:2,UK:2,FRA:1,ITA:7,URS:5,SWE:5,TUR:9,ESP:6,POR:1,NOR:3,DEN:2,FIN:5,POL:5,ROM:10,BUL:10,GRE:9,YUG:7,NED:2,BEL:2,IRL:0,JPN:18,USA:25,AUS:21,CAN:25,BRA:13,ARG:13,CHL:24,THA:17,CHN:17,MEX:12,COL:12,VEN:12,PER:24};
@@ -1042,7 +1042,7 @@ function renderMapLayers(){
     { const zz=VB.w/1000, r0=Math.max(2.4,6.4*zz); document.getElementById('infraB').innerHTML=zz<2&&me?P.filter(q=>(q.infra||0)>=1&&(q.owner===me||allied(me,q.owner))).map(q=>`<g transform="translate(${q.xy[0]+r0*1.5},${q.xy[1]+r0*1.5})"><circle r="${r0}" fill="${q.infra>=3?'#2a2a28':'#6e4f2c'}" stroke="#e8e0c0" stroke-width="${r0*.18}"/><text y="${r0*.38}" text-anchor="middle" font-size="${r0*1.15}" font-weight="700" fill="#fff" font-family="system-ui">${q.infra}</text></g>`).join(''):''; } // selo de nível da infraestrutura
     document.getElementById('roads').setAttribute('d',rd); document.getElementById('rails').setAttribute('d',rl); document.getElementById('railsd').setAttribute('d',rl); }
   const tg=u&&u.mp>0?P[u.prov].nb.filter(j=>canEnter(u.owner,P[j])):[];
-  const lt=u&&u.divs&&u.owner===me?landTargets(u):[];
+  const lt=u&&u.owner===me?landTargets(u):[];
   document.getElementById('hl').innerHTML=lt.map(j=>`<path d="${P[j].d}" fill="#3a9ad040" stroke="#5ab4e8" stroke-width="1.8" stroke-dasharray="6 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`).join('')+tg.map(j=>`<path class="${atWar(me,P[j].owner)||armiesAt(j).some(x=>atWar(x.owner,me))?'atk':'tgt'}" d="${P[j].d}"/>`).join('');
   const z=VB.w/1000, us=Math.max(3.2,9*z);
   if(mode==='pick'){ // escolha: nome grande + bandeira em destaque no centro de cada país
@@ -1189,7 +1189,7 @@ function clickUnit(e,k,id){ e.stopPropagation(); if(svg.dataset.jd) return;
 function clickProv(id){ if(svg.dataset.jd) return;
   if(mode==='pick'){ pickSel=P[id].owner; return render(); }
   const u=findU(sel);
-  if(u&&u.divs&&u.owner===S.me&&landTargets(u).includes(id)){ amphib(u,id); sel=null; selProv=id; render(); return; }
+  if(u&&u.owner===S.me&&landTargets(u).includes(id)){ amphib(u,id); sel=null; selProv=id; render(); return; }
   if(u&&id!==u.prov&&P[u.prov].nb.includes(id)){
     if(!canEnter(u.owner,P[id])) log(`Você não está em guerra com ${C[P[id].owner].n}. Declare guerra na aba Diplomacia.`);
     else if(u.mp<=0) log('Esta unidade não tem mais movimento neste turno.');
@@ -1294,7 +1294,7 @@ function renderPanel(){
       if(mine.length>1) h+=`<p><button onclick="mergeHere(${p.id})">Fundir exércitos aqui</button></p>`;
       const sa=findU(sel); if(sa&&sa.divs&&sa.divs.length>1&&sa.prov===p.id) h+=`<p><button onclick="splitArmy(${sa.id})">Dividir exército selecionado</button></p>`;
       h+=fleetCards();
-      { const sa2=findU(sel); if(sa2&&sa2.divs&&sa2.owner===me&&P[sa2.prov].sea!==undefined){ const lt2=landTargets(sa2); h+=lt2.length?`<p><small>🚢 <b>Desembarque:</b> há uma frota com transportes aqui. Clique numa costa destacada em azul para desembarcar (${lt2.length} alvos).</small></p>`:`<p><small>🚢 Para desembarcar por mar: tenha uma frota com <b>Transportes</b> (cada um leva 4 divisões) nesta zona de mar, sem inimigos.</small></p>`; } }
+      { const sa2=findU(sel); if(sa2&&sa2.owner===me&&P[sa2.prov].sea!==undefined){ const lt2=landTargets(sa2); h+=lt2.length?`<p><small>🚢 <b>Desembarque:</b> há uma frota com transportes aqui. Clique numa costa destacada em azul para desembarcar (${lt2.length} alvos).</small></p>`:`<p><small>🚢 Para desembarcar por mar: tenha uma frota com <b>Transportes</b> (cada um leva 4 divisões) nesta zona de mar, sem inimigos.</small></p>`; } }
       if(sel) h+='<p><small>Clique numa província vizinha: branco = mover, vermelho = atacar. Para mover só parte do exército, toque nas divisões (ficam douradas) e depois na província. Generais junto de um exército o acompanham e lutam com ele.</small></p>';
     }
   }
