@@ -767,7 +767,8 @@ function navalFight(A,D){ for(let r=0;r<10&&A.ships.length&&D.ships.length;r++){
     const a=fleetPow(A,D)*.28*(.7+Math.random()*.6), d=fleetPow(D,A)*.28*(.7+Math.random()*.6);
     for(const [fl,dm] of [[D,a],[A,d]]){ let left=dm; while(left>0&&fl.ships.length){ const s=fl.ships[Math.floor(Math.random()*fl.ships.length)], x=Math.min(left,s.hp,3+Math.random()*3); s.hp-=x; left-=x; if(s.hp<=.01) fl.ships.splice(fl.ships.indexOf(s),1); } } }
   S.fleets=S.fleets.filter(f=>f.ships.length); return A.ships.length&&!D.ships.length; }
-function moveFleet(f,z){ if(f.mp<=0||!NZ[f.z].nb.includes(z)) return false; const from=f.z; f.mp=0;
+const foeHere=f=>fleetsAt(f.z).some(x=>atWar(x.owner,f.owner)&&x.ships.length); // inimigo na mesma zona: dá para atacar sem se mover
+function moveFleet(f,z){ if(f.mp<=0||!(NZ[f.z].nb.includes(z)||(z===f.z&&foeHere(f)))) return false; const from=f.z; f.mp=0;
   const foe=fleetsAt(z).find(x=>atWar(x.owner,f.owner));
   if(foe&&(f.owner===S.me||foe.owner===S.me)&&window.NAVAL&&!NAVAL.active&&!(T&&!T.over&&document.getElementById('tac')&&!document.getElementById('tac').hidden)){ // batalha naval 3D quando você participa
     const me=f.owner===S.me?'a':'d'; NAVAL.start({a:{owner:f.owner,ships:f.ships},d:{owner:foe.owner,ships:foe.ships},me,zone:NZ[z].n,seed:S.turn+z,done:r=>{
@@ -780,9 +781,9 @@ function moveFleet(f,z){ if(f.mp<=0||!NZ[f.z].nb.includes(z)) return false; cons
   f.z=z; const m=S.fleets.find(x=>x!==f&&x.owner===f.owner&&x.z===z); if(m){ m.ships.push(...f.ships); f.ships=[]; S.fleets=S.fleets.filter(x=>x!==f); if(selFleet===f.id) selFleet=m.id; } return true; }
 let selFleet=null;
 function clickSea(z){ if(svg.dataset.jd) return; const f=S.fleets.find(x=>x.id===selFleet);
-  if(f&&f.owner===S.me&&f.z!==z&&NZ[f.z].nb.includes(z)){ if(f.mp<=0) log('Esta frota já se moveu neste turno.'); else moveFleet(f,z); render(); return; }
+  if(f&&f.owner===S.me&&((f.z!==z&&NZ[f.z].nb.includes(z))||(f.z===z&&foeHere(f)))){ if(f.mp<=0) log('Esta frota já se moveu neste turno.'); else moveFleet(f,z); render(); return; }
   selFleet=null; render(); }
-function clickFleet(e,id){ e.stopPropagation(); const f=S.fleets.find(x=>x.id===id); if(!f) return; if(f.owner===S.me){ selFleet=id; sel=null; tab='prov'; render(); tip('fleet'); } else { const m=S.fleets.find(x=>x.id===selFleet); if(m&&m.owner===S.me&&NZ[m.z].nb.includes(f.z)) clickSea(f.z); } }
+function clickFleet(e,id){ e.stopPropagation(); const f=S.fleets.find(x=>x.id===id); if(!f) return; if(f.owner===S.me){ selFleet=id; sel=null; tab='prov'; render(); tip('fleet'); } else { const m=S.fleets.find(x=>x.id===selFleet); if(m&&m.owner===S.me&&(NZ[m.z].nb.includes(f.z)||m.z===f.z)) clickSea(f.z); } }
 // ---------- desembarque anfíbio e bloqueio ----------
 const fleetCap=f=>f.ships.filter(s=>s.t==='trn').length*4;
 function landFleet(u){ const z=P[u.prov].sea; if(z===undefined||u.mp<=0) return null; if(fleetsAt(z).some(x=>atWar(x.owner,u.owner))) return null; return S.fleets.find(f=>f.owner===u.owner&&f.z===z&&f.mp>0&&fleetCap(f)>=u.divs.length)||null; }
@@ -987,7 +988,7 @@ function renderMapLayers(){
   document.getElementById('seaN').innerHTML=seaLayer(us,z);
 }
 // zonas de mar: marcador clicável (destaque nas vizinhas da frota selecionada)
-function seaLayer(us,z){ if(mode==='pick') return ''; const f=S.fleets.find(x=>x.id===selFleet), tg=f&&f.owner===S.me&&f.mp>0?NZ[f.z].nb:[];
+function seaLayer(us,z){ if(mode==='pick') return ''; const f=S.fleets.find(x=>x.id===selFleet), tg=f&&f.owner===S.me&&f.mp>0?[...NZ[f.z].nb,...(foeHere(f)?[f.z]:[])]:[];
   return NZ.map((q,i)=>{ const [x,y]=q.xy, on=tg.includes(i), r=us*(on?1.5:1);
     return `<g onclick="clickSea(${i})" style="cursor:pointer;pointer-events:${on?'auto':'none'}"><circle cx="${x}" cy="${y}" r="${r}" fill="${on?'#ffe27a':'#0b2a3a'}" fill-opacity="${on?.35:.22}" stroke="${on?'#ffe27a':'#cfe6ee'}" stroke-opacity="${on?.95:.5}" stroke-width="${us*.1}" stroke-dasharray="${on?'':us*.3+' '+us*.2}"/>`
       +`<path transform="translate(${x} ${y}) scale(${us/10})" d="M0-6.5a1.7 1.7 0 110 3.4 1.7 1.7 0 010-3.4zM-.9-3v6.2a4 4 0 01-3.8-2.6l-1.2.7 2-3.6 1.6 1.2-.9.7a2.4 2.4 0 002.3 1.5 2.4 2.4 0 002.3-1.5l-.9-.7 1.6-1.2 2 3.6-1.2-.7a4 4 0 01-3.8 2.6V-3z" fill="#dff1f6" fill-opacity=".7" pointer-events="none"/>`
