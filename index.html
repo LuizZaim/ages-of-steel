@@ -669,10 +669,10 @@ function aiHistory(t){ if(t===S.me) return; S.hist=S.hist||{}; const now=S.year*
     declareWar(t,e.t,t==='URS'); S.hist[i]=1; }); }
 // doutrina histórica: quanto menor, mais disposto a atacar com vantagem pequena (blitzkrieg alemão, defensiva francesa/soviética no início)
 const aiDoc=t=>{ const y=S.year, ov=1+Math.max(0,(owned(t).length-70)/55); /* excesso de território: o império perde fôlego */ return ov*(t==='GER'?(y<=1942?.8:1):t==='URS'?(y<=1942?1.4:y>=1944?.85:1.1):t==='ITA'?1.25:t==='FRA'?1.25:t==='UK'?1.1:t==='POL'?1.15:t==='FIN'?.95:1); };
-// IA junta exércitos pequenos na mesma província (até 10 divisões), em vez de deixar dezenas de pilhas paradas
+// IA junta exércitos na mesma província (até 30 divisões, o teto da província), em vez de deixar dezenas de pilhas paradas
 function aiMerge(t){ const by={}; S.armies.filter(a=>a.owner===t).forEach(a=>(by[a.prov]=by[a.prov]||[]).push(a));
   for(const id in by){ const as=by[id].sort((x,y)=>y.divs.length-x.divs.length); if(as.length<2) continue;
-    for(let i=0;i<as.length;i++){ const m=as[i]; if(!S.armies.includes(m)) continue; for(let j=as.length-1;j>i;j--){ const a=as[j]; if(!S.armies.includes(a)||m.divs.length+a.divs.length>10) continue;
+    for(let i=0;i<as.length;i++){ const m=as[i]; if(!S.armies.includes(m)) continue; for(let j=as.length-1;j>i;j--){ const a=as[j]; if(!S.armies.includes(a)||m.divs.length+a.divs.length>30) continue;
       m.divs.push(...a.divs); m.org=Math.min(m.org,a.org); m.mp=Math.min(m.mp,a.mp); m.xp=Math.max(m.xp||0,a.xp||0); S.armies=S.armies.filter(x=>x!==a); } } }
   autoAttach(); }
 // neutros históricos entram na guerra pelo calendário, ao lado de um bloco (Espanha → Eixo; Portugal, Turquia, Suécia → Aliados), atacando o inimigo mais fraco que toca suas fronteiras
