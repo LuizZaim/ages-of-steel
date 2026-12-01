@@ -146,6 +146,20 @@ header{background:linear-gradient(#34322b,#26241f);border-bottom:1px solid #000;
 @keyframes endPulse{0%,100%{box-shadow:0 0 0 0 #ffe27a00}50%{box-shadow:0 0 0 6px #ffe27a55}}
 @media(max-width:800px){#advisor{top:4px;font-size:12px;padding:6px 10px}}
 </style>
+<style id="ux2">
+/* ocupa a altura toda: sem faixa preta embaixo do mapa */
+#game:not([hidden]){display:flex;flex-direction:column;height:100vh;height:100dvh}
+#game main,#game[data-mode=pick] main{height:auto;flex:1;min-height:0}
+@media(max-width:800px){#game:not([hidden]){display:block;height:auto}#game main{flex:none}}
+/* rodapé: uma dica só, some sozinha; avisos ficam acima */
+.hint{animation:hintOut 9s forwards}@keyframes hintOut{0%,80%{opacity:1}100%{opacity:0;visibility:hidden}}
+#toasts{bottom:22px}
+#advisor[hidden]{display:none}
+/* dinheiro em destaque no cabeçalho */
+header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{color:#b7c98a}
+.bb button{font-size:11px;padding:4px 8px}
+.fsplit{margin-top:6px;display:flex;flex-direction:column;gap:3px}.fsplit label{display:flex;gap:6px;align-items:center;cursor:pointer}.fsplit .fb{display:flex;gap:6px;margin-top:4px}
+</style>
 </head>
 <body>
 <div id="start">
@@ -967,7 +981,8 @@ function renderMapLayers(){
       +(q.cap?`<path d="${star(x,y,r*.72)}" fill="#f4d56a" stroke="#4a3810" stroke-width="${us*.05}"/>`:`<path d="M${x-r*.5} ${y+r*.4}V${y-r*.1}L${x-r*.2} ${y-r*.1}V${y-r*.45}L${x+r*.1} ${y-r*.45}V${y-r*.1}L${x+r*.5} ${y-r*.1}V${y+r*.4}Z" fill="#f4eed8" stroke="#1c1810" stroke-width="${us*.04}"/>${big?`<path d="M${x-r*.5} ${y-r*.1}L${x} ${y-r*.72}L${x+r*.5} ${y-r*.1}" fill="none" stroke="#f4eed8" stroke-width="${us*.07}"/>`:''}`)
       +((q.port||0)>=1?(()=>{ const bk=ECO.blockaded(q); return `<circle cx="${x+r*1.25}" cy="${y+r*1.05}" r="${us*.62}" fill="${bk?'#7a1f1f':'#16465c'}" stroke="#e8f4f8" stroke-width="${us*.07}"/>${icoG('port',x+r*1.25,y+r*1.05,us*.85,'#e8f4f8')}${bk?`<path d="M${x+r*1.25-us*.5} ${y+r*1.05-us*.5}L${x+r*1.25+us*.5} ${y+r*1.05+us*.5}" stroke="#ff8a7a" stroke-width="${us*.14}"/>`:''}`; })():'')
       +(q.owner===me?[['fab',q.civ+q.mil>0],['air',(q.air||0)>0],['ins',(q.ins||0)>0],['dep',(q.dep||0)>0]].filter(e=>e[1]).map((e,i)=>`<circle cx="${x-r*1.25-i*us*1.25}" cy="${y+r*1.05}" r="${us*.62}" fill="#2a2418" stroke="#d8b45a" stroke-width="${us*.07}"/>${icoG(e[0],x-r*1.25-i*us*1.25,y+r*1.05,us*.85,e[0]==='fab'?'#e0a24a':'#9fc4de')}`).join(''):'')+`</g>`; }).join(''):'';
-  for(const id in byProv) byProv[id].forEach((x,k)=>{
+  for(const id in byProv) (z>=.8?byProv[id].filter((y,i,a)=>a.findIndex(q=>q.owner===y.owner)===i):byProv[id]).forEach((x,k)=>{
+    const tot=z>=.8?byProv[id].filter(y=>y.owner===x.owner).reduce((n,y)=>n+y.divs.length,0):x.divs.length; // mapa afastado: um selo por país na província, com o total
     if(k>3) return; // pilhas enormes: mostra só 4
     const [cx,cy]=P[id].xy, ox=cx-us*1.5+k*us*.5, oy=cy-us*.4-k*us*.5, w=us*2.5, hh=us*1.4;
     const main=x.divs.some(d=>d.t==='tank')?'tank':x.divs.some(d=>d.t==='mot')?'mot':x.divs.filter(d=>d.t==='art').length>x.divs.length/2?'art':x.divs.filter(d=>d.t==='at').length>x.divs.length/2?'at':'inf';
@@ -984,7 +999,7 @@ function renderMapLayers(){
       <rect class="b" x="${ox}" y="${oy}" width="${w}" height="${hh}" fill="${C[x.owner].col}" stroke="#111" stroke-width="${us*.08}" rx="${us*.1}"/>
       <rect x="${bx}" y="${oy+hh*.1}" width="${bw}" height="${hh*.8}" fill="#f4eed8" stroke="#111" stroke-width="${us*.05}" rx="${us*.06}"/>${sym}
       ${z<.8?`<rect x="${ox+us*.05}" y="${oy+us*.05}" width="${w-us*.1}" height="${hh*.32}" fill="#fff" opacity=".18" rx="${us*.08}" pointer-events="none"/>`:''}
-      <text x="${ox+w*.72}" y="${oy+hh*.72}" font-size="${us*.85}" text-anchor="middle" font-family="system-ui" font-weight="800" fill="#111">${x.divs.length}</text>
+      <text x="${ox+w*.72}" y="${oy+hh*.72}" font-size="${us*.85}" text-anchor="middle" font-family="system-ui" font-weight="800" fill="#111">${tot}</text>
       <rect x="${ox}" y="${oy+hh+us*.05}" width="${w}" height="${us*.2}" fill="#111"/>
       <rect x="${ox}" y="${oy+hh+us*.05}" width="${w*hp}" height="${us*.2}" fill="#4a9a4a"/>
       ${z<.8?`<rect x="${ox}" y="${oy+hh+us*.27}" width="${w*x.org/100}" height="${us*.14}" fill="${x.org>60?'#d8b45a':x.org>30?'#c97a27':'#b33'}"/>`:''}</g>`;
@@ -1058,7 +1073,7 @@ function advice(){ const me=S.me, c=S.ctry[me], mine=S.armies.filter(a=>a.owner=
   const idle=mine.filter(a=>a.mp>0).length;
   if(!idle||mine.length===0) return ['⏭','Nada mais a fazer neste mês: aperte <b>Fim de turno</b>.'];
   return ['🎯','Mova seus exércitos até o inimigo. Quando acabar, aperte <b>Fim de turno</b>.']; }
-function renderAdvisor(){ const el=document.getElementById('advisor'); if(!el) return; if(mode!=='play'||!S.me||advOff||(T&&!T.over&&!document.getElementById('tac').hidden)){ el.hidden=true; return; }
+function renderAdvisor(){ const el=document.getElementById('advisor'); if(!el) return; if(mode!=='play'||!S.me||advOff||document.getElementById('tip')||(T&&!T.over&&!document.getElementById('tac').hidden)){ el.hidden=true; return; }
   const [ic,t]=advice(); el.hidden=false; el.innerHTML=`<span class="ic">${ic}</span><span>${t}</span><button class="x" onclick="advOff=true;renderAdvisor()" title="Esconder conselhos">×</button>`;
   const et=document.getElementById('endTurn'); if(et) et.classList.toggle('pulse',/Fim de turno/.test(t)); }
 function renderHeader(){ const me=S.me,c=S.ctry[me];
@@ -1107,8 +1122,8 @@ const tipSeen=()=>{ try{ return JSON.parse(localStorage.getItem('aos_tips')||'{}
 function tip(k,mid){ if(!TIPS[k]||document.getElementById('tip')) return; const sn=tipSeen(); if(sn._off||sn[k]) return;
   const [ic,t,l]=TIPS[k], el=document.createElement('div'); el.id='tip'; if(mid) el.className='mid';
   el.innerHTML=`<h4><span>${ic}</span>${t}</h4><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul><div class="tb"><a onclick="tipOff()">Desativar dicas</a><button onclick="tipClose('${k}')">Entendi</button></div>`;
-  document.body.appendChild(el); }
-function tipClose(k){ try{ const sn=tipSeen(); sn[k]=1; localStorage.setItem('aos_tips',JSON.stringify(sn)); }catch(e){} const el=document.getElementById('tip'); if(el) el.remove(); }
+  document.body.appendChild(el); renderAdvisor(); }
+function tipClose(k){ try{ const sn=tipSeen(); sn[k]=1; localStorage.setItem('aos_tips',JSON.stringify(sn)); }catch(e){} const el=document.getElementById('tip'); if(el) el.remove(); renderAdvisor(); }
 function tipOff(){ try{ const sn=tipSeen(); sn._off=1; localStorage.setItem('aos_tips',JSON.stringify(sn)); }catch(e){} const el=document.getElementById('tip'); if(el) el.remove(); }
 function tipReset(){ try{ localStorage.removeItem('aos_tips'); }catch(e){} const el=document.getElementById('tip'); if(el) el.remove(); tip(tab); }
 const TABS={prov:'Província',eco:'Economia',prod:'Produção',dip:'Diplomacia',pol:'Política'};
@@ -1145,7 +1160,7 @@ function slotsHtml(p){ const pend=S.builds.filter(b=>b.prov===p.id&&(b.kind==='c
   return '<span class="sl">'+Array.from({length:p.slots},(_,i)=>i<p.civ?`<span class="s c" title="Fábrica civil">${ICON_CIV}</span>`:i<p.civ+p.mil?`<span class="s m" title="Fábrica militar">${ICON_MIL}</span>`:i<p.civ+p.mil+pend.length?`<span class="s e" title="Em obras">…</span>`:'<span class="s e">+</span>').join('')+'</span>'; }
 function buildBtns(p){ const free=p.civ+p.mil+S.builds.filter(b=>b.prov===p.id&&(b.kind==='civ'||b.kind==='mil')).length<p.slots;
   if(!free) return '<button disabled>Sem espaço</button>';
-  return `<button onclick="buildFab(${p.id},'civ')" ${ECO.canBuild(S.me,p.id,'civ')?'':'disabled'}>Civil $${ECO.COST.civ}</button><button onclick="buildFab(${p.id},'mil')" ${ECO.canBuild(S.me,p.id,'mil')?'':'disabled'}>Militar $${ECO.COST.mil}</button>`; }
+  return `<button onclick="buildFab(${p.id},'civ')" ${ECO.canBuild(S.me,p.id,'civ')?'':'disabled'}>Fábrica civil $${ECO.COST.civ}</button><button onclick="buildFab(${p.id},'mil')" ${ECO.canBuild(S.me,p.id,'mil')?'':'disabled'}>Fábrica militar $${ECO.COST.mil}</button>`; }
 function infraRow(p){ const l=ECO.infraLvl(p), obra=S.builds.some(b=>b.prov===p.id&&b.kind==='infra'), inc=Math.round(l*(1.2+p.pop/500)), ef=[`renda +${inc}/mês`,`homens +${l*8}% teto, +${l*12}% crescimento`,l>=1?'movimento ⅓ entre vizinhas amigas':'',l>=3?'ferrovia: movimento quase grátis · recrutamento −1 mês':''].filter(Boolean).join(' · ');
   return `<div class="row"><span class="nm">${ico('via','#b9a06a')}Infraestrutura · nível ${l}/${ECO.INFRA_MAX}<br><small>${ECO.INFRA_NAME[l]}${obra?' · em obras':''}${ef?' — '+ef:''}. Vale o nível mais baixo dos dois lados da rota.</small></span>${p.owner===S.me&&l<ECO.INFRA_MAX?`<button onclick="buildInfra(${p.id})" ${ECO.canInfra(S.me,p.id)?'':'disabled'}>Nível ${l+1} $${ECO.INFRA_COST[l+1]}</button>`:''}</div>`; }
 function facRows(p){ return Object.keys(ECO.FAC).map(k=>{ const f=ECO.FAC[k], l=ECO.facLvl(p,k), m=ECO.facMax(p), obra=S.builds.some(b=>b.prov===p.id&&b.kind===k);
@@ -1156,8 +1171,13 @@ function portRow(p){ if(p.sea===undefined) return ''; const l=ECO.portLvl(p), ob
   return h; }
 function buildPort(id){ const n=ECO.portLvl(P[id])+1; if(ECO.startPort(S.me,id)){ log(`Porto nível ${n} em obras em ${P[id].name}.`); render(); } }
 function buildShip(id,k){ if(ECO.startShip(S.me,id,k)){ log(`${ECO.SHIPS[k].n} em construção em ${P[id].name}.`); render(); } }
+let fsel=new Set();
+function splitFleet(id,idx){ const f=S.fleets.find(x=>x.id===id); if(!f||f.owner!==S.me) return; idx=[...idx].filter(i=>i>=0&&i<f.ships.length); if(!idx.length||idx.length>=f.ships.length) return; const out=idx.sort((a,b)=>b-a).map(i=>f.ships.splice(i,1)[0]).reverse();
+  const n={id:S.fid++,owner:f.owner,z:f.z,ships:out,mp:f.mp}; S.fleets.push(n); fsel=new Set(); selFleet=n.id; log(`Frota dividida: ${out.length} navio(s) numa nova frota.`); render(); }
+function fleetHalf(id){ const f=S.fleets.find(x=>x.id===id); if(f&&f.ships.length>1) splitFleet(id,f.ships.map((_,i)=>i).filter(i=>i%2)); }
+function fleetTog(i){ fsel.has(i)?fsel.delete(i):fsel.add(i); renderPanel(); }
 function fleetCards(){ const mine=S.fleets.filter(f=>f.owner===S.me&&f.ships.length); if(!mine.length) return '';
-  return '<h3>Frotas</h3>'+mine.map(f=>`<div class="row clk" onclick="selFleet=${f.id};sel=null;render()" style="${f.id===selFleet?'background:#ffffff10':''}">${flag(f.owner,22,14)}<div class="nm"><b>${NZ[f.z].n}</b><br><small>${f.ships.map(s=>ECO.SHIPS[s.t].s).join(' · ')} · vida ${Math.round(fleetHp(f)*100)}% · mov ${f.mp}${f.id===selFleet?'<br>Clique numa zona de mar destacada para mover; vermelho = frota inimiga adjacente.':''}</small></div></div>`).join(''); }
+  return '<h3>Frotas</h3>'+mine.map(f=>`<div class="row clk" onclick="if(selFleet!==${f.id})fsel=new Set();selFleet=${f.id};sel=null;render()" style="${f.id===selFleet?'background:#ffffff10':''}">${flag(f.owner,22,14)}<div class="nm"><b>${NZ[f.z].n}</b><br><small>${f.ships.map(s=>ECO.SHIPS[s.t].s).join(' · ')} · vida ${Math.round(fleetHp(f)*100)}% · mov ${f.mp}${f.id===selFleet?'<br>Clique numa zona de mar destacada para mover; vermelho = frota inimiga adjacente.':''}</small>${f.id===selFleet&&f.ships.length>1?`<div class="fsplit" onclick="event.stopPropagation()">${f.ships.map((s,i)=>`<label><input type="checkbox" ${fsel.has(i)?'checked':''} onchange="fleetTog(${i})">${ECO.SHIPS[s.t].s} ${ECO.SHIPS[s.t].n} · vida ${Math.round(s.hp/ECO.SHIPS[s.t].hp*100)}%</label>`).join('')}<div class="fb"><button onclick="splitFleet(${f.id},fsel)" ${fsel.size&&fsel.size<f.ships.length?'':'disabled'}>Dividir marcados</button><button onclick="fleetHalf(${f.id})">Dividir ao meio</button></div></div>`:''}</div></div>`).join(''); }
 function upgUnit(k){ if(ECO.upgrade(S.me,k)){ log(`${UNITS[k].n} modernizados para o nível ${ECO.unitLvl(S.me,k)}.`); render(); } }
 function buildFac(id,k){ if(ECO.startFac(S.me,id,k)){ log(`${ECO.FAC[k].n} em obras em ${P[id].name}.`); render(); } }
 function buildInfra(id){ const n=ECO.infraLvl(P[id])+1; if(ECO.startInfra(S.me,id)){ log(`Infraestrutura nível ${n} em obras em ${P[id].name}.`); render(); } }
@@ -2635,24 +2655,47 @@ function cineStop(){ document.getElementById('cineVid').pause(); CINE.on=false; 
 function cineBuild(){
   const R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(2,devicePixelRatio)); R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFSoftShadowMap;
   R.outputEncoding=THREE.sRGBEncoding; R.toneMapping=THREE.ACESFilmicToneMapping; R.toneMappingExposure=.9; document.getElementById('cine').appendChild(R.domElement);
-  const S=new THREE.Scene(); S.background=texCanvas(4,512,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,'#1b2233'); g.addColorStop(.45,'#6b4a3a'); g.addColorStop(.62,'#d07a3a'); g.addColorStop(.7,'#f0b060'); g.addColorStop(1,'#3a2a20'); x.fillStyle=g; x.fillRect(0,0,w,h); });
-  S.fog=new THREE.Fog(0x8a5a3c,250,1500);
+  const S=new THREE.Scene(); S.background=texCanvas(4,512,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,'#1a2440'); g.addColorStop(.3,'#3a3a62'); g.addColorStop(.5,'#7a4a4a'); g.addColorStop(.62,'#d9783a'); g.addColorStop(.7,'#ffb866'); g.addColorStop(.76,'#7a4a34'); g.addColorStop(1,'#2a1d18'); x.fillStyle=g; x.fillRect(0,0,w,h); });
+  S.fog=new THREE.Fog(0x7a5240,260,1700);
   const cam=new THREE.PerspectiveCamera(42,1,1,6000);
-  S.add(new THREE.HemisphereLight(0xffb27a,0x2a2418,.55));
-  const sun=new THREE.DirectionalLight(0xffa860,1.6); sun.position.set(-600,180,-500); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-500,right:500,top:400,bottom:-400,near:10,far:2500}); S.add(sun);
+  S.add(new THREE.HemisphereLight(0xffb27a,0x2a2418,.6));
+  const sun=new THREE.DirectionalLight(0xffa860,1.7); sun.position.set(-600,180,-500); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-500,right:500,top:400,bottom:-400,near:10,far:2500}); S.add(sun);
   const fl=new THREE.PointLight(0xff9040,0,400,2); S.add(fl);
-  // chão: lama, capim queimado, estrada de terra e crateras
-  const gt=texCanvas(1024,1024,(x,w,h)=>{ x.fillStyle='#4f4a2c'; x.fillRect(0,0,w,h); for(let i=0;i<40000;i++){ const t=Math.random(); x.fillStyle=t<.4?'rgba(40,36,20,.35)':t<.8?'rgba(110,100,60,.3)':'rgba(150,120,70,.25)'; x.fillRect(Math.random()*w,Math.random()*h,2,3); }
-    x.strokeStyle='#6b5a3e'; x.lineWidth=70; x.beginPath(); x.moveTo(0,520); x.bezierCurveTo(300,470,700,560,1024,500); x.stroke(); x.strokeStyle='#4a3d2a'; x.lineWidth=4; for(const o of [-18,18]){ x.beginPath(); x.moveTo(0,520+o); x.bezierCurveTo(300,470+o,700,560+o,1024,500+o); x.stroke(); }
-    for(let i=0;i<60;i++){ const cx=Math.random()*w, cy=Math.random()*h, r=6+Math.random()*22; const g=x.createRadialGradient(cx,cy,0,cx,cy,r); g.addColorStop(0,'#1a150e'); g.addColorStop(.6,'#3a3020'); g.addColorStop(1,'rgba(90,80,50,0)'); x.fillStyle=g; x.beginPath(); x.arc(cx,cy,r,0,7); x.fill(); } });
-  gt.wrapS=gt.wrapT=THREE.RepeatWrapping; gt.repeat.set(2,2);
-  const gr=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400,80,80).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:gt,roughness:1}));
-  const pa=gr.geometry.attributes.position; for(let i=0;i<pa.count;i++){ const x=pa.getX(i), z=pa.getZ(i); pa.setY(i,Math.sin(x/90)*6+Math.cos(z/120)*8+(Math.abs(z)>200?Math.min(60,(Math.abs(z)-200)*.12):0)); } gr.geometry.computeVertexNormals(); gr.receiveShadow=true; S.add(gr);
-  // árvores mortas / pinheiros ao fundo
-  const pine=new THREE.ConeGeometry(9,30,7).translate(0,15,0), tm=new THREE.MeshLambertMaterial({color:0x26301c}), im=new THREE.InstancedMesh(pine,tm,260), d=new THREE.Object3D();
-  for(let i=0;i<260;i++){ const a=Math.random()*6.28, r=260+Math.random()*700; d.position.set(Math.cos(a)*r,0,Math.sin(a)*r*.8-60); d.scale.setScalar(.6+Math.random()*1.2); d.updateMatrix(); im.setMatrixAt(i,d.matrix); } im.castShadow=true; S.add(im);
-  // casas em ruínas
-  for(let i=0;i<8;i++){ const h=new THREE.Mesh(new THREE.BoxGeometry(24,14+Math.random()*12,18),mat('#7a6e5c')); h.position.set(160+Math.random()*200,6,-120-Math.random()*120); h.rotation.y=Math.random(); h.castShadow=h.receiveShadow=true; S.add(h); }
+  // relevo: colinas suaves em várias escalas, achatado perto da estrada
+  const hgt=(x,z)=>{ const k=Math.min(1,Math.max(0,(Math.abs(z)-40)/160)); return k*(Math.sin(x/130+1.3)*12+Math.cos(z/150)*14+Math.sin((x+z)/55)*3.5+Math.sin(x/38)*Math.cos(z/47)*2.2+Math.min(90,Math.max(0,(Math.abs(z)-260)*.16))); };
+  // chão: capim, lama, barro, estrada de terra com marcas de lagarta e crateras
+  const gt=texCanvas(1024,1024,(x,w,h)=>{ x.fillStyle='#4a4a2a'; x.fillRect(0,0,w,h);
+    for(let i=0;i<70;i++){ const cx=Math.random()*w, cy=Math.random()*h, r=40+Math.random()*130, g=x.createRadialGradient(cx,cy,0,cx,cy,r), c=[[80,92,44],[104,84,52],[62,66,34],[92,100,52]][i%4]; g.addColorStop(0,`rgba(${c},.55)`); g.addColorStop(1,`rgba(${c},0)`); x.fillStyle=g; x.beginPath(); x.arc(cx,cy,r,0,7); x.fill(); }
+    for(let i=0;i<60000;i++){ const t=Math.random(); x.fillStyle=t<.35?'rgba(30,30,14,.35)':t<.7?'rgba(120,120,60,.28)':'rgba(150,120,70,.22)'; x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,2+Math.random()*3); }
+    x.strokeStyle='#7a6444'; x.lineWidth=74; x.lineCap='round'; x.beginPath(); x.moveTo(0,520); x.bezierCurveTo(300,470,700,560,1024,500); x.stroke(); x.strokeStyle='#5a4730'; x.lineWidth=40; x.stroke();
+    x.strokeStyle='#3c2f20'; x.lineWidth=5; for(const o of [-16,16]){ x.beginPath(); x.moveTo(0,520+o); x.bezierCurveTo(300,470+o,700,560+o,1024,500+o); x.stroke(); }
+    for(let i=0;i<70;i++){ const cx=Math.random()*w, cy=Math.random()*h, r=6+Math.random()*24; const g=x.createRadialGradient(cx,cy,0,cx,cy,r); g.addColorStop(0,'#17120c'); g.addColorStop(.55,'#33291b'); g.addColorStop(.8,'#5a4a30'); g.addColorStop(1,'rgba(90,80,50,0)'); x.fillStyle=g; x.beginPath(); x.arc(cx,cy,r,0,7); x.fill(); } });
+  gt.wrapS=gt.wrapT=THREE.RepeatWrapping; gt.repeat.set(3,3); gt.anisotropy=4;
+  const gr=new THREE.Mesh(new THREE.PlaneGeometry(2800,2800,160,160).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:gt,roughness:1}));
+  const pa=gr.geometry.attributes.position; for(let i=0;i<pa.count;i++) pa.setY(i,hgt(pa.getX(i),pa.getZ(i))); gr.geometry.computeVertexNormals(); gr.receiveShadow=true; S.add(gr);
+  // pinheiros em bosques: tronco + duas copas, cores variadas
+  const NT=620, trk=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1.5,9,6).translate(0,4.5,0),new THREE.MeshLambertMaterial({color:0x3a2a1c}),NT),
+    lo=new THREE.InstancedMesh(new THREE.ConeGeometry(9,20,8).translate(0,17,0),new THREE.MeshLambertMaterial({color:0xffffff}),NT),
+    up=new THREE.InstancedMesh(new THREE.ConeGeometry(6.2,17,8).translate(0,29,0),new THREE.MeshLambertMaterial({color:0xffffff}),NT), d=new THREE.Object3D(), cc=new THREE.Color();
+  const groves=Array.from({length:16},()=>{ const a=Math.random()*6.28, r=Math.random()<.45?150+Math.random()*190:700+Math.random()*250; return [Math.cos(a)*r,Math.sin(a)*r*.8-40,40+Math.random()*80]; });
+  for(let i=0;i<NT;i++){ const g=groves[i%groves.length]; let x=g[0]+rnd2(-g[2],g[2]), z=g[1]+rnd2(-g[2],g[2]); if(Math.abs(z)<75) z+=(z<0?-1:1)*90;
+    d.position.set(x,hgt(x,z)-.5,z); d.rotation.y=Math.random()*6; d.scale.setScalar(.55+Math.random()*.95); d.scale.y*=.9+Math.random()*.5; d.updateMatrix(); trk.setMatrixAt(i,d.matrix); lo.setMatrixAt(i,d.matrix); up.setMatrixAt(i,d.matrix);
+    cc.setHSL(.3+Math.random()*.04,.3+Math.random()*.12,.035+Math.random()*.045); lo.setColorAt(i,cc); up.setColorAt(i,cc.offsetHSL(0,0,.03)); }
+  for(const m of [trk,lo,up]){ m.castShadow=true; S.add(m); }
+  // casas em ruínas: paredes de reboco, telhado, chaminé; algumas sem telhado e com entulho
+  const wallT=texCanvas(128,128,(x,w,h)=>{ x.fillStyle='#8a7c66'; x.fillRect(0,0,w,h); for(let i=0;i<900;i++){ x.fillStyle=Math.random()<.5?'rgba(60,50,40,.25)':'rgba(190,170,140,.2)'; x.fillRect(Math.random()*w,Math.random()*h,3,2); } x.fillStyle='#1a1510'; for(let a=0;a<2;a++) for(let b=0;b<2;b++) x.fillRect(18+a*60,30+b*50,22,26); x.fillStyle='rgba(20,15,10,.35)'; x.fillRect(0,h-26,w,26); });
+  const wm=new THREE.MeshLambertMaterial({map:wallT}), rm=new THREE.MeshLambertMaterial({color:0x5a2e24}), cm=new THREE.MeshLambertMaterial({color:0x1d1a16});
+  const ruins=[[170,-150],[215,-175],[260,-135],[300,-200],[345,-160],[205,-230],[-260,-190],[-310,-150],[-230,-250],[60,-280],[-90,-270],[380,-250]];
+  for(const [hx,hz] of ruins){ const g=new THREE.Group(), w=20+Math.random()*12, hh=12+Math.random()*8, dd=16+Math.random()*8;
+    const b=new THREE.Mesh(new THREE.BoxGeometry(w,hh,dd),wm); b.position.y=hh/2; g.add(b);
+    if(Math.random()<.65){ const r=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,dd)*.78,hh*.65,4).rotateY(Math.PI/4).scale(w/Math.max(w,dd),1,dd/Math.max(w,dd)),rm); r.position.y=hh+hh*.32; g.add(r); const ch=new THREE.Mesh(new THREE.BoxGeometry(3,hh*.5,3),wm); ch.position.set(w*.25,hh+hh*.25,0); g.add(ch); }
+    else for(let k=0;k<5;k++){ const rb=new THREE.Mesh(new THREE.BoxGeometry(4+Math.random()*6,2+Math.random()*4,4+Math.random()*6),cm); rb.position.set(rnd2(-w/2,w/2),hh+1,rnd2(-dd/2,dd/2)); rb.rotation.set(Math.random(),Math.random(),Math.random()); g.add(rb); }
+    g.position.set(hx+rnd2(-8,8),hgt(hx,hz)-.5,hz); g.rotation.y=Math.random()*6; g.traverse(o=>{ if(o.isMesh) o.castShadow=o.receiveShadow=true; }); S.add(g); }
+  // sol baixo, nuvens e névoa rasteira para dar profundidade
+  { const sp=(t,b)=>new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false,blending:b||THREE.NormalBlending}));
+    const sn=sp(noiseTex('fire'),THREE.AdditiveBlending); sn.position.set(-1500,260,-1150); sn.scale.setScalar(900); sn.material.opacity=.85; S.add(sn);
+    for(let i=0;i<14;i++){ const c=sp(noiseTex('smoke')); c.material.color.setRGB(.42,.26,.26); c.material.opacity=.32; c.position.set(rnd2(-2600,2600),rnd2(260,620),-1900+rnd2(-500,200)); c.scale.set(rnd2(700,1300),rnd2(160,300),1); S.add(c); }
+    for(let i=0;i<30;i++){ const a=Math.random()*6.28, r=140+Math.random()*850, m=sp(noiseTex('smoke')); m.material.color.setRGB(.55,.4,.32); m.material.opacity=.2; m.material.fog=true; m.position.set(Math.cos(a)*r,10+Math.random()*16,Math.sin(a)*r*.8-40); m.scale.set(rnd2(160,320),rnd2(30,60),1); S.add(m); } }
   // coluna de tanques na estrada + infantaria ao lado
   const tanks=[], men=[];
   for(let i=0;i<6;i++){ const t=vehicle('tank','GER'); t.position.set(-80-i*55,0,(i%2)*14-6); t.scale.setScalar(1.5); S.add(t); tanks.push(t); }
