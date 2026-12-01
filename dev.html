@@ -300,11 +300,11 @@ header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{co
 <style>.ic{vertical-align:-3px;margin-right:6px}</style>
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
-<script src="provinces.js?v=10"></script>
+<script src="provinces.js?v=12"></script>
 <script src="eco.js?v=16"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=3"></script>
-<script src="save.js?v=13"></script>
+<script src="save.js?v=15"></script>
 <script src="naval.js?v=8"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
@@ -437,7 +437,7 @@ function loadMap(){
   for(const f of g.features) if(d3.geoArea(f)>2*Math.PI){ const gm=f.geometry; (gm.type==='Polygon'?[gm.coordinates]:gm.coordinates).forEach(p=>p.forEach(r=>r.reverse())); }
   proj=d3.geoNaturalEarth1().rotate([-15,0]).fitExtent([[10,10],[W-10,H-10]],{type:'FeatureCollection',features:g.features.filter(f=>f.properties.id<374&&f.properties.c[0]<42)}); // mundo inteiro; o enquadramento inicial é a Europa
   path=d3.geoPath(proj);
-  P=g.features.map((f,i)=>{const p=f.properties;return{id:p.id,name:p.name,owner:MAPNAME[p.owner],core:MAPNAME[p.core||p.owner],tier:p.tier,cn:p.cn,col:p.col,nb:[...p.nb],d:path(f),xy:proj(p.c),ll:p.c,cap:false,tone:0.93+((i*37)%13)/100};});
+  P=g.features.map((f,i)=>{const p=f.properties;return{id:p.id,name:p.name,owner:MAPNAME[p.owner],core:MAPNAME[p.core||p.owner],tier:p.tier,cn:p.cn,col:p.col,u:p.u,nb:[...p.nb],d:path(f),xy:proj(p.c),ll:p.c,cap:false,tone:0.93+((i*37)%13)/100};});
   // segmentos de fronteira compartilhados (para desenhar fronteiras de país e frentes)
   const seg=new Map();
   g.features.forEach((f,i)=>{ const gm=f.geometry; (gm.type==='Polygon'?[gm.coordinates]:gm.coordinates).forEach(poly=>poly.forEach(r=>{
@@ -451,11 +451,11 @@ function loadMap(){
     if(best[2]>130) continue; // longe demais: só por mar (transportes)
     link(best[0],best[1]); main.push(...c); c.done=true; ch=true; } }
   linkNearest('UK','FRA'); linkNearest('SWE','DEN');
-  { const nearP=([x,y])=>{ const [px,py]=proj([x,y]); let b=null,bd=1e9; for(const q of P){ const d=Math.hypot(q.xy[0]-px,q.xy[1]-py); if(d<bd){bd=d;b=q;} } return b; };
+  { const nearP=([x,y])=>{ let b=null,bd=1e9; for(const q of P){ const l=q.u||q.ll; const d=Math.hypot(l[0]-x,l[1]-y); if(d<bd){bd=d;b=q;} } return b; }; // coordenadas originais (a África foi encolhida no desenho)
     for(const [A,B] of [[[13.2,32.9],[14,37.1]],[[10.2,36.8],[12.5,37.8]],[[20,32.1],[24.9,35.3]],[[-5.8,35.7],[-6.3,36.5]],[[-0.6,35.7],[-2.4,36.8]],[[2.9,36.7],[2.7,39.5]]]){ const a=nearP(A), b=nearP(B); if(a&&b&&a!==b) link(a.id,b.id); } } // comboios pelo Mediterrâneo
   for(const t in C){ let best=P.find((p,i)=>p.owner===t&&d3.geoContains(g.features[i],C[t].cap));
-    if(!best){ let m=1e9; for(const p of P) if(p.owner===t){const d=Math.hypot(p.ll[0]-C[t].cap[0],p.ll[1]-C[t].cap[1]); if(d<m){m=d;best=p;}} }
-    if(best){best.cap=t; best.name=CAPNAME[t]; best.xy=proj(C[t].cap); C[t].capProv=best.id;} }
+    if(!best){ let m=1e9; for(const p of P) if(p.owner===t){const l=p.u||p.ll, d=Math.hypot(l[0]-C[t].cap[0],l[1]-C[t].cap[1]); if(d<m){m=d;best=p;}} }
+    if(best){best.cap=t; best.name=CAPNAME[t]; if(!best.u) best.xy=proj(C[t].cap); C[t].capProv=best.id;} }
   // províncias costeiras: arestas sem vizinho dão a zona de mar mais próxima
   NZ.forEach(z=>z.xy=proj(z.c)); { const vote={}; for(const e of seg.values()) if(e.j===undefined){ const m=[(e.a[0]+e.b[0])/2,(e.a[1]+e.b[1])/2]; let bi=-1,bd=1e9;
       NZ.forEach((z,i)=>{ const d=Math.hypot((m[0]-z.c[0])*Math.cos(m[1]*Math.PI/180),m[1]-z.c[1]); if(d<bd){bd=d;bi=i;} }); if(bd<15){ const v=vote[e.i]=vote[e.i]||{}; v[bi]=(v[bi]||0)+1; } }
@@ -522,7 +522,7 @@ const GARR=[['UK',[77.2,28.6],'inf,inf,inf'],['UK',[72.8,19.1],'inf,inf'],['UK',
  ['ITA',[13.2,32.9],'inf,inf,inf,art'],['ITA',[20,32.1],'inf,inf,inf,art'],['ITA',[22.6,32.8],'inf,inf'],['ITA',[38.7,9],'inf,inf,inf'],['ITA',[38.9,15.3],'inf,inf'],['ITA',[45.3,2],'inf'],
  ['UK',[31.2,30.1],'inf,inf,inf'],['UK',[29.9,31.2],'inf,inf'],['UK',[32.5,15.6],'inf'],['UK',[36.8,-1.3],'inf,inf'],['UK',[3.4,6.5],'inf'],
  ['FRA',[3,36.7],'inf,inf,inf'],['FRA',[10.2,36.8],'inf,inf'],['FRA',[-7.6,33.6],'inf,inf'],['FRA',[-17.4,14.7],'inf'],['FRA',[47.5,-18.9],'inf'],['BEL',[15.3,-4.3],'inf,inf']];
-function nearOwn(t,[x,y]){ let b=null,bd=1e9; for(const p of owned(t)){const d=(p.ll[0]-x)**2+(p.ll[1]-y)**2; if(d<bd){bd=d;b=p;}} return b; }
+function nearOwn(t,[x,y]){ let b=null,bd=1e9; for(const p of owned(t)){const l=p.u||p.ll, d=(l[0]-x)**2+(l[1]-y)**2; if(d<bd){bd=d;b=p;}} return b; }
 function initWorld(){
   S={me:null,month:8,year:1939,turn:0,wars:new Set(),dead:new Set(),armies:[],gens:[],queue:[],builds:[],ctry:{},fx:[],fleets:[],fid:1,axisActive:false};
   for(const t in C){
@@ -1569,7 +1569,7 @@ const BIO={temperate:{n:'Campos temperados',g:['#6f7f45','#7d8a4e','#66733f'],b:
   snow:{n:'Terreno nevado',g:['#cfd6d8','#dfe5e7','#c4ccd0'],b:['150,160,170','245,248,250'],s:['150,165,175','225,232,236','190,200,205'],fl:0,skirt:0xdfe4e6,tree:0xe8eef0,tk:.5}};
 const WXF={clear:{n:'Céu limpo',sight:1,spd:1},rain:{n:'Chuva',sight:.8,spd:.88},snow:{n:'Nevasca',sight:.7,spd:.8},fog:{n:'Neblina',sight:.55,spd:.95},night:{n:'Noite',sight:.5,spd:.92}};
 function pickEnv(p){
-  const ll=p.ll||[15,50], lon=ll[0], lat=ll[1], m=S.month||0, winter=m===11||m<=1;
+  const ll=p.u||p.ll||[15,50], lon=ll[0], lat=ll[1], m=S.month||0, winter=m===11||m<=1;
   let h=(p.id*7351+(S.turn||0)*131+(S.year||1939)*17)%233280; const rr=()=>{h=(h*9301+49297)%233280;return h/233280;};
   const wide=lon<-30||lon>=95||lat<-12, bio=(lat>=60||(winter&&lat>=44))?'snow':(lat<28&&lat>-15&&((lon>=92&&lon<135)||(lon>-82&&lon<-40)))||(lat<8&&lat>-8&&lon>8&&lon<32)?'jungle':wide?((lon>-112&&lon<-96&&lat>28&&lat<52)||(lon>=95&&lon<125&&lat>36&&lat<50)?'steppe':'temperate'):lat<41?'dry':(lon>24&&lat>44&&lat<53)?'steppe':'temperate', q=rr();
   let wx='clear'; if(q<.14) wx='night'; else if(q<.30) wx=bio==='snow'?'snow':'rain'; else if(q<.37) wx='fog'; else if(bio==='snow'&&q<.6) wx='snow';
