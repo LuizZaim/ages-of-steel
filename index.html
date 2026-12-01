@@ -682,8 +682,20 @@ function aiBand(t){ const b=BAND[t]; if(!b||t===S.me||!alive(t)||S.year*12+S.mon
   const AX=['GER','ITA','HUN','ROM','BUL','SVK','FIN'], isFoe=o=>b.s==='Eixo'?(C[o].fac==='Aliados'||['UK','FRA','POR','GRE'].includes(o)):(AX.includes(o)||C[o].fac==='Eixo'||[...S.wars].some(w=>w.split('|').includes(o)&&w.split('|').some(x=>x!==o&&(C[x].fac==='Aliados'||x==='UK'||x==='FRA'))&&o==='ESP'));
   const cand=[...nb].filter(o=>alive(o)&&isFoe(o)&&!allied(t,o)&&!atWar(t,o)&&!(o===S.me&&S.turn<8)&&strength(t)>=strength(o)*.45).sort((x,y)=>strength(x)-strength(y));
   if(cand.length) declareWar(t,cand[0],true); }
+// IA investe todo mês numa fatia do dinheiro (antes ela gastava tudo em tropas e nunca construía): fábricas, infraestrutura, instalações, portos e modernização
+function aiDevelop(t){ const c=S.ctry[t], war=inWar(t), budget=c.money*(war?.5:.85), start=c.money; let acts=0;
+  const spent=()=>start-c.money, can=cost=>spent()+cost<=budget+1&&c.money>=cost, mine=()=>owned(t);
+  const sum=k=>mine().reduce((n,q)=>n+(q[k]||0),0);
+  const fab=kind=>{ if(!can(ECO.COST[kind])) return false; const sp=mine().filter(q=>ECO.canBuild(t,q.id,kind)).sort((a,b)=>(b.slots-b.civ-b.mil)-(a.slots-a.civ-a.mil)||b.pop-a.pop)[0]; return !!sp&&ECO.startBuild(t,sp.id,kind); };
+  const fac=k=>{ const q=mine().filter(x=>ECO.canFac(t,x.id,k)&&can(ECO.facCost(x,k))).sort((a,b)=>b.pop-a.pop)[0]; return !!q&&ECO.startFac(t,q.id,k); };
+  const road=()=>{ const q=mine().filter(x=>ECO.canInfra(t,x.id)&&can(ECO.INFRA_COST[ECO.infraLvl(x)+1])&&ECO.infraLvl(x)<(c.money>800?5:3)&&(x.cap||x.nb.some(j=>P[j].owner===t&&ECO.infraLvl(P[j])>=1))).sort((a,b)=>(b.cap-a.cap)||b.pop-a.pop)[0]; return !!q&&ECO.startInfra(t,q.id); };
+  const port=()=>{ const q=mine().filter(x=>x.sea!==undefined&&ECO.canPort(t,x.id)&&can(ECO.PORT_COST[(x.port||0)+1])&&(x.port||0)<(c.money>900?4:2)).sort((a,b)=>b.pop-a.pop)[0]; return !!q&&ECO.startPort(t,q.id); };
+  const upg=()=>{ const k=['tank','inf','art','at','mot'].sort((a,b)=>ECO.unitLvl(t,a)-ECO.unitLvl(t,b)).find(x=>ECO.canUpg(t,x)&&can(ECO.ulCost(x,ECO.unitLvl(t,x)+1))); return !!k&&ECO.upgrade(t,k); };
+  const mil=sum('mil'), civ=sum('civ');
+  const order=[()=>mil<2&&fab('mil'),()=>civ<mil+2&&fab('civ'),()=>war&&mil<=civ*1.3&&fab('mil'),()=>fab(civ<=mil?'civ':'mil'),road,()=>sum('ins')<2&&fac('ins'),()=>sum('dep')<2&&fac('dep'),port,()=>sum('air')<2&&fac('air'),upg,()=>sum('ins')<5&&fac('ins')];
+  for(const f of order){ if(acts>=4) break; if(f()) acts++; } }
 function aiTurn(t){
-  const c=S.ctry[t]; aiMerge(t); aiBand(t);
+  const c=S.ctry[t]; aiMerge(t); aiBand(t); aiDevelop(t);
   aiHistory(t);
   aiWarPlan(t);
   if(t==='ITA'&&S.year===1940&&S.month===5&&!S.axisActive){S.axisActive=true;declareWar('ITA','FRA');declareWar('ITA','UK');}
@@ -701,7 +713,8 @@ function aiTurn(t){
   if(c.money>=300&&Math.random()<.1){ const k=['ins','dep','air'][Math.floor(Math.random()*3)], q=owned(t).filter(x=>ECO.canFac(t,x.id,k)).sort((a,b)=>b.pop-a.pop)[0]; if(q) ECO.startFac(t,q.id,k); } // IA investe em instalações
   if(c.money>=260&&Math.random()<.12){ const fr=q=>q.nb.filter(j=>atWar(t,P[j].owner)).length; // IA liga a rede de estradas a partir da capital, priorizando a frente
     const sp=owned(t).filter(q=>ECO.canInfra(t,q.id)&&ECO.infraLvl(q)<(c.money>1200?5:3)&&(q.cap||q.nb.some(j=>P[j].owner===t&&ECO.infraLvl(P[j])>=1))).sort((a,b)=>fr(b)-fr(a)||b.pop-a.pop)[0]; if(sp) ECO.startInfra(t,sp.id); }
-  for(let guard=0;guard<12&&c.money>=UNITS.inf.cost*.6&&(war||S.armies.filter(a=>a.owner===t).length<C[t].arm+3);guard++){
+  const fewF=owned(t).reduce((n,q)=>n+q.civ+q.mil,0)<2+owned(t).length/6, reserve=fewF?(war?120:190):0; // poupa para fábricas enquanto o país tem poucas
+  for(let guard=0;guard<12&&c.money>=UNITS.inf.cost*.6+reserve&&(war||S.armies.filter(a=>a.owner===t).length<C[t].arm+3);guard++){
     const r=Math.random(); let u=C[t].ic>=25&&c.money>=100&&r<.25?'tank':c.money>=60&&r<.4?'mot':c.money>=50&&r<.6?'art':r<.75?'at':'inf';
     let pool=owned(t).filter(p=>ECO.canRecruit(t,p.id,u)); if(!pool.length){ u='inf'; pool=owned(t).filter(p=>ECO.canRecruit(t,p.id,u)); }
     if(!pool.length) break;
