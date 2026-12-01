@@ -90,6 +90,7 @@ GROUPS = [
  ('British Rhodesia',    ['Zimbabwe','Zambia','Malawi'], 4, False),
  ('South Africa',        ['South Africa','Namibia','Botswana','Lesotho','eSwatini'], 8, False),
 ]
+AFRICA = {'French Morocco','French Algeria','French Tunisia','Libya','British Egypt','Italian East Africa','British East Africa','French West Africa','French Equatorial Africa','Madagascar','British West Africa','Belgian Congo','Portuguese Africa','British Rhodesia','South Africa'}
 # A China de 1939: Manchúria e litoral norte ocupados pelo Japão (regra pelo centro da província: lon, lat)
 def china_owner(c):
     lon, lat = c
@@ -185,6 +186,8 @@ except Exception as e:
 newf = []; nid = len(feats); used = set(f['properties']['name'] for f in feats)
 report = []
 for (label, names, k, clip), g in zip(GROUPS, simp):
+    k = k if k <= 1 else (k + 1 if k == 2 else round(k * 2))  # densidade parecida com a da Europa
+    if label in AFRICA and k > 2: k = round(k * 1.3)  # a África tinha províncias maiores que as das outras regiões
     g = clean(g.buffer(0), 0.4 if clip else 0.05)
     if g is None: print('vazio', label); continue
     cells = split(g, k)

@@ -1,6 +1,6 @@
 // Salvar/carregar partida: local (navegador) + nuvem opcional (Cloudflare Worker em ../worker).
 (function(){
-const SLOTS=['auto','1','2','3'], VER=5, LS='aos_save_', CODE_KEY='aos_code';
+const SLOTS=['auto','1','2','3'], VER=6, LS='aos_save_', CODE_KEY='aos_code';
 const ok=s=>SLOTS.includes(String(s));
 function pack(S,P,C,nextId){
   const s=Object.assign({},S,{wars:[...S.wars],dead:[...S.dead],pending:undefined});
