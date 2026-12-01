@@ -55,7 +55,9 @@ const blockaded=p=>p.sea!==undefined&&S.fleets.some(f=>f.z===p.sea&&f.ships.leng
 function canPort(t,provId){ const p=P[provId]; return !!p&&p.sea!==undefined&&p.owner===t&&portLvl(p)<PORT_MAX&&!S.builds.some(b=>b.prov===provId&&b.kind==='port')&&S.ctry[t].money>=PORT_COST[portLvl(p)+1]; }
 function startPort(t,provId){ if(!canPort(t,provId)) return false; const n=portLvl(P[provId])+1; S.ctry[t].money-=PORT_COST[n]; S.builds.push({t,prov:provId,kind:'port',left:PORT_TIME[n]}); return true; }
 const shipCost=(provId,k)=>Math.ceil(SHIPS[k].cost*(1-.05*Math.min(4,portLvl(P[provId]))));
-function canShip(t,provId,k){ const p=P[provId]; return !!p&&p.sea!==undefined&&p.owner===t&&p.idle===0&&!blockaded(p)&&portLvl(p)>=SHIPS[k].req&&S.ctry[t].money>=shipCost(provId,k); }
+const SHIP_CAP=25; // limite de navios por país (frotas + fila de produção)
+const shipTotal=t=>S.fleets.filter(f=>f.owner===t).reduce((n,f)=>n+f.ships.length,0)+S.queue.filter(q=>q.t===t&&q.ship).length;
+function canShip(t,provId,k){ const p=P[provId]; return !!p&&shipTotal(t)<SHIP_CAP&&p.sea!==undefined&&p.owner===t&&p.idle===0&&!blockaded(p)&&portLvl(p)>=SHIPS[k].req&&S.ctry[t].money>=shipCost(provId,k); }
 function startShip(t,provId,k){ if(!canShip(t,provId,k)) return false; S.ctry[t].money-=shipCost(provId,k); S.queue.push({t,u:k,left:Math.max(1,SHIPS[k].time-(portLvl(P[provId])>=3?1:0)),prov:provId,ship:1}); return true; }
 // Infraestrutura: nível 1 = estrada (custo de movimento 0,5), nível 2 = ferrovia (0,25). Vale entre duas províncias vizinhas amigas.
 // Infraestrutura por cidade, nível 0 a 5 (estilo World Conqueror): renda, crescimento de homens, recrutamento e movimento
@@ -95,5 +97,5 @@ function canRecruit(t,provId,u){ const p=P[provId];
 function recruit(t,provId,u){ if(!canRecruit(t,provId,u)) return false;
   S.ctry[t].money-=unitCost(provId,u); P[provId].pop-=menCost(u);
   S.queue.push({t,u,left:recruitTime(provId,u),prov:provId}); return true; }
-globalThis.ECO={blockaded,UL_MAX,ulCost,ulNeed,unitLvl,ulMul,canUpg,upgrade,TROOP_CAP,PROV_CAP,troopTotal,provTroops,SHIPS,PORT_COST,PORT_MAX,portLvl,canPort,startPort,shipCost,canShip,startShip,FAC,facMax,facLvl,facCost,canFac,startFac,techLvl,techTick,KEY,COST,initProvinces,milOf,growMonth,canBuild,startBuild,tickBuilds,ecoIncome,onConquer,menCost,recruitTime,canRecruit,recruit,REQ,unitCost,startXp,INFRA_COST,INFRA_NAME,INFRA_MAX,infraLvl,canInfra,startInfra,moveCost};
+globalThis.ECO={SHIP_CAP,shipTotal,blockaded,UL_MAX,ulCost,ulNeed,unitLvl,ulMul,canUpg,upgrade,TROOP_CAP,PROV_CAP,troopTotal,provTroops,SHIPS,PORT_COST,PORT_MAX,portLvl,canPort,startPort,shipCost,canShip,startShip,FAC,facMax,facLvl,facCost,canFac,startFac,techLvl,techTick,KEY,COST,initProvinces,milOf,growMonth,canBuild,startBuild,tickBuilds,ecoIncome,onConquer,menCost,recruitTime,canRecruit,recruit,REQ,unitCost,startXp,INFRA_COST,INFRA_NAME,INFRA_MAX,infraLvl,canInfra,startInfra,moveCost};
 })();

@@ -26,12 +26,12 @@ def get(name):
 
 # (rótulo do dono no mapa, países Natural Earth, nº de províncias, só o que está fora das províncias antigas?)
 GROUPS = [
- ('USSR',                ['Russia','Kazakhstan','Uzbekistan','Turkmenistan','Kyrgyzstan','Tajikistan','Georgia','Armenia','Azerbaijan'], 24, True),
+ ('USSR',                ['Russia','Kazakhstan','Uzbekistan','Turkmenistan','Kyrgyzstan','Tajikistan','Georgia','Armenia','Azerbaijan'], 64, True),
  ('Mongolia',            ['Mongolia'], 4, False),
  ('Japan',               ['Japan'], 8, False),
  ('Korea',               ['South Korea','North Korea'], 3, False),
  ('Taiwan',              ['Taiwan'], 1, False),
- ('China',               ['China'], 24, False),
+ ('China',               ['China'], 40, False),
  ('Thailand',            ['Thailand'], 4, False),
  ('Afghanistan',         ['Afghanistan'], 3, False),
  ('Iran',                ['Iran'], 6, False),
@@ -55,30 +55,48 @@ GROUPS = [
  ('Colombia',            ['Colombia'], 3, False),
  ('Peru',                ['Peru'], 3, False),
  ('Venezuela',           ['Venezuela'], 3, False),
+ ('Paraguay',            ['Paraguay'], 2, False),
+ ('Bolivia',             ['Bolivia'], 3, False),
+ ('Uruguay',             ['Uruguay'], 1, False),
+ ('Ecuador',             ['Ecuador'], 2, False),
+ ('British Guiana',      ['Guyana'], 1, False),
+ ('Dutch Guiana',        ['Suriname'], 1, False),
+ ('French Guiana',       ['France:Guiana'], 1, False),
+ ('Guatemala',           ['Guatemala'], 1, False),
+ ('El Salvador',         ['El Salvador'], 1, False),
+ ('Honduras',            ['Honduras'], 1, False),
+ ('Nicaragua',           ['Nicaragua'], 1, False),
+ ('Costa Rica',          ['Costa Rica'], 1, False),
+ ('Panama',              ['Panama'], 1, False),
+ ('Cuba',                ['Cuba'], 2, False),
+ ('Haiti',               ['Haiti'], 1, False),
+ ('Dominican Republic',  ['Dominican Republic'], 1, False),
+ ('British Caribbean',   ['Belize','Jamaica','The Bahamas','Trinidad and Tobago','Barbados'], 5, False),
  ('Iceland',             ['Iceland'], 1, False),
  # África da Segunda Guerra: Norte da África, Chifre, África Oriental/Ocidental, Madagascar, África do Sul
- ('French Morocco',      ['Morocco','Western Sahara'], 3, False),
- ('French Algeria',      ['Algeria'], 4, False),
- ('French Tunisia',      ['Tunisia'], 1, False),
- ('Libya',               ['Libya'], 4, False),
- ('British Egypt',       ['Egypt'], 4, False),
- ('Italian East Africa', ['Ethiopia','Eritrea','Somalia','Somaliland','Djibouti'], 5, False),
- ('British East Africa', ['Sudan','South Sudan','Kenya','Uganda','Tanzania'], 6, False),
- ('French West Africa',  ['Senegal','Mali','Mauritania','Niger','Guinea','Ivory Coast','Burkina Faso','Benin','Gambia','Guinea-Bissau'], 5, False),
- ('French Equatorial Africa', ['Chad','Central African Republic','Gabon','Republic of the Congo','Cameroon'], 3, False),
- ('Madagascar',          ['Madagascar'], 1, False),
- ('British West Africa', ['Nigeria','Ghana','Sierra Leone','Liberia'], 3, False),
- ('Belgian Congo',       ['Democratic Republic of the Congo'], 3, False),
- ('Portuguese Africa',   ['Angola','Mozambique'], 3, False),
- ('British Rhodesia',    ['Zimbabwe','Zambia','Malawi'], 2, False),
- ('South Africa',        ['South Africa','Namibia','Botswana','Lesotho','eSwatini'], 5, False),
+ ('French Morocco',      ['Morocco','Western Sahara'], 5, False),
+ ('French Algeria',      ['Algeria'], 9, False),
+ ('French Tunisia',      ['Tunisia'], 2, False),
+ ('Libya',               ['Libya'], 7, False),
+ ('British Egypt',       ['Egypt'], 5, False),
+ ('Italian East Africa', ['Ethiopia','Eritrea','Somalia','Somaliland','Djibouti'], 9, False),
+ ('British East Africa', ['Sudan','South Sudan','Kenya','Uganda','Tanzania'], 13, False),
+ ('French West Africa',  ['Senegal','Mali','Mauritania','Niger','Guinea','Ivory Coast','Burkina Faso','Benin','Gambia','Guinea-Bissau'], 14, False),
+ ('French Equatorial Africa', ['Chad','Central African Republic','Gabon','Republic of the Congo','Cameroon'], 8, False),
+ ('Madagascar',          ['Madagascar'], 2, False),
+ ('British West Africa', ['Nigeria','Ghana','Sierra Leone','Liberia'], 6, False),
+ ('Belgian Congo',       ['Democratic Republic of the Congo'], 8, False),
+ ('Portuguese Africa',   ['Angola','Mozambique'], 7, False),
+ ('British Rhodesia',    ['Zimbabwe','Zambia','Malawi'], 4, False),
+ ('South Africa',        ['South Africa','Namibia','Botswana','Lesotho','eSwatini'], 8, False),
 ]
+AFRICA = {'French Morocco','French Algeria','French Tunisia','Libya','British Egypt','Italian East Africa','British East Africa','French West Africa','French Equatorial Africa','Madagascar','British West Africa','Belgian Congo','Portuguese Africa','British Rhodesia','South Africa'}
 # A China de 1939: Manchúria e litoral norte ocupados pelo Japão (regra pelo centro da província: lon, lat)
 def china_owner(c):
     lon, lat = c
-    if lat >= 40 and lon >= 118: return 'Manchukuo'          # Manchúria (Japão)
-    if lat >= 41 and lon >= 111: return 'Manchukuo'          # Mongólia Interior/Rehe
-    if 31 <= lat < 41 and lon >= 113: return 'Japanese China' # planície do norte e Xangai/Nanquim
+    if lat >= 40 and lon >= 119: return 'Manchukuo'          # Manchúria (Japão)
+    if lat >= 33 and lon >= 115.5 and lat < 40.5: return 'Japanese China'  # Pequim-Tianjin, Shandong, norte de Jiangsu
+    if 29.5 <= lat < 33 and lon >= 118: return 'Japanese China'  # Xangai e Nanquim (baixo Yangtzé)
     return 'China'
 
 base = open(os.path.join(ROOT, 'tools', 'provinces.base.js'), encoding='utf-8').read()
@@ -102,6 +120,11 @@ ctree = STRtree([p for p, _, _ in CP])
 def country_geom(names):
     gs = []
     for n in names:
+        if n == 'France:Guiana':  # Guiana Francesa: o polígono sul-americano da França
+            ff = byname.get('France')
+            for pg in (shape(ff['geometry']).geoms if ff else []):
+                if pg.centroid.x < -40 and pg.centroid.y < 10: gs.append(pg.buffer(0))
+            continue
         f = byname.get(n)
         if not f: print('  (sem dados:', n, ')'); continue
         gs.append(shape(f['geometry']).buffer(0))
@@ -130,8 +153,14 @@ def split(geom, k, seed=7):
     pts = np.array(pts[:4000]); cs = kmeans(pts, k, seed)
     vor = shapely.voronoi_polygons(MultiPoint([tuple(c) for c in cs]), extend_to=box(minx - 5, miny - 5, maxx + 5, maxy + 5))
     out = []
+    def warp(xy):
+        x, y = xy[:, 0], xy[:, 1]
+        dx = .22 * np.sin(y * 2.1 + x * .9) + .12 * np.sin(y * 5.3 - x * 3.1 + 1.7)
+        dy = .22 * np.sin(x * 2.3 - y * 1.1 + .6) + .12 * np.sin(x * 5.1 + y * 3.7)
+        return np.stack([x + dx, y + dy], axis=1)
     for cell in vor.geoms:
-        part = g.intersection(cell)
+        cell = shapely.transform(shapely.segmentize(cell, 0.25), warp)
+        part = g.intersection(cell.buffer(0))
         if part.is_empty: continue
         out.append(affinity.scale(part, 1 / sx, 1, origin=(0, 0)))
     return out
@@ -150,13 +179,15 @@ for label, names, k, clip in GROUPS:
     if label == 'USSR': g = unary_union([q for q in (g.geoms if hasattr(g, 'geoms') else [g]) if q.centroid.x > 0])  # descarta a ponta da Tchukotka além de 180°
     geoms.append(g)
 try:
-    simp = list(shapely.coverage_simplify(np.array(geoms, dtype=object), 0.07))
+    simp = list(shapely.coverage_simplify(np.array(geoms, dtype=object), 0.035))
 except Exception as e:
-    print('coverage_simplify falhou, usando simplify por país:', e); simp = [g.simplify(0.07) for g in geoms]
+    print('coverage_simplify falhou, usando simplify por país:', e); simp = [g.simplify(0.035) for g in geoms]
 
 newf = []; nid = len(feats); used = set(f['properties']['name'] for f in feats)
 report = []
 for (label, names, k, clip), g in zip(GROUPS, simp):
+    k = k if k <= 1 else (k + 1 if k == 2 else round(k * 2))  # densidade parecida com a da Europa
+    if label in AFRICA and k > 2: k = round(k * 1.3)  # a África tinha províncias maiores que as das outras regiões
     g = clean(g.buffer(0), 0.4 if clip else 0.05)
     if g is None: print('vazio', label); continue
     cells = split(g, k)
@@ -185,7 +216,13 @@ for (label, names, k, clip), g in zip(GROUPS, simp):
         polys = flat
         if not polys: continue
         geom = MultiPolygon(polys) if len(polys) > 1 else polys[0]
+        cn = None; ppt = Point(pt)
+        for n_ in names:
+            ff = byname.get(n_)
+            if ff and shape(ff['geometry']).buffer(0).contains(ppt): cn = n_; break
+        if cn is None and len(names) == 1: cn = names[0]
         props = {'name': nm, 'owner': owner, 'gid': f'{label}|{nid}', 'id': nid, 'nb': [], 'c': pt}
+        if cn: props['cn'] = cn
         if core: props['core'] = core
         pm = CP[best][2] if best is not None else 0
         props['tier'] = 'grande' if pm >= 9e6 else 'media' if pm >= 3e6 else 'peq'

@@ -10,7 +10,7 @@ const SH={ // atributos de movimento/fogo por classe (ataque/defesa/vida vêm de
  bb:{spd:24,turn:.42,rng:1050,rel:6,len:98,beam:12.5,ev:.55}};
 const WX={clear:{n:'Céu limpo',top:'#3f7bbd',bot:'#cfe3ea',fog:0xbfd3dc,fd:3600,amp:1,deep:[.02,.17,.26],shal:[.1,.42,.5],sun:[.5,.55,.4],sunc:0xfff2d6,hemi:.9,dl:1.5,acc:1},
  storm:{n:'Tempestade',top:'#323b43',bot:'#7d878d',fog:0x77828a,fd:1700,amp:2.5,deep:[.01,.07,.1],shal:[.07,.2,.24],sun:[.2,.4,.5],sunc:0xb9c4cc,hemi:.55,dl:.55,acc:.8,rain:1},
- fog:{n:'Neblina densa',top:'#9aa6ab',bot:'#cdd5d6',fog:0xc3cccd,fd:900,amp:.8,deep:[.03,.15,.2],shal:[.12,.3,.34],sun:[.3,.5,.5],sunc:0xe8eceb,hemi:.85,dl:.7,acc:.75},
+ fog:{n:'Neblina densa',top:'#9aa6ab',bot:'#cdd5d6',fog:0xc3cccd,fd:2300,amp:.8,deep:[.03,.15,.2],shal:[.12,.3,.34],sun:[.3,.5,.5],sunc:0xe8eceb,hemi:.85,dl:.7,acc:.75},
  dusk:{n:'Pôr do sol',top:'#27385f',bot:'#f2a367',fog:0xd89a76,fd:3000,amp:1.2,deep:[.02,.09,.18],shal:[.22,.25,.33],sun:[.85,.22,.3],sunc:0xffb27a,hemi:.55,dl:1.35,acc:.95}};
 let ST=null; const A2=Math.PI*2;
 const rnd=(a,b)=>a+Math.random()*(b-a), cl=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -82,6 +82,7 @@ function fireShell(u,tg){ const mz=u.mz.length?u.mz[Math.floor(Math.random()*u.m
   const d=dist(u,tg), acc=cl((.78-d/u.d.rng*.42)*tg.d.ev*ST.wx.acc*(u.t==='bb'?1.05:1),.1,.8), hit=Math.random()<acc, fl=d/300+.4, ox=hit?rnd(-3,3):rnd(-26,26), oz=hit?rnd(-3,3):rnd(-26,26);
   const m=new THREE.Mesh(new THREE.SphereGeometry(u.t==='bb'?.9:.55,6,5),new THREE.MeshBasicMaterial({color:0xffe9a8})); m.position.copy(p); ST.S3.add(m);
   ST.proj.push({m,t:0,fl,p0:p.clone(),tg,hit,ox,oz,dmg:u.atk*(u.t==='bb'?.42:.3)*rnd(.8,1.25),by:u}); puff(p.x,p.y,p.z,0xfff0c0,u.t==='bb'?16:9,.25,1,true,0); puff(p.x,p.y+1,p.z,0x888888,u.t==='bb'?14:8,1.6,.5,false,3); ST.flashL=Math.max(ST.flashL,u.t==='bb'?.8:.35); boom(u.t==='bb'?.35:.16,u.t==='bb'); }
+function navBanner(t){ const el=ST&&ST.el; if(!el) return; el.querySelectorAll('.bBanner').forEach(e=>e.remove()); const d=document.createElement('div'); d.className='bBanner'; d.textContent=t; d.style.color='#8fd48f'; el.appendChild(d); setTimeout(()=>d.remove(),3200); }
 function hurt(tg,dm,by){ if(!alive(tg)) return; ST.lastHit=ST.t; tg.hp-=dm*3/(3+tg.def*.45); tg.fire=Math.max(tg.fire,1); if(tg.hp<=0){ tg.hp=0; tg.sunk=.001; if(by) by.kills++; ST.sunkN[tg.side]++; ST.log(`${(window.ECO&&ECO.SHIPS[tg.t].n)||tg.t} (${tg.owner}) afundou!`); explode(tg.x,6,tg.z,true); } }
 function think(u,dt){ if(!alive(u)) return; const es=foes(u); const T=ST;
   if(u.flee){ const a=u.side==='a'?Math.PI:0; u.hd=a; } else if(u.ord){ u.hd=Math.atan2(u.ord.z-u.z,u.ord.x-u.x); if(Math.hypot(u.ord.x-u.x,u.ord.z-u.z)<30) u.ord=null; }
@@ -112,7 +113,7 @@ function step(dt){ const T=ST; T.time+=dt; T.t+=dt;
   // fim
   const ca=T.units.filter(u=>u.side==='a'&&alive(u)).length, cd=T.units.filter(u=>u.side==='d'&&alive(u)).length;
   // IA de retirada
-  for(const s of ['a','d']){ const mine=T.units.filter(u=>u.side===s&&alive(u)), th=T.units.filter(u=>u.side!==s&&alive(u)); if(!T.fleeChk) T.fleeChk={a:0,d:0}; if(s!==T.me&&mine.length&&th.length&&T.t-T.fleeChk[s]>5){ T.fleeChk[s]=T.t; const hpR=x=>x.reduce((n,u)=>n+u.hp,0); if(hpR(mine)<hpR(th)*.35&&T.t>40) mine.forEach(u=>u.flee=true); } }
+  for(const s of ['a','d']){ const mine=T.units.filter(u=>u.side===s&&alive(u)), th=T.units.filter(u=>u.side!==s&&alive(u)); if(!T.fleeChk) T.fleeChk={a:0,d:0}; if(s!==T.me&&mine.length&&th.length&&T.t-T.fleeChk[s]>5){ T.fleeChk[s]=T.t; const hpR=x=>x.reduce((n,u)=>n+u.hp,0); if(hpR(mine)<hpR(th)*.35&&T.t>40){ mine.forEach(u=>u.flee=true); T.log('A frota inimiga está fugindo!'); navBanner('💨 O INIMIGO FUGIU!'); } } }
   if(!T.over&&(ca===0||cd===0||T.t>300||(T.t>50&&T.t-(T.lastHit||0)>40))) finish(); }
 function finish(){ const T=ST; T.over=true; const live=s=>T.units.filter(u=>u.side===s&&alive(u)), hp=s=>live(s).reduce((n,u)=>n+u.hp,0);
   let win=null; if(live('a').length&&!live('d').length) win='a'; else if(live('d').length&&!live('a').length) win='d'; else if(live('a').length&&live('d').length) win=hp('a')>=hp('d')?'a':'d';
@@ -139,7 +140,7 @@ const CSS=`#nav3d{position:fixed;inset:0;z-index:8;background:#06141c;font-famil
 function hud(){ const el=ST.ui; const T=ST, nm=s=>(typeof C!=='undefined'&&C[T.cfg[s].owner]?C[T.cfg[s].owner].n:s);
   el.innerHTML=`<div class="top"><div class="side"><b id="nvA"></b><div class="bar"><i id="nvAb"></i></div><small id="nvAs"></small></div><div class="mid"><b>${T.cfg.zone||'Batalha naval'}</b><br>${T.wx.n} · <span id="nvT">0:00</span></div><div class="side r"><b id="nvD"></b><div class="bar"><i id="nvDb"></i></div><small id="nvDs"></small></div></div>
   <div class="log" id="nvLog"></div><div class="help" id="nvHelp">Arraste para selecionar · clique na água: move o grupo · botão direito arrastado: desenha a linha · clique no inimigo: ataca · WASD/setas: câmera · Q/E: girar · roda: zoom · espaço: pausa</div>
-  <div class="bot"><button id="nvP">⏸ Pausar</button><button id="nvS1">x1</button><button id="nvS2" class="on">x2</button><button id="nvS4">x4</button><button id="nvCam">🎥 Câmera automática</button><button id="nvAll">Selecionar todos</button><button id="nvFlee">↩ Retirar frota</button><button id="nvAuto">⏩ Resolver automático</button></div>`;
+  <div class="bot"><button id="nvP">▶ Começar</button><button id="nvS1">x1</button><button id="nvS2" class="on">x2</button><button id="nvS4">x4</button><button id="nvCam">🎥 Câmera automática</button><button id="nvAll">Selecionar todos</button><button id="nvFlee">↩ Retirar frota</button><button id="nvAuto">⏩ Resolver automático</button></div>`;
   el.querySelector('#nvA').textContent=nm('a')+(T.me==='a'?' (você)':''); el.querySelector('#nvD').textContent=nm('d')+(T.me==='d'?' (você)':'');
   const on=(id,f)=>el.querySelector(id).onclick=f; on('#nvP',()=>{ T.paused=!T.paused; el.querySelector('#nvP').textContent=T.paused?'▶ Continuar':'⏸ Pausar'; });
   [1,2,4].forEach(s=>on('#nvS'+s,()=>{ T.speed=s; [1,2,4].forEach(k=>el.querySelector('#nvS'+k).classList.toggle('on',k===s)); }));
@@ -218,7 +219,7 @@ function start(cfg){ if(ST) return false; NAVAL.active=true;
   S3.add(new THREE.HemisphereLight(0xcfe4ff,0x1a3040,wx.hemi)); const dl=new THREE.DirectionalLight(wx.sunc,wx.dl); dl.position.set(...wx.sun).multiplyScalar(1000); S3.add(dl);
   const sun=new THREE.Sprite(new THREE.SpriteMaterial({map:soft(),color:wx.sunc,transparent:true,opacity:key==='storm'||key==='fog'?.25:.95,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); sun.position.set(...wx.sun).normalize().multiplyScalar(5200); sun.scale.setScalar(key==='dusk'?1500:900); S3.add(sun);
   cloudLayer(S3,wx); const oc=ocean(S3,wx); const cam=new THREE.PerspectiveCamera(55,1,1,9000);
-  ST={sched:[],ui,cfg,me:cfg.me||'a',wx,R,S3,cam,ocean:oc,dl,el,units:[],proj:[],torp:[],air:[],fx:[],rings:[],time:0,t:0,speed:2,paused:false,over:false,cine:false,sel:new Set(),shake:0,flashL:0,sunkN:{a:0,d:0},fled:{a:0,d:0},extra:{a:ra,d:rd},c:{tx:0,tz:0,dist:1250,yaw:0,pitch:.85},last:performance.now(),raf:0,W:1,H:1};
+  ST={sched:[],ui,cfg,me:cfg.me||'a',wx,R,S3,cam,ocean:oc,dl,el,units:[],proj:[],torp:[],air:[],fx:[],rings:[],time:0,t:0,speed:2,paused:true,over:false,cine:false,sel:new Set(),shake:0,flashL:0,sunkN:{a:0,d:0},fled:{a:0,d:0},extra:{a:ra,d:rd},c:{tx:0,tz:0,dist:1250,yaw:0,pitch:.85},last:performance.now(),raf:0,W:1,H:1};
   ST.log=m=>{ const l=ST.el.querySelector('#nvLog'); if(!l) return; const s=document.createElement('span'); s.textContent=m; l.appendChild(s); setTimeout(()=>s.remove(),7000); };
   if(wx.rain){ const n=3500, pos=new Float32Array(n*3); for(let i=0;i<n;i++){ pos[i*3]=rnd(-600,600); pos[i*3+1]=rnd(0,420); pos[i*3+2]=rnd(-600,600); } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); ST.rain=new THREE.Points(g,new THREE.PointsMaterial({color:0xaec2cc,size:1.6,transparent:true,opacity:.55,depthWrite:false})); ST.rain.frustumCulled=false; S3.add(ST.rain); }
   ea.forEach((s,i)=>ST.units.push(mkUnit(s,'a',i,ea.length,cfg.a.owner))); ed.forEach((s,i)=>ST.units.push(mkUnit(s,'d',i,ed.length,cfg.d.owner))); ST.units.forEach((u,i)=>u.id=i);

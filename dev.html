@@ -66,7 +66,7 @@
   #toasts div{background:#12110fe6;color:#efe3c2;border:1px solid #8a6d2a;padding:6px 16px;border-radius:16px;font:13px system-ui;animation:toast 4s forwards}
   @keyframes toast{0%{opacity:0;transform:translateY(8px)}8%,80%{opacity:1;transform:none}100%{opacity:0}}
   #log div:first-child{color:var(--ink)}
-  .prov{stroke:#00000022;stroke-width:.35;vector-effect:non-scaling-stroke;cursor:pointer}
+  .prov{stroke:#0000003a;stroke-width:.45;vector-effect:non-scaling-stroke;cursor:pointer}
   .prov:hover{filter:brightness(1.12)}
   .tgt{fill:#ffffff40;stroke:#fff;stroke-width:1.6;stroke-dasharray:4 2;vector-effect:non-scaling-stroke;pointer-events:none}
   .atk{fill:#ff3a2a40;stroke:#ff4a3a;stroke-width:1.8;stroke-dasharray:4 2;vector-effect:non-scaling-stroke;pointer-events:none}
@@ -83,6 +83,7 @@
     body{overflow:auto} main{flex-direction:column;height:auto}
     #mapWrap{height:60vh;flex:none} aside{width:auto;border-left:0}
   }
+.bBanner{position:absolute;left:50%;top:26%;transform:translateX(-50%);z-index:60;padding:14px 34px;border-radius:12px;background:rgba(16,14,10,.82);border:2px solid currentColor;font:700 30px Georgia,serif;letter-spacing:2px;text-shadow:0 2px 8px #000;pointer-events:none;animation:bbIn 3.2s ease forwards;white-space:nowrap}@keyframes bbIn{0%{opacity:0;transform:translateX(-50%) scale(.7)}10%{opacity:1;transform:translateX(-50%) scale(1.06)}16%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0}}@media(max-width:700px){.bBanner{font-size:19px;padding:10px 18px}}
 </style>
 <style id="ui2">
 /* ===== painel lateral: visual renovado ===== */
@@ -299,12 +300,12 @@ header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{co
 <style>.ic{vertical-align:-3px;margin-right:6px}</style>
 <div class="modal" id="modal" hidden><div id="modalBody"></div></div>
 
-<script src="provinces.js?v=3"></script>
-<script src="eco.js?v=14"></script>
+<script src="provinces.js?v=9"></script>
+<script src="eco.js?v=15"></script>
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=3"></script>
-<script src="save.js?v=6"></script>
-<script src="naval.js?v=5"></script>
+<script src="save.js?v=12"></script>
+<script src="naval.js?v=8"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -321,7 +322,7 @@ const MAPNAME={'Germany':'GER','Czechoslovakia':'GER','United Kingdom':'UK','Fra
  'Mongolia':'MON','Japan':'JPN','Korea':'JPN','Taiwan':'JPN','Manchukuo':'JPN','Japanese China':'JPN','China':'CHN','Thailand':'THA','Afghanistan':'AFG','Iran':'IRN',
  'Saudi Arabia':'SAU','Iraq':'IRQ','French Levant':'FRA','British Mandates':'UK','British India':'UK','Burma':'UK','Malaya':'UK','Indochina':'FRA','Dutch East Indies':'NED',
  'Philippines':'USA','Australia':'AUS','French Morocco':'FRA','French Algeria':'FRA','French Tunisia':'FRA','Libya':'ITA','British Egypt':'UK','Italian East Africa':'ITA','British East Africa':'UK',
- 'French West Africa':'FRA','French Equatorial Africa':'FRA','Madagascar':'FRA','British West Africa':'UK','Belgian Congo':'BEL','Portuguese Africa':'POR','British Rhodesia':'UK','South Africa':'SAF','United States':'USA','Canada':'CAN','Mexico':'MEX','Brazil':'BRA','Argentina':'ARG','Chile':'CHL','Colombia':'COL','Peru':'PER','Venezuela':'VEN','Iceland':'ISL'};
+ 'French West Africa':'FRA','French Equatorial Africa':'FRA','Madagascar':'FRA','British West Africa':'UK','Belgian Congo':'BEL','Portuguese Africa':'POR','British Rhodesia':'UK','South Africa':'SAF','United States':'USA','Canada':'CAN','Mexico':'MEX','Brazil':'BRA','Argentina':'ARG','Chile':'CHL','Colombia':'COL','Peru':'PER','Venezuela':'VEN','Guyana':'UK','Suriname':'NED','British Guiana':'UK','Dutch Guiana':'NED','French Guiana':'FRA','Guatemala':'GUA','El Salvador':'SLV','Honduras':'HON','Nicaragua':'NIC','Costa Rica':'CRI','Panama':'PAN','Cuba':'CUB','Haiti':'HAI','Dominican Republic':'DOM','British Caribbean':'UK','Paraguay':'PAR','Bolivia':'BOL','Uruguay':'URU','Ecuador':'ECU','Iceland':'ISL'};
 const C={
  GER:{n:'Alemanha',l:'Adolf Hitler',t:'Führer',g:['Guderian','von Rundstedt','von Bock','von Manstein','Rommel'],col:'#8d8a7a',f:{h:['#000','#fff','#d22']},cap:[13.4,52.5],ic:60,arm:8,ideo:'Fascismo',fac:'Eixo'},
  UK:{n:'Reino Unido',l:'Neville Chamberlain',t:'Primeiro-ministro',g:['Gort','Ironside','Wavell','Montgomery'],col:'#c9a0a0',f:'uk',cap:[-0.1,51.5],ic:50,arm:3,ideo:'Democracia',fac:'Aliados'},
@@ -351,7 +352,7 @@ const C={
  GRE:{n:'Grécia',l:'Ioannis Metaxas',t:'Primeiro-ministro',g:['Papagos'],col:'#9fc0dd',f:{h:['#0d5eaf','#fff','#0d5eaf','#fff','#0d5eaf']},cap:[23.73,37.98],ic:3,arm:2,ideo:'Autoritarismo'},
  TUR:{n:'Turquia',l:'İsmet İnönü',t:'Presidente',g:['Çakmak'],col:'#d7b9a0',f:{h:['#e30a17']},cap:[32.85,39.93],ic:6,arm:3,ideo:'Autoritarismo'},
  JPN:{n:'Japão',l:'Hirohito',t:'Imperador',g:['Yamashita','Homma','Imamura','Terauchi','Kuribayashi','Yamamoto'],col:'#e3a7b8',f:'jpn',cap:[139.7,35.7],ic:40,arm:10,ideo:'Fascismo',fac:'Eixo',late:[1941,11]},
- CHN:{n:'China',l:'Chiang Kai-shek',t:'Generalíssimo',g:['Chen Cheng','He Yingqin','Bai Chongxi','Li Zongren','Sun Li-jen'],col:'#d9d27a',f:'chn',cap:[106.55,29.56],ic:16,arm:12,ideo:'Autoritarismo',fac:'Aliados',late:[1941,11]},
+ CHN:{n:'China',l:'Chiang Kai-shek',t:'Generalíssimo',g:['Chen Cheng','He Yingqin','Bai Chongxi','Li Zongren','Sun Li-jen'],col:'#d9d27a',f:'chn',cap:[106.55,29.56],ic:20,arm:16,ideo:'Autoritarismo',fac:'Aliados',late:[1941,11]},
  USA:{n:'Estados Unidos',l:'Franklin D. Roosevelt',t:'Presidente',g:['Marshall','Eisenhower','Patton','MacArthur','Bradley','Stilwell'],col:'#7fa7e0',f:'usa',cap:[-77.04,38.9],ic:80,arm:4,ideo:'Democracia',fac:'Aliados',late:[1941,11]},
  CAN:{n:'Canadá',l:'Mackenzie King',t:'Primeiro-ministro',g:['McNaughton','Crerar','Simonds'],col:'#d49a8a',f:'can',cap:[-75.7,45.4],ic:14,arm:2,ideo:'Democracia',fac:'Aliados'},
  AUS:{n:'Austrália',l:'Robert Menzies',t:'Primeiro-ministro',g:['Blamey','Morshead','Bennett','Lavarack'],col:'#a9c98f',f:'aus',cap:[149.13,-35.28],ic:12,arm:3,ideo:'Democracia',fac:'Aliados'},
@@ -368,10 +369,23 @@ const C={
  COL:{n:'Colômbia',l:'Eduardo Santos',t:'Presidente',g:['Ospina'],col:'#e3d27a',f:{h:['#fcd116','#fcd116','#003893','#ce1126']},cap:[-74.07,4.71],ic:2,arm:1,ideo:'Democracia'},
  PER:{n:'Peru',l:'Manuel Prado',t:'Presidente',g:['Odría'],col:'#d8a0a8',f:{v:['#d91023','#fff','#d91023']},cap:[-77.03,-12.05],ic:2,arm:1,ideo:'Autoritarismo'},
  VEN:{n:'Venezuela',l:'López Contreras',t:'Presidente',g:['Medina'],col:'#c9d27a',f:{h:['#ffcc00','#00247d','#cf142b']},cap:[-66.9,10.5],ic:2,arm:1,ideo:'Autoritarismo'},
+ GUA:{n:'Guatemala',l:'Jorge Ubico',t:'Presidente',g:['Ubico'],col:'#8fc0e0',f:{h:['#4997d0','#fff','#4997d0']},cap:[-90.5,14.63],ic:1,arm:1,ideo:'Autoritarismo'},
+ SLV:{n:'El Salvador',l:'Maximiliano Martínez',t:'Presidente',g:['Martínez'],col:'#7aa8d8',f:{h:['#0f47af','#fff','#0f47af']},cap:[-89.2,13.7],ic:1,arm:1,ideo:'Autoritarismo'},
+ HON:{n:'Honduras',l:'Tiburcio Carías',t:'Presidente',g:['Carías'],col:'#6fb0c8',f:{h:['#0073cf','#fff','#0073cf']},cap:[-87.2,14.1],ic:1,arm:1,ideo:'Autoritarismo'},
+ NIC:{n:'Nicarágua',l:'Anastasio Somoza',t:'Presidente',g:['Somoza'],col:'#9ac0d0',f:{h:['#0067c6','#fff','#0067c6']},cap:[-86.27,12.13],ic:1,arm:1,ideo:'Autoritarismo'},
+ CRI:{n:'Costa Rica',l:'León Cortés',t:'Presidente',g:['Cortés'],col:'#c0a0d0',f:{h:['#002b7f','#fff','#ce1126']},cap:[-84.08,9.93],ic:1,arm:1,ideo:'Democracia'},
+ PAN:{n:'Panamá',l:'Juan Demóstenes Arosemena',t:'Presidente',g:['Arosemena'],col:'#d0a070',f:{h:['#fff','#d21034','#005293']},cap:[-79.52,8.98],ic:1,arm:1,ideo:'Democracia'},
+ CUB:{n:'Cuba',l:'Fulgencio Batista',t:'Presidente',g:['Batista'],col:'#c07070',f:{h:['#002a8f','#fff','#cf142b']},cap:[-82.37,23.13],ic:1,arm:1,ideo:'Autoritarismo'},
+ HAI:{n:'Haiti',l:'Sténio Vincent',t:'Presidente',g:['Vincent'],col:'#7090c0',f:{h:['#00209f','#d21034','#00209f']},cap:[-72.34,18.54],ic:1,arm:1,ideo:'Autoritarismo'},
+ DOM:{n:'República Dominicana',l:'Rafael Trujillo',t:'Presidente',g:['Trujillo'],col:'#a08ac0',f:{h:['#002d62','#fff','#ce1126']},cap:[-69.93,18.48],ic:1,arm:1,ideo:'Autoritarismo'},
+ PAR:{n:'Paraguai',l:'Higinio Morínigo',t:'Presidente',g:['Estigarribia'],col:'#e08a7a',f:{h:['#d52b1e','#fff','#0038a8']},cap:[-57.63,-25.28],ic:1,arm:1,ideo:'Autoritarismo'},
+ BOL:{n:'Bolívia',l:'Enrique Peñaranda',t:'Presidente',g:['Kundt'],col:'#a8c07a',f:{h:['#d52b1e','#f9e300','#007a3d']},cap:[-68.15,-16.5],ic:1,arm:1,ideo:'Autoritarismo'},
+ URU:{n:'Uruguai',l:'Alfredo Baldomir',t:'Presidente',g:['Campos'],col:'#8fb8d8',f:{h:['#fff','#0038a8','#fff']},cap:[-56.19,-34.9],ic:1,arm:1,ideo:'Democracia'},
+ ECU:{n:'Equador',l:'Carlos Arroyo del Río',t:'Presidente',g:['Rivadeneira'],col:'#d8c25a',f:{h:['#ffdd00','#034ea2','#ed1c24']},cap:[-78.5,-0.22],ic:1,arm:1,ideo:'Autoritarismo'},
  SAF:{n:'África do Sul',l:'Jan Smuts',t:'Primeiro-ministro',g:['Brink','Pienaar','Klopper','Dan Pienaar'],col:'#e0b87a',f:{h:['#e8742c','#fff','#003b8e']},cap:[28.19,-25.75],ic:10,arm:3,ideo:'Democracia',fac:'Aliados'},
  ISL:{n:'Islândia',l:'Hermann Jónasson',t:'Primeiro-ministro',g:[],col:'#b7d0e0',f:{nordic:['#02529c','#fff','#dc1e35']},cap:[-21.9,64.15],ic:1,arm:1,ideo:'Democracia'},
 };
-const CAPNAME={GER:'Berlim',UK:'Londres',FRA:'Paris',ITA:'Roma',URS:'Moscou',POL:'Varsóvia',ESP:'Madri',POR:'Lisboa',IRL:'Dublin',BEL:'Bruxelas',NED:'Amsterdã',LUX:'Luxemburgo',SUI:'Berna',DEN:'Copenhague',NOR:'Oslo',SWE:'Estocolmo',FIN:'Helsinque',EST:'Tallinn',LAT:'Riga',LIT:'Kaunas',SVK:'Bratislava',HUN:'Budapeste',ROM:'Bucareste',YUG:'Belgrado',BUL:'Sófia',GRE:'Atenas',TUR:'Ancara',JPN:'Tóquio',CHN:'Chongqing',USA:'Washington',CAN:'Ottawa',AUS:'Camberra',MON:'Ulã Bator',THA:'Bangkok',AFG:'Cabul',IRN:'Teerã',SAU:'Riad',IRQ:'Bagdá',MEX:'Cidade do México',BRA:'Rio de Janeiro',ARG:'Buenos Aires',CHL:'Santiago',COL:'Bogotá',PER:'Lima',VEN:'Caracas',ISL:'Reykjavik',SAF:'Pretória'};
+const CAPNAME={GER:'Berlim',UK:'Londres',FRA:'Paris',ITA:'Roma',URS:'Moscou',POL:'Varsóvia',ESP:'Madri',POR:'Lisboa',IRL:'Dublin',BEL:'Bruxelas',NED:'Amsterdã',LUX:'Luxemburgo',SUI:'Berna',DEN:'Copenhague',NOR:'Oslo',SWE:'Estocolmo',FIN:'Helsinque',EST:'Tallinn',LAT:'Riga',LIT:'Kaunas',SVK:'Bratislava',HUN:'Budapeste',ROM:'Bucareste',YUG:'Belgrado',BUL:'Sófia',GRE:'Atenas',TUR:'Ancara',JPN:'Tóquio',CHN:'Chongqing',USA:'Washington',CAN:'Ottawa',AUS:'Camberra',MON:'Ulã Bator',THA:'Bangkok',AFG:'Cabul',IRN:'Teerã',SAU:'Riad',IRQ:'Bagdá',MEX:'Cidade do México',BRA:'Rio de Janeiro',ARG:'Buenos Aires',CHL:'Santiago',COL:'Bogotá',PER:'Lima',VEN:'Caracas',PAR:'Assunção',GUA:'Cidade da Guatemala',SLV:'San Salvador',HON:'Tegucigalpa',NIC:'Manágua',CRI:'San José',PAN:'Panamá',CUB:'Havana',HAI:'Porto Príncipe',DOM:'Santo Domingo',BOL:'La Paz',URU:'Montevidéu',ECU:'Quito',ISL:'Reykjavik',SAF:'Pretória'};
 // Divisões: ataque, defesa, vida, velocidade (províncias/turno)
 const UNITS={
  inf:{n:'Infantaria',s:'INF',atk:2,def:3,hp:10,spd:1,cost:40,time:1},
@@ -423,7 +437,7 @@ function loadMap(){
   for(const f of g.features) if(d3.geoArea(f)>2*Math.PI){ const gm=f.geometry; (gm.type==='Polygon'?[gm.coordinates]:gm.coordinates).forEach(p=>p.forEach(r=>r.reverse())); }
   proj=d3.geoNaturalEarth1().rotate([-15,0]).fitExtent([[10,10],[W-10,H-10]],{type:'FeatureCollection',features:g.features.filter(f=>f.properties.id<374&&f.properties.c[0]<42)}); // mundo inteiro; o enquadramento inicial é a Europa
   path=d3.geoPath(proj);
-  P=g.features.map((f,i)=>{const p=f.properties;return{id:p.id,name:p.name,owner:MAPNAME[p.owner],core:MAPNAME[p.core||p.owner],tier:p.tier,nb:[...p.nb],d:path(f),xy:proj(p.c),ll:p.c,cap:false,tone:0.93+((i*37)%13)/100};});
+  P=g.features.map((f,i)=>{const p=f.properties;return{id:p.id,name:p.name,owner:MAPNAME[p.owner],core:MAPNAME[p.core||p.owner],tier:p.tier,cn:p.cn,nb:[...p.nb],d:path(f),xy:proj(p.c),ll:p.c,cap:false,tone:0.93+((i*37)%13)/100};});
   // segmentos de fronteira compartilhados (para desenhar fronteiras de país e frentes)
   const seg=new Map();
   g.features.forEach((f,i)=>{ const gm=f.geometry; (gm.type==='Polygon'?[gm.coordinates]:gm.coordinates).forEach(poly=>poly.forEach(r=>{
@@ -460,13 +474,15 @@ let S, sel=null, tab='prov', selProv=null, nextId=1, prodProv=null, divSel=new S
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)];
 const key=(a,b)=>[a,b].sort().join('|');
 const atWar=(a,b)=>a!==b&&S.wars.has(key(a,b));
-const allied=(a,b)=>a===b||(C[a].fac&&C[a].fac===C[b].fac&&(C[a].fac!=='Eixo'||S.axisActive));
+// "Cada um por si": as alianças valem só no começo; a partir de 1943 (ou quando as potências do Eixo caem) todos podem brigar com todos
+function split(){ return S.year>=1943||(!alive('GER')&&!alive('JPN')); }
+const allied=(a,b)=>a===b||(C[a].fac&&C[a].fac===C[b].fac&&(C[a].fac!=='Eixo'||S.axisActive)&&!split());
 const alive=t=>!S.dead.has(t);
 const owned=t=>P.filter(p=>p.owner===t);
 const armiesAt=id=>S.armies.filter(a=>a.prov===id);
 const gensAt=id=>S.gens.filter(g=>g.prov===id);
 const inWar=t=>[...S.wars].some(k=>k.split('|').includes(t));
-const income=t=>Math.round((C[t].ic*S.ctry[t].ind+owned(t).length*0.6+(owned(t).length-P.filter(p=>p.core===t&&p.owner===t).length)*0.4+ECO.ecoIncome(t))*(t==='GER'&&t!==S.me?1.4:1)); // indústria alemã (IA) mais forte
+const income=t=>Math.round((C[t].ic*S.ctry[t].ind+(Math.min(owned(t).length,45)*0.6+Math.max(0,owned(t).length-45)*0.12)+(owned(t).length-P.filter(p=>p.core===t&&p.owner===t).length)*0.4+ECO.ecoIncome(t))*(t==='GER'&&t!==S.me?(S.year<=1943?1.9:1.4):(t==='ITA'||t==='JPN')&&t!==S.me&&S.year<=1943?1.3:1)); // indústria alemã (IA) mais forte
 const fx=(prov,type,t)=>S.fx.some(e=>e.prov===prov&&e.type===type&&e.owner===t&&e.until>=S.turn);
 const findU=s=>s&&(s.k==='a'?S.armies.find(x=>x.id===s.id):S.gens.find(x=>x.id===s.id));
 
@@ -497,7 +513,7 @@ const HIST={GER:[[16.5,53.8],[20.5,54],[17.5,51],[19,49.6],[7.5,49.5],[6.8,51.2]
  MON:[[106.9,47.9]], THA:[[100.5,13.75],[99,18.8],[102.8,16.4]], AFG:[[69.2,34.5]], IRN:[[51.4,35.7],[48.3,31.3],[59.6,36.3]], SAU:[[46.7,24.7]], IRQ:[[44.4,33.3],[47.8,30.5]],
  AUS:[[151.2,-33.9],[144.9,-37.8],[115.9,-31.9]],
  USA:[[-77,38.9],[-122.4,37.8],[-95.4,29.8],[-157.9,21.3]], CAN:[[-79.4,43.7],[-73.6,45.5]], MEX:[[-99.1,19.4],[-100.3,25.7]],
- BRA:[[-43.2,-22.9],[-46.6,-23.5],[-51.2,-30]], ARG:[[-58.4,-34.6],[-64.2,-31.4]], CHL:[[-70.7,-33.4]], COL:[[-74.1,4.7]], PER:[[-77,-12]], VEN:[[-66.9,10.5]], SAF:[[28.2,-25.7],[18.4,-33.9],[31,-29.9]], ISL:[[-21.9,64.15]]};
+ BRA:[[-43.2,-22.9],[-46.6,-23.5],[-51.2,-30]], ARG:[[-58.4,-34.6],[-64.2,-31.4]], CHL:[[-70.7,-33.4]], COL:[[-74.1,4.7]], PER:[[-77,-12]], VEN:[[-66.9,10.5]],PAR:[[-57.6,-25.3]],GUA:[[-90.5,14.6]],SLV:[[-89.2,13.7]],HON:[[-87.2,14.1]],NIC:[[-86.3,12.1]],CRI:[[-84.1,9.9]],PAN:[[-79.5,9]],CUB:[[-82.4,23.1]],HAI:[[-72.3,18.5]],DOM:[[-69.9,18.5]],BOL:[[-68.1,-16.5]],URU:[[-56.2,-34.9]],ECU:[[-78.5,-0.2]], SAF:[[28.2,-25.7],[18.4,-33.9],[31,-29.9]], ISL:[[-21.9,64.15]]};
 HIST.URS.push([131.9,43.1],[135,48.5],[113.5,52],[92.9,56],[69.2,41.3],[49.9,40.4],[73,55]); // Extremo Oriente (Khalkhin Gol), Sibéria, Ásia Central, Cáucaso
 // guarnições coloniais de 1939: [dono, [lon,lat], divisões]
 const GARR=[['UK',[77.2,28.6],'inf,inf,inf'],['UK',[72.8,19.1],'inf,inf'],['UK',[88.4,22.6],'inf,inf'],['UK',[103.8,1.35],'inf,inf,art'],['UK',[96.2,16.8],'inf,inf'],['UK',[35.2,31.8],'inf,inf'],
@@ -599,7 +615,8 @@ function attack(armies,gens,from,to){
   const p=P[to], o=(armies[0]||gens[0]).owner;
   const dA=armiesAt(to).filter(x=>atWar(x.owner,o)), dG=gensAt(to).filter(x=>atWar(x.owner,o));
   const allD=dA.flatMap(a=>a.divs), allA=armies.flatMap(a=>a.divs);
-  const terr=(p.cap?1.4:p.owner===p.core?1.25:1.1); // defender em casa leva vantagem
+  const guerr=(p.core==='CHN'&&armies[0]&&armies[0].owner==='JPN'&&p.owner==='CHN')?1.3:1; // China imensa e guerrilha: avanço japonês é lento
+  const terr=(p.cap?1.4:p.owner===p.core?1.25:1.1)*guerr; // defender em casa leva vantagem
   const hist=(o==='GER'&&o!==S.me&&S.year<=1942?1.18:1), histD=(dA[0]&&dA[0].owner==='GER'&&dA[0].owner!==S.me?1.15:1); // Wehrmacht: ofensiva forte no início, defesa tenaz depois
   const ap=sidePower(armies,gens,'atk',from,allD)*rnd(.85,1.2)*hist*(window.__landing?.65:1), dp=sidePower(dA,dG,'def',to,allA)*terr*rnd(.85,1.2)*histD*(window.__landing?1+defBonus(p):1);
   const win=ap>dp;
@@ -698,16 +715,25 @@ const strength=t=>C[t].ic*S.ctry[t].ind+S.armies.filter(a=>a.owner===t).reduce((
 // IA decide sozinha atacar um vizinho: mais agressiva quanto mais tempo o mundo ficou em paz
 // pactos e alianças históricas que impedem guerras "aleatórias" (as guerras históricas vêm do calendário HISTORIA)
 function histBlocked(a,b){ const now=S.year*12+S.month, AXIS=['GER','ITA','HUN','ROM','BUL','SVK','FIN','JPN'], pair=(x,y)=>(a===x&&b===y)||(a===y&&b===x);
+  if(split()) return false; // cada um por si: nada de pactos
   if(pair('GER','URS')&&now<1941*12+5) return true; // pacto Molotov-Ribbentrop
   if(pair('JPN','URS')&&now<1945*12+7) return true; // pacto de neutralidade soviético-japonês
   if(now<1941*12+11&&(a==='USA'||b==='USA'||a==='JPN'&&b!=='CHN'||b==='JPN'&&a!=='CHN')) return true; // Pearl Harbor só em dezembro de 1941
   if(AXIS.includes(a)&&AXIS.includes(b)) return true;
-  if(now<1943*12&&['SUI','SWE','IRL','POR','ESP','TUR','EST','LAT','LIT','NOR','DEN','USA','MEX','BRA','ARG','CHL','COL','PER','VEN','SAU','AFG','IRN','IRQ','MON','ISL','THA','CAN','AUS'].some(x=>x===a||x===b)) return true; // neutros só entram em guerra pelo calendário até 1943
+  if(now<1943*12&&['SUI','SWE','IRL','POR','ESP','TUR','EST','LAT','LIT','NOR','DEN','USA','MEX','BRA','ARG','CHL','COL','PER','VEN','PAR','BOL','URU','ECU','GUA','SLV','HON','NIC','CRI','PAN','CUB','HAI','DOM','SAU','AFG','IRN','IRQ','MON','ISL','THA','CAN','AUS'].some(x=>x===a||x===b)) return true; // neutros só entram em guerra pelo calendário até 1943
   if((a==='URS'&&['UK','FRA','TUR'].includes(b))||(b==='URS'&&['UK','FRA','TUR'].includes(a))) return true;
   return HISTORIA.some(e=>((e.a===a&&e.t===b)||(e.a===b&&e.t===a))&&now<e.d[0]*12+e.d[1]); } // não antecipa invasões do calendário
 function aiWarPlan(t){
   if(t===S.me) return;
-  const wars=[...S.wars].filter(k=>k.split('|').includes(t)).length; if(wars>=3) return;
+  const wars=[...S.wars].filter(k=>k.split('|').includes(t)).length;
+  if(split()){ // era do cada um por si: qualquer um ataca o mais fraco ao alcance (terra ou mar), aliado antigo ou não; guerras entre IAs também terminam
+    for(const k of [...S.wars]){ const [x,y]=k.split('|'); if((x===t)&&y!==S.me&&Math.random()<.015&&wars>=2) makePeace(x,y); }
+    if(wars>=2||Math.random()>(.1+.05*Math.min(4,S.turn-(S.ctry[t].lastWar||0)))) return;
+    const reach=new Set(owned(t).flatMap(q=>q.nb.map(j=>P[j].owner))); for(const q of owned(t).filter(q=>q.sea!==undefined)) for(const o of P) if(o.sea!==undefined&&o.owner!==t&&nzDist(q.sea,o.sea)<=2) reach.add(o.owner); reach.delete(t);
+    const mine=strength(t); const cand=[...reach].filter(o=>alive(o)&&!atWar(t,o)&&!allied(t,o)&&!histBlocked(t,o)&&!(o===S.me&&S.turn<6)&&mine>=strength(o)*(C[t].ideo==='Democracia'?.9:.55));
+    if(!cand.length) return; const w=cand.map(o=>(1+P.filter(q=>q.core===t&&q.owner===o).length)*Math.min(3,mine/Math.max(1,strength(o)))); let r=Math.random()*w.reduce((a,b)=>a+b,0),k=0; while(k<cand.length-1&&(r-=w[k])>0) k++;
+    declareWar(t,cand[k],true); return; }
+  if(wars>=3) return;
   const base={Fascismo:.12,Comunismo:.09,Autoritarismo:.07,Democracia:.025}[C[t].ideo]||.05;
   const size=Math.min(1.6,Math.max(.4,C[t].ic*S.ctry[t].ind/25));
   const idle=S.turn-(S.ctry[t].lastWar||0); // quanto tempo ESTE país está sem lutar
@@ -749,7 +775,7 @@ function aiHistory(t){ if(t===S.me) return; S.hist=S.hist||{}; const now=S.year*
     if(e.req&&!atWar(e.req[0],e.req[1])) return; if(e.t===S.me&&S.turn<2) return; // dá um respiro ao jogador no começo
     declareWar(t,e.t,t==='URS'||e.solo); S.hist[i]=1; }); }
 // doutrina histórica: quanto menor, mais disposto a atacar com vantagem pequena (blitzkrieg alemão, defensiva francesa/soviética no início)
-const aiDoc=t=>{ const y=S.year, ov=1+Math.max(0,(owned(t).length-70)/55); /* excesso de território: o império perde fôlego */ return ov*(t==='GER'?(y<=1942?.8:1):t==='JPN'?1.05:t==='CHN'?1.25:t==='URS'?(y<=1942?1.4:y>=1944?.85:1.1):t==='ITA'?1.25:t==='FRA'?1.25:t==='UK'?1.1:t==='POL'?1.15:t==='FIN'?.95:1); };
+const aiDoc=t=>{ const y=S.year, ov=1+Math.max(0,(owned(t).length-60)/28); /* excesso de território: o império perde fôlego */ return ov*(t==='URS'&&owned(t).length>165?1.8:1)*(t==='GER'?(y<=1942?.8:1):t==='JPN'?1.05:t==='CHN'?1.25:t==='URS'?(y<=1942?1.4:y>=1944?.85:1.1):t==='ITA'?1.25:t==='FRA'?1.25:t==='UK'?1.1:t==='POL'?1.15:t==='FIN'?.95:1); };
 // IA junta exércitos na mesma província (até 30 divisões, o teto da província), em vez de deixar dezenas de pilhas paradas
 function aiMerge(t){ const by={}; S.armies.filter(a=>a.owner===t).forEach(a=>(by[a.prov]=by[a.prov]||[]).push(a));
   for(const id in by){ const as=by[id].sort((x,y)=>y.divs.length-x.divs.length); if(as.length<2) continue;
@@ -776,12 +802,19 @@ function aiDevelop(t){ const c=S.ctry[t], war=inWar(t), budget=c.money*(war?.5:.
   const order=[()=>mil<2&&fab('mil'),()=>civ<mil+2&&fab('civ'),()=>war&&mil<=civ*1.3&&fab('mil'),()=>fab(civ<=mil?'civ':'mil'),road,()=>sum('ins')<2&&fac('ins'),()=>sum('dep')<2&&fac('dep'),port,()=>sum('air')<2&&fac('air'),upg,()=>sum('ins')<5&&fac('ins')];
   for(const f of order){ if(acts>=4) break; if(f()) acts++; } }
 function aiTurn(t){
-  const c=S.ctry[t]; aiMerge(t); aiBand(t); aiDevelop(t);
+  const c=S.ctry[t];
+  if(t==='FRA'&&t!==S.me&&S.year*12+S.month>=1940*12+4&&S.year*12+S.month<=1940*12+8&&atWar('FRA','GER')){ for(const a of S.armies.filter(x=>x.owner==='FRA')){ a.org=Math.min(a.org,55); a.divs.forEach(d=>d.hp=Math.max(1,d.hp*.9)); } } // queda da França (maio-junho de 1940): exército desmoralizado aiMerge(t); aiBand(t); aiDevelop(t);
   aiHistory(t);
   aiWarPlan(t);
   if(t==='ITA'&&S.year===1940&&S.month===5&&!S.axisActive){S.axisActive=true;declareWar('ITA','FRA');declareWar('ITA','UK');}
   if(t==='GER'&&S.year===1941&&S.month===5&&alive('URS')&&!atWar('GER','URS')) declareWar('GER','URS');
   const war=inWar(t); if(war) c.lastWar=S.turn;
+  { const NAV=(t==='USA'||t==='UK'||t==='JPN')&&war&&S.year>=1941&&S.year<=1945; // potências navais: transportes e tropas prontas no porto (a IA sozinha quase não invadia por mar)
+    if(NAV){ const ports=owned(t).filter(q=>q.sea!==undefined&&(q.port||0)>=0&&!q.nb.every(j=>P[j].owner!==t&&atWar(t,P[j].owner))); const capT=S.fleets.filter(f=>f.owner===t).reduce((n,f)=>n+fleetCap(f),0); const over=!S.armies.some(x=>x.owner===t)||S.armies.filter(x=>x.owner===t)[0]&&bfsStep(S.armies.filter(x=>x.owner===t)[0].prov,q=>atWar(t,q.owner),t)===null;
+      if(ports.length&&(over||t==='USA')&&capT<28){ const pq=ports.sort((x,y)=>y.pop-x.pop)[Math.floor(Math.random()*Math.min(3,ports.length))]; addShip(t,pq.id,'trn'); addShip(t,pq.id,'trn'); addShip(t,pq.id,t==='USA'?'dd':'dd'); if(Math.random()<.4) addShip(t,pq.id,'sub'); }
+      if(ports.length&&(over||t==='USA')&&ECO.troopTotal(t)<ECO.TROOP_CAP*.7&&t!=='JPN'){ const pq=ports.filter(q=>S.fleets.some(f=>f.owner===t&&f.z===q.sea&&fleetFree(f)>=3))[0]; if(pq) addArmy(t,pq.id,['inf','inf','inf','tank']); } }
+    const MOB={GER:[2,.55,1939,1942],JPN:[1,.45,1939,1942],ITA:[1,.5,1939,1942]}[t]; if(MOB&&war&&S.year>=MOB[2]&&S.year<=MOB[3]&&ECO.troopTotal(t)<ECO.TROOP_CAP*MOB[1]){ // mobilização total do Eixo: reforços de graça em fábricas militares (a produção da IA sozinha não acompanha)
+      const spots=owned(t).filter(q=>q.mil>0&&!q.nb.every(j=>P[j].owner!==t&&atWar(t,P[j].owner))); const sp=(spots.length?spots:owned(t).filter(q=>q.id===C[t].capProv))[Math.floor(Math.random()*Math.max(1,spots.length))]; if(sp) addArmy(t,sp.id,[...Array(MOB[0])].map((_,i)=>i===0&&(t==='GER'||t==='USA')?'tank':'inf')); } }
   if(war&&c.money>=500&&Math.random()<.08){ const n=freeGen(t); if(n&&c.money>=genCost(t)){ c.money-=genCost(t); addGen(t,n,C[t].capProv); autoAttach(); } }
   for(let nb=0;nb<(c.money>=600?2:1)&&c.money>=200;nb++){ // fábricas: militar em guerra ou enquanto faltam, senão civil (1 civil para cada 1 militar)
     const mine=owned(t), milN=mine.reduce((n,p)=>n+p.mil,0), civN=mine.reduce((n,p)=>n+p.civ,0);
@@ -858,7 +891,7 @@ function runPending(next){
 }
 // =================== MARINHA ===================
 const fleetsAt=z=>S.fleets.filter(f=>f.ships.length&&f.z===z);
-function addShip(t,provId,k){ const z=P[provId].sea; if(z===undefined) return; let f=S.fleets.find(x=>x.owner===t&&x.z===z);
+function addShip(t,provId,k){ const z=P[provId].sea; if(z===undefined||ECO.shipTotal(t)>=ECO.SHIP_CAP) return; let f=S.fleets.find(x=>x.owner===t&&x.z===z);
   if(!f){ f={id:S.fid++,owner:t,z,ships:[],mp:1}; S.fleets.push(f); } f.ships.push({t:k,hp:ECO.SHIPS[k].hp}); if(t===S.me) log(`${ECO.SHIPS[k].n} pronto em ${P[provId].name}.`); }
 const shipMax=s=>ECO.SHIPS[s.t].hp, fleetHp=f=>f.ships.reduce((n,s)=>n+s.hp,0)/Math.max(1,f.ships.reduce((n,s)=>n+shipMax(s),0));
 function fleetPow(f,vs){ return f.ships.reduce((n,s)=>{ const d=ECO.SHIPS[s.t]; let a=d.atk*(s.hp/d.hp); if(s.t==='sub'&&vs) a*=vs.ships.some(x=>x.t==='dd')?.7:1.4; if(vs&&vs.ships.every(x=>x.t==='sub')&&s.t==='dd') a*=1.5; return n+a+d.def*.4*(s.hp/d.hp); },0); }
@@ -870,7 +903,10 @@ function navalFight(A,D){ for(let r=0;r<10&&A.ships.length&&D.ships.length;r++){
 // escolta: transportes sem navios de guerra são alvo fácil; com escolta forte, o fogo se divide
 function pickShip(fl,esc){ const w=s=>s.t==='trn'?(esc>=4?.45:esc>=2?.8:esc>=1?1.4:3):1; let tot=0; for(const s of fl.ships) tot+=w(s); let r=Math.random()*tot; for(const s of fl.ships){ r-=w(s); if(r<=0) return s; } return fl.ships[fl.ships.length-1]; }
 const foeHere=f=>fleetsAt(f.z).some(x=>atWar(x.owner,f.owner)&&x.ships.length); // inimigo na mesma zona: dá para atacar sem se mover
-function moveFleet(f,z){ if(f.mp<=0||!(NZ[f.z].nb.includes(z)||(z===f.z&&foeHere(f)))) return false; const from=f.z; f.mp=0;
+// apoio logístico: a frota só opera até 2 zonas de mar de uma costa sua ou de aliado (ou voltando para perto dela)
+const SUP_R=2; function supDist(t,z){ const hs=new Set(); for(const q of P) if(q.sea!==undefined&&allied(t,q.owner)) hs.add(q.sea); let m=99; for(const h of hs){ const d=nzDist(h,z); if(d<m) m=d; } return m; }
+function supOK(f,z){ if(z===f.z) return true; const d=supDist(f.owner,z); return d<=SUP_R||d<supDist(f.owner,f.z); }
+function moveFleet(f,z){ if(f.mp<=0||!(NZ[f.z].nb.includes(z)||(z===f.z&&foeHere(f)))) return false; if(!supOK(f,z)){ if(f.owner===S.me) log('Sem apoio logístico: a frota só se afasta até '+SUP_R+' zonas de um porto seu ou aliado.'); return false; } const from=f.z; f.mp=0;
   const foe=fleetsAt(z).find(x=>atWar(x.owner,f.owner));
   if(foe&&(f.owner===S.me||foe.owner===S.me)&&window.NAVAL&&!NAVAL.active&&!(T&&!T.over&&document.getElementById('tac')&&!document.getElementById('tac').hidden)){ // batalha naval 3D quando você participa
     const me=f.owner===S.me?'a':'d'; NAVAL.start({a:{owner:f.owner,ships:f.ships},d:{owner:foe.owner,ships:foe.ships},me,zone:NZ[z].n,seed:S.turn+z,done:r=>{
@@ -892,7 +928,7 @@ const fleetCap=f=>f.ships.filter(s=>s.t==='trn').length*4;
 // A carga fica dentro da frota (f.cargo). Sem escolta, submarinos e destróieres afundam os transportes e as tropas morrem com eles.
 const BEACH_CAP=8; // divisões que cabem numa praia inimiga por turno (porto amigo = sem limite)
 const cargoSize=f=>(f.cargo||[]).reduce((n,c)=>n+(c.k==='a'?c.u.divs.length:1),0), fleetFree=f=>fleetCap(f)-cargoSize(f);
-const defBonus=p=>.1+(p.port||0)*.08+(p.air||0)*.06; // defesa costeira (estilo Muralha do Atlântico): porto e aeroporto reforçam quem defende
+const defBonus=p=>.1+(p.port||0)*.05+(p.air||0)*.04; // defesa costeira (estilo Muralha do Atlântico): porto e aeroporto reforçam quem defende
 function trimCargo(f){ if(!f||!f.cargo||!f.cargo.length) return; let lost=0;
   if(!f.ships.length){ lost=cargoSize(f); f.cargo=[]; }
   else while(cargoSize(f)>fleetCap(f)&&f.cargo.length){ const c=f.cargo[f.cargo.length-1]; if(c.k==='a'&&c.u.divs.length>1){ c.u.divs.pop(); lost++; } else { f.cargo.pop(); lost+=c.k==='a'?c.u.divs.length:1; } }
@@ -1056,10 +1092,28 @@ function setupMap(){
 let __mvT=0; function mvOn(){ svg.classList.add('mv'); clearTimeout(__mvT); __mvT=setTimeout(()=>svg.classList.remove('mv'),220); } // enquanto mexe no mapa, desliga os filtros pesados
 function setVB0(){ VB={x:0,y:0,w:1000,h:700}; setVB(); }
 function setVB(){ svg.setAttribute('viewBox',`${VB.x} ${VB.y} ${VB.w} ${VB.h}`); }
+
+
+// ---------- nomes dos países (África, Ásia colonial, América do Sul): aparecem no mapa-múndi quando o dono tem outro nome ----------
+const CNPT={'Morocco':'Marrocos','Western Sahara':'Saara Ocidental','Algeria':'Argélia','Tunisia':'Tunísia','Libya':'Líbia','Egypt':'Egito','Ethiopia':'Etiópia','Eritrea':'Eritreia','Somalia':'Somália','Somaliland':'Somalilândia','Djibouti':'Djibuti','Sudan':'Sudão','South Sudan':'Sudão do Sul','Kenya':'Quênia','Uganda':'Uganda','Tanzania':'Tanzânia','Senegal':'Senegal','Mali':'Mali','Mauritania':'Mauritânia','Niger':'Níger','Guinea':'Guiné','Ivory Coast':'Costa do Marfim','Burkina Faso':'Alto Volta','Benin':'Daomé','Gambia':'Gâmbia','Guinea-Bissau':'Guiné Port.','Chad':'Chade','Central African Republic':'Ubangui-Chari','Gabon':'Gabão','Republic of the Congo':'Congo Francês','Cameroon':'Camarões','Madagascar':'Madagascar','Nigeria':'Nigéria','Ghana':'Costa do Ouro','Sierra Leone':'Serra Leoa','Liberia':'Libéria','Democratic Republic of the Congo':'Congo Belga','Angola':'Angola','Mozambique':'Moçambique','Zimbabwe':'Rodésia do Sul','Zambia':'Rodésia do Norte','Malawi':'Niassalândia','South Africa':'África do Sul','Namibia':'Sudoeste Africano','Botswana':'Bechuanalândia','Lesotho':'Basutolândia','eSwatini':'Suazilândia',
+ 'India':'Índia','Pakistan':'Paquistão','Bangladesh':'Bengala','Nepal':'Nepal','Bhutan':'Butão','Sri Lanka':'Ceilão','Myanmar':'Birmânia','Malaysia':'Malásia','Brunei':'Brunei','Singapore':'Singapura','Vietnam':'Vietnã','Laos':'Laos','Cambodia':'Camboja','Indonesia':'Indonésia','Timor-Leste':'Timor','Papua New Guinea':'Papua','Australia':'Austrália','Syria':'Síria','Lebanon':'Líbano','Israel':'Palestina','Palestine':'Palestina','Jordan':'Transjordânia','Guyana':'Guiana Inglesa','Jamaica':'Jamaica','Belize':'Belize','Trinidad and Tobago':'Trinidad','The Bahamas':'Bahamas','Barbados':'Barbados','Suriname':'Suriname','French Guiana':'Guiana Francesa','France:Guiana':'Guiana Francesa','Paraguay':'Paraguai','Bolivia':'Bolívia','Uruguay':'Uruguai','Ecuador':'Equador'};
+function cnLayer(z){ let g=document.getElementById('cn'); if(!g||!g.isConnected){ g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.id='cn'; g.setAttribute('pointer-events','none'); const l=document.getElementById('labels'); l.parentNode.insertBefore(g,l); }
+  if(mode!=='play'||z>2.6||z<.18){ g.innerHTML=''; return; }
+  const by=new Map(); for(const p of P){ if(!p.cn||!CNPT[p.cn]) continue; if(C[p.owner]&&C[p.owner].n===CNPT[p.cn]) continue; let e=by.get(p.cn); if(!e){ e={x:0,y:0,n:0}; by.set(p.cn,e); } e.x+=p.xy[0]; e.y+=p.xy[1]; e.n++; }
+  const fs=Math.max(7,9*z*1.25); g.innerHTML=[...by].map(([k,e])=>`<text x="${(e.x/e.n).toFixed(1)}" y="${(e.y/e.n).toFixed(1)}" font-size="${(fs*(1+Math.min(.5,e.n/20))).toFixed(1)}" text-anchor="middle" fill="#2a2418" fill-opacity=".8" stroke="#f2e7c8" stroke-opacity=".7" stroke-width="${(fs*.12).toFixed(2)}" paint-order="stroke" letter-spacing="${(fs*.12).toFixed(2)}" font-family="Georgia,serif" font-style="italic">${CNPT[k]}</text>`).join(''); }
+// ---------- câmera do mapa: W A S D / setas movem, Q/E (ou +/-) dão zoom ----------
+const PANK=new Set(); let panRaf=0, panT=0;
+function panOn(){ return typeof mode!=='undefined'&&mode==='play'&&document.getElementById('game')&&!document.getElementById('conq')&&(document.getElementById('tac')||{hidden:true}).hidden&&!(window.CINE&&CINE.on)&&!document.querySelector('.modal:not([hidden]),#modal:not([hidden])'); }
+function panLoop(t){ const dt=Math.min(.05,(t-panT)/1000||.016); panT=t; if(!PANK.size||!panOn()){ panRaf=0; return; }
+  const v=VB.w*dt*.9; let dx=0,dy=0,zm=0; if(PANK.has('a')||PANK.has('arrowleft')) dx-=v; if(PANK.has('d')||PANK.has('arrowright')) dx+=v; if(PANK.has('w')||PANK.has('arrowup')) dy-=v; if(PANK.has('s')||PANK.has('arrowdown')) dy+=v; if(PANK.has('q')||PANK.has('-')) zm=1; if(PANK.has('e')||PANK.has('+')||PANK.has('=')) zm=-1;
+  if(zm){ const f=1+zm*dt*1.2, cx=VB.x+VB.w/2, cy=VB.y+VB.h/2; { const nw=Math.max(120,Math.min(6500,VB.w*f)), r=nw/VB.w; VB.w=nw; VB.h*=r; } VB.x=cx-VB.w/2; VB.y=cy-VB.h/2; }
+  VB.x+=dx; VB.y+=dy; setVB(); if(typeof renderMapLayers==='function'&&PANK.size) { clearTimeout(panLoop.rt); panLoop.rt=setTimeout(renderMapLayers,60); } panRaf=requestAnimationFrame(panLoop); }
+addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey) return; const tg=e.target&&e.target.tagName; if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT') return; const k=e.key.toLowerCase(); if(!'wasdqe-+='.includes(k)&&!k.startsWith('arrow')) return; if(!panOn()) return; e.preventDefault(); PANK.add(k); if(!panRaf){ panT=performance.now(); panRaf=requestAnimationFrame(panLoop); } });
+addEventListener('keyup',e=>PANK.delete(e.key.toLowerCase())); addEventListener('blur',()=>PANK.clear());
 function focus([x,y]){ VB={x:x-250,y:y-175,w:500,h:350}; setVB(); }
 
 function render(){ document.getElementById('game').dataset.mode=mode; renderMapLayers(); if(mode==='pick'){ const a=document.getElementById('advisor'); if(a) a.hidden=true; return renderPick(); } renderHeader(); renderPanel(); renderAdvisor(); }
-const REGIONS=[['Europa',['GER','UK','FRA','ITA','URS','POL','ESP','POR','IRL','BEL','NED','LUX','SUI','DEN','NOR','SWE','FIN','EST','LAT','LIT','SVK','HUN','ROM','YUG','BUL','GRE','TUR','ISL']],['Ásia e Oriente Médio',['JPN','CHN','MON','THA','AFG','IRN','IRQ','SAU']],['Oceania',['AUS']],['África',['SAF']],['Américas',['USA','CAN','MEX','BRA','ARG','CHL','COL','PER','VEN']]];
+const REGIONS=[['Europa',['GER','UK','FRA','ITA','URS','POL','ESP','POR','IRL','BEL','NED','LUX','SUI','DEN','NOR','SWE','FIN','EST','LAT','LIT','SVK','HUN','ROM','YUG','BUL','GRE','TUR','ISL']],['Ásia e Oriente Médio',['JPN','CHN','MON','THA','AFG','IRN','IRQ','SAU']],['Oceania',['AUS']],['África',['SAF']],['Américas',['USA','CAN','MEX','BRA','ARG','CHL','COL','PER','VEN','PAR','BOL','URU','ECU','GUA','SLV','HON','NIC','CRI','PAN','CUB','HAI','DOM']]];
 function pickList(){ return REGIONS.map(([r,l])=>`<h3>${r}</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${l.filter(t=>C[t]).map(t=>`<button title="${C[t].n}" style="display:flex;gap:6px;align-items:center;padding:4px 8px" onclick="pickSel='${t}';renderPick();focus(P[C['${t}'].capProv].xy)">${flag(t,20,13)}<span>${C[t].n}</span></button>`).join('')}</div>`).join(''); }
 function renderPick(){
   document.getElementById('me').innerHTML='<b style="font-family:Georgia;font-size:15px;color:var(--gold)">Escolha sua nação</b> <small>— clique num país no mapa</small>';
@@ -1093,7 +1147,7 @@ function renderMapLayers(){
   const tg=u&&u.mp>0?P[u.prov].nb.filter(j=>canEnter(u.owner,P[j])):[];
   const sfl=S.fleets.find(x=>x.id===selFleet), lt=sfl&&sfl.owner===me?landTargetsF(sfl):[]; // costas onde a frota selecionada pode desembarcar
   document.getElementById('hl').innerHTML=lt.map(j=>`<path d="${P[j].d}" fill="#3a9ad040" stroke="#5ab4e8" stroke-width="1.8" stroke-dasharray="6 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`).join('')+tg.map(j=>`<path class="${atWar(me,P[j].owner)||armiesAt(j).some(x=>atWar(x.owner,me))?'atk':'tgt'}" d="${P[j].d}"/>`).join('');
-  const z=VB.w/1000, us=Math.max(3.2,9*z);
+  const z=VB.w/1000, us=Math.max(3.2,9*z); cnLayer(z);
   if(mode==='pick'){ // escolha: nome grande + bandeira em destaque no centro de cada país
     document.getElementById('units').innerHTML='';
     document.getElementById('labels').innerHTML=Object.keys(C).filter(t=>alive(t)).map(t=>{
@@ -1163,7 +1217,7 @@ function renderMapLayers(){
   document.getElementById('seaN').innerHTML=seaLayer(us,z);
 }
 // zonas de mar: marcador clicável (destaque nas vizinhas da frota selecionada)
-function seaLayer(us,z){ if(mode==='pick') return ''; const f=S.fleets.find(x=>x.id===selFleet), tg=f&&f.owner===S.me&&f.mp>0?[...NZ[f.z].nb,...(foeHere(f)?[f.z]:[])]:[];
+function seaLayer(us,z){ if(mode==='pick') return ''; const f=S.fleets.find(x=>x.id===selFleet), tg=f&&f.owner===S.me&&f.mp>0?[...NZ[f.z].nb.filter(q=>supOK(f,q)),...(foeHere(f)?[f.z]:[])]:[];
   return NZ.map((q,i)=>{ const [x,y]=q.xy, on=tg.includes(i), r=us*(on?1.5:1);
     return `<g onclick="clickSea(${i})" style="cursor:pointer;pointer-events:${on?'auto':'none'}"><circle cx="${x}" cy="${y}" r="${r}" fill="${on?'#ffe27a':'#0b2a3a'}" fill-opacity="${on?.35:.22}" stroke="${on?'#ffe27a':'#cfe6ee'}" stroke-opacity="${on?.95:.5}" stroke-width="${us*.1}" stroke-dasharray="${on?'':us*.3+' '+us*.2}"/>`
       +`<path transform="translate(${x} ${y}) scale(${us/10})" d="M0-6.5a1.7 1.7 0 110 3.4 1.7 1.7 0 010-3.4zM-.9-3v6.2a4 4 0 01-3.8-2.6l-1.2.7 2-3.6 1.6 1.2-.9.7a2.4 2.4 0 002.3 1.5 2.4 2.4 0 002.3-1.5l-.9-.7 1.6-1.2 2 3.6-1.2-.7a4 4 0 01-3.8 2.6V-3z" fill="#dff1f6" fill-opacity=".7" pointer-events="none"/>`
@@ -1321,7 +1375,7 @@ function fleetHalf(id){ const f=S.fleets.find(x=>x.id===id); if(f&&f.ships.lengt
 function fleetTog(i){ fsel.has(i)?fsel.delete(i):fsel.add(i); renderPanel(); }
 function uiEmbark(){ const u=findU(sel); const f=embarkFleet(u); if(f&&embark(u,f)){ selFleet=f.id; sel=null; render(); } }
 function fleetCards(){ const mine=S.fleets.filter(f=>f.owner===S.me&&f.ships.length); if(!mine.length) return '';
-  return '<h3>Frotas</h3>'+mine.map(f=>`<div class="row clk" onclick="if(selFleet!==${f.id})fsel=new Set();selFleet=${f.id};sel=null;render()" style="${f.id===selFleet?'background:#ffffff10':''}">${flag(f.owner,22,14)}<div class="nm"><b>${NZ[f.z].n}</b><br><small>${f.ships.map(s=>ECO.SHIPS[s.t].s).join(' · ')} · vida ${Math.round(fleetHp(f)*100)}% · mov ${f.mp}${fleetCap(f)?` · 🪖 ${cargoSize(f)}/${fleetCap(f)}`:''}${f.rest>0?' · descansando':''}${f.id===selFleet?'<br>Clique numa zona de mar destacada para mover; vermelho = frota inimiga adjacente.'+(cargoSize(f)?(f.rest>0?'<br>🚢 A frota descansa antes de desembarcar de novo.':'<br>🚢 Clique numa costa azul desta zona para desembarcar.'):''):''}</small>${f.id===selFleet&&f.ships.length>1?`<div class="fsplit" onclick="event.stopPropagation()">${f.ships.map((s,i)=>`<label><input type="checkbox" ${fsel.has(i)?'checked':''} onchange="fleetTog(${i})">${ECO.SHIPS[s.t].s} ${ECO.SHIPS[s.t].n} · vida ${Math.round(s.hp/ECO.SHIPS[s.t].hp*100)}%</label>`).join('')}<div class="fb"><button onclick="splitFleet(${f.id},fsel)" ${fsel.size&&fsel.size<f.ships.length?'':'disabled'}>Dividir marcados</button><button onclick="fleetHalf(${f.id})">Dividir ao meio</button></div></div>`:''}</div></div>`).join(''); }
+  return `<h3>Frotas · ${ECO.shipTotal(S.me)}/${ECO.SHIP_CAP} navios</h3>`+mine.map(f=>`<div class="row clk" onclick="if(selFleet!==${f.id})fsel=new Set();selFleet=${f.id};sel=null;render()" style="${f.id===selFleet?'background:#ffffff10':''}">${flag(f.owner,22,14)}<div class="nm"><b>${NZ[f.z].n}</b><br><small>${f.ships.map(s=>ECO.SHIPS[s.t].s).join(' · ')} · vida ${Math.round(fleetHp(f)*100)}% · mov ${f.mp}${fleetCap(f)?` · 🪖 ${cargoSize(f)}/${fleetCap(f)}`:''}${f.rest>0?' · descansando':''}${f.id===selFleet?'<br>Clique numa zona de mar destacada para mover; vermelho = frota inimiga adjacente.'+(cargoSize(f)?(f.rest>0?'<br>🚢 A frota descansa antes de desembarcar de novo.':'<br>🚢 Clique numa costa azul desta zona para desembarcar.'):''):''}</small>${f.id===selFleet&&f.ships.length>1?`<div class="fsplit" onclick="event.stopPropagation()">${f.ships.map((s,i)=>`<label><input type="checkbox" ${fsel.has(i)?'checked':''} onchange="fleetTog(${i})">${ECO.SHIPS[s.t].s} ${ECO.SHIPS[s.t].n} · vida ${Math.round(s.hp/ECO.SHIPS[s.t].hp*100)}%</label>`).join('')}<div class="fb"><button onclick="splitFleet(${f.id},fsel)" ${fsel.size&&fsel.size<f.ships.length?'':'disabled'}>Dividir marcados</button><button onclick="fleetHalf(${f.id})">Dividir ao meio</button></div></div>`:''}</div></div>`).join(''); }
 function upgUnit(k){ if(ECO.upgrade(S.me,k)){ log(`${UNITS[k].n} modernizados para o nível ${ECO.unitLvl(S.me,k)}.`); render(); } }
 function buildFac(id,k){ if(ECO.startFac(S.me,id,k)){ log(`${ECO.FAC[k].n} em obras em ${P[id].name}.`); render(); } }
 function buildInfra(id){ const n=ECO.infraLvl(P[id])+1; if(ECO.startInfra(S.me,id)){ log(`Infraestrutura nível ${n} em obras em ${P[id].name}.`); render(); } }
@@ -1814,7 +1868,7 @@ function loop(now){
         if(head!=null){ const df=angDiff(u.face,head); if(Math.abs(df)>.05) u.face+=Math.max(-4*dt,Math.min(4*dt,df*Math.min(1,dt*6))); } }
       u.moving=u.spd>(u.moving?3:6);
       if(u.moving&&(u.t==='tank'||u.t==='mot')&&Math.random()<dt*7) puff(u.x-Math.cos(u.face)*14,u.y-Math.sin(u.face)*14,{c:'150,130,95',a:.3,r:4,life:1.3});
-      if(d<=4&&u.retreat){ u.fled=true; T.sel.delete(u.id); T.fledN=(T.fledN||{a:0,d:0}); T.fledN[u.side]++; note(`${u.t==='gen'?'General '+u.g.name:UNITS[u.t].n} ${u.side===T.me?'aliada':'inimiga'} recuou do campo.`); }
+      if(d<=4&&u.retreat){ u.fled=true; T.sel.delete(u.id); T.fledN=(T.fledN||{a:0,d:0}); T.fledN[u.side]++; note(`${u.t==='gen'?'General '+u.g.name:UNITS[u.t].n} ${u.side===T.me?'aliada':'inimiga'} recuou do campo.`);  if(u.side!==T.me){ const left=T.us.filter(v=>v.side===u.side&&uAlive(v)).length; bigBanner(left?`💨 ${u.t==='gen'?'O GENERAL '+u.g.name.toUpperCase():'UNIDADE INIMIGA'} FUGIU!`:'💨 O INIMIGO FUGIU!',left?'#ffd27a':'#8fd48f'); } }
       else if(d<=4&&u.moveOnly) u.moveOnly=false;
       u.x=Math.max(15,Math.min(BW-15,u.x)); u.y=Math.max(15,Math.min(BH-15,u.y)); }
     for(const p of T.parts||[]){ p.t+=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; }
@@ -2024,6 +2078,7 @@ function bPause(){ T.paused=!T.paused; hud(); }
 function bSpeed(){ T.speed=T.speed>=3?1:T.speed+1; hud(); }
 function bAuto(){ sndInit(); T.started=true; T.auto=true; let g=0; T.paused=false; const sp=T.speed; T.speed=1; T.noDraw=true; while(!T.over&&g++<7000){ T.last=performance.now()-50; loopStep(); } T.noDraw=false; T.speed=sp; if(!T.over) draw(); }
 function loopStep(){ const f=requestAnimationFrame; window.requestAnimationFrame=()=>0; loop(performance.now()); window.requestAnimationFrame=f; }
+function bigBanner(txt,col){ const tac=document.getElementById('tac'); if(!tac) return; const now=performance.now(); if(T.bbT&&now-T.bbT<1800&&!/O INIMIGO FUGIU/.test(txt)) return; T.bbT=now; tac.querySelectorAll('.bBanner').forEach(e=>e.remove()); const d=document.createElement('div'); d.className='bBanner'; d.textContent=txt; d.style.color=col||'#ffd27a'; tac.appendChild(d); setTimeout(()=>d.remove(),3200); }
 function note(t){ T.msg=t; T.msgT=performance.now(); const el=document.getElementById('bmsg'); if(el){ el.textContent=t; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); } }
 // ---------- HUD ----------
 function tacHTML(){ return `<style>
@@ -2290,14 +2345,13 @@ function makeVis(u){
       addMuzzle(t,24,11); t.position.set(0,0,(i-1)*20); body.add(t); o.guns.push(t); } }
   else if(u.t==='gen'){ const m=realGeneral(own,1.2)||wwSoldier(own,1.3,true); body.add(m); o.genMan=m;
     const img=gImg(u.g), pt=texCanvas(96,96,x=>{ x.beginPath(); x.arc(48,48,44,0,7); x.closePath(); x.save(); x.clip(); if(img) x.drawImage(img,4,0,88,110); else { x.fillStyle=col; x.fillRect(0,0,96,96); x.fillStyle='#ffe27a'; x.font='bold 50px Georgia'; x.textAlign='center'; x.fillText('★',48,66); } x.restore(); x.lineWidth=6; x.strokeStyle='#d8b45a'; x.stroke(); });
-    const ph=new THREE.Sprite(new THREE.SpriteMaterial({map:pt,depthWrite:false})); ph.scale.setScalar(22); ph.position.y=32; root.add(ph); o.photo=ph;
     const aura=new THREE.Mesh(new THREE.RingGeometry(156,160,64).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:.5,depthWrite:false})); aura.position.y=1.5; aura.visible=false; root.add(aura); o.aura=aura; }
   else { // infantaria / motorizada / antitanque
     if(u.t==='mot'){ const tr=vehicle('truck',own); tr.position.set(-38,0,0); body.add(tr); }
     if(u.t==='at'){ const t=vehicle('atgun',own); t.position.set(16,0,0); body.add(t); addMuzzle(t,20,7); }
     for(let i=0,N=10;i<N;i++){ const c=i%5, r=Math.floor(i/5), m=realSoldier(own)||wwSoldier(own); m.position.set(-r*10+(c&1)*3,0,(c-2)*10); body.add(m); o.men.push(m); if(i%3===0) addMuzzle(m,10.5,6.7); } }
   if(u.t!=='gen'){ const pole=new THREE.Mesh(G.pole,mat('#4a3826')), fl=new THREE.Mesh(G.flag,new THREE.MeshLambertMaterial({map:flagTex(own),side:THREE.DoubleSide})); pole.castShadow=fl.castShadow=true; const fg=new THREE.Group(); fg.add(pole,fl); fg.position.set(-22,0,-16); root.add(fg); o.flag=fl; }
-  o.tex=overlayTex(u); const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:o.tex,depthTest:false,transparent:true})); const foeU=u.side!==T.me; lab.scale.set(foeU?74:58,foeU?27.4:21.5,1); lab.position.y=(u.t==='gen'?52:u.t==='tank'?36:34)+(foeU?6:0); lab.renderOrder=10; root.add(lab); o.lab=lab;
+  o.tex=overlayTex(u); const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:o.tex,depthTest:false,transparent:true})); const foeU=u.side!==T.me; lab.scale.set(foeU?74:58,foeU?27.4:21.5,1); lab.position.y=(u.t==='gen'?42:u.t==='tank'?36:34)+(foeU?6:0); lab.renderOrder=10; root.add(lab); o.lab=lab;
   body.scale.setScalar(1.45); g3.S3.add(root); g3.vis.set(u.id,o); return o; }
 function poolSprite(arr,i,tex,blend){ let s=arr[i]; if(!s){ s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,blending:blend||THREE.NormalBlending})); arr[i]=s; T.g3.S3.add(s); } s.visible=true; return s; }
 function setLines(l,segs){ const a=l.geometry.attributes.position, n=Math.min(segs.length,a.count/2); for(let i=0;i<n;i++){ const s=segs[i]; a.setXYZ(i*2,s[0],s[1],s[2]); a.setXYZ(i*2+1,s[3],s[4],s[5]); } a.needsUpdate=true; l.geometry.setDrawRange(0,n*2); }
