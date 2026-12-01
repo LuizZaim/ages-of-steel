@@ -87,7 +87,7 @@ function canUpg(t,k){ const l=unitLvl(t,k)+1; return l<=UL_MAX&&S.ctry[t].money>
 function upgrade(t,k){ if(!canUpg(t,k)) return false; const l=unitLvl(t,k)+1; S.ctry[t].money-=ulCost(k,l); (S.ctry[t].ul=S.ctry[t].ul||{})[k]=l; return true; }
 // Limites de tropas: 130 divisões por país (contando as em produção) e 30 por província
 const TROOP_CAP=130, PROV_CAP=30;
-const troopTotal=t=>S.armies.filter(a=>a.owner===t).reduce((n,a)=>n+a.divs.length,0)+S.queue.filter(q=>q.t===t&&!q.ship).length;
+const troopTotal=t=>S.armies.filter(a=>a.owner===t).reduce((n,a)=>n+a.divs.length,0)+S.fleets.filter(f=>f.owner===t).reduce((n,f)=>n+(f.cargo||[]).reduce((m,c)=>m+(c.k==='a'?c.u.divs.length:0),0),0)+S.queue.filter(q=>q.t===t&&!q.ship).length;
 const provTroops=(t,id)=>S.armies.filter(a=>a.owner===t&&a.prov===id).reduce((n,a)=>n+a.divs.length,0)+S.queue.filter(q=>q.t===t&&!q.ship&&q.prov===id).length;
 const startXp=provId=>{ const m=milOf(P[provId]); return m>=5?5:m>=3?2:0; };
 function canRecruit(t,provId,u){ const p=P[provId];
