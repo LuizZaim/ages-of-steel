@@ -26,6 +26,10 @@ Publicado via GitHub Pages a partir da branch `main`.
 - Compatibilidade Three.js r147: usar `THREE.sRGBEncoding` (não `SRGBColorSpace`, que é do r152).
 - Modelos animados: sempre `SkeletonUtils.clone()` ao instanciar soldados `.glb` rigged nas batalhas 3D.
 
+## Escopo das edições (RÍGIDO)
+- PROIBIDO editar arquivos fora da lista explícita do pedido. Precisa de outro arquivo? Pergunte antes.
+- PROIBIDO remover linhas (`-` no `git diff`) que não sejam estritamente necessárias para o bug ou feature atual. Antes de commitar, confira o diff e desfaça qualquer remoção ou reformatação alheia ao pedido.
+
 ## Proteção do `save.js` (RÍGIDO)
 - NUNCA deletar, renomear ou esvaziar funções, listeners (`addEventListener`) ou chaves existentes de `save.js`: `VER`, `LS`, `CODE_KEY`, `SLOTS`, `SAVE.VER` e as funções de salvar, carregar, exportar e importar. Só acrescentar.
 - Mudou o formato do estado do jogo (províncias, `S`, frotas, cargas)? Some 1 em `VER` e em `?v=` do `save.js`, sem remover o tratamento de versão antiga: `loadGame` confere a versão antes de apagar a partida atual.
