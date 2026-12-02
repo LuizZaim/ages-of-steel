@@ -113,7 +113,7 @@ function step(dt){ const T=ST; T.time+=dt; T.t+=dt;
   // fim
   const ca=T.units.filter(u=>u.side==='a'&&alive(u)).length, cd=T.units.filter(u=>u.side==='d'&&alive(u)).length;
   // IA de retirada
-  for(const s of ['a','d']){ const mine=T.units.filter(u=>u.side===s&&alive(u)), th=T.units.filter(u=>u.side!==s&&alive(u)); if(!T.fleeChk) T.fleeChk={a:0,d:0}; if(s!==T.me&&mine.length&&th.length&&T.t-T.fleeChk[s]>5){ T.fleeChk[s]=T.t; const hpR=x=>x.reduce((n,u)=>n+u.hp,0); if(hpR(mine)<hpR(th)*.35&&T.t>40){ mine.forEach(u=>u.flee=true); T.log('A frota inimiga está fugindo!'); navBanner('💨 O INIMIGO FUGIU!'); } } }
+  for(const s of ['a','d']){ const mine=T.units.filter(u=>u.side===s&&alive(u)), th=T.units.filter(u=>u.side!==s&&alive(u)); if(!T.fleeChk) T.fleeChk={a:0,d:0}; if(s!==T.me&&mine.length&&th.length&&T.t-T.fleeChk[s]>5){ T.fleeChk[s]=T.t; const hpR=x=>x.reduce((n,u)=>n+u.hp,0); if(hpR(mine)<hpR(th)*.22&&T.t>40){ const tot=T.units.filter(u=>u.side===s).length, can=Math.ceil(tot*.25)-T.units.filter(u=>u.side===s&&(u.flee||u.gone)).length, go=mine.filter(u=>!u.flee).sort((x,y)=>x.hp-y.hp).slice(0,Math.max(0,can)); if(go.length){ go.forEach(u=>u.flee=true); T.log('Parte da frota inimiga está fugindo!'); navBanner('💨 O INIMIGO FUGIU!'); } } } }
   if(!T.over&&(ca===0||cd===0||T.t>300||(T.t>50&&T.t-(T.lastHit||0)>40))) finish(); }
 function finish(){ const T=ST; T.over=true; const live=s=>T.units.filter(u=>u.side===s&&alive(u)), hp=s=>live(s).reduce((n,u)=>n+u.hp,0);
   let win=null; if(live('a').length&&!live('d').length) win='a'; else if(live('d').length&&!live('a').length) win='d'; else if(live('a').length&&live('d').length) win=hp('a')>=hp('d')?'a':'d';
