@@ -1591,7 +1591,7 @@ function objText(side){ const ob=T.obj; if(!ob) return ''; const zone=ob.type===
   return '⚔ Destruir o inimigo (vence quem tiver mais força no fim)'; }
 function startTactical(A,G,from,to,done){
   setTimeout(()=>{ const el=document.getElementById('tip'); if(el) el.remove(); tip('tac',true); },900);
-  loadWehr();
+  loadWehr(); loadGerm();
   const p=P[to], o=(A[0]||G[0]).owner;
   const dA=armiesAt(to).filter(x=>atWar(x.owner,o)), dG=gensAt(to).filter(x=>atWar(x.owner,o));
   T={A,G,dA,dG,p,o,def:(dA[0]||dG[0]).owner,done,us:[],fx:[],shots:[],t:0,speed:1,paused:true,mor:{a:100,d:100+(p.cap?20:0)},killed:{a:0,d:0},vis:{a:new Set(),d:new Set()},scoutUntil:{a:0,d:0},cdS:{a:0,d:0},sel:new Set(),drag:null,insp:{a:0,d:0},cdI:{a:0,d:0},me:o===S.me?'a':'d',env:pickEnv(p)};
@@ -2502,8 +2502,53 @@ function loadWehr(){ if(!window.THREE||!THREE.GLTFLoader||WEHR) return; WEHR={lo
           o.name='wLegs'; leg={idx:Uint32Array.from(idx),w:Float32Array.from(w),sd:Float32Array.from(sd),base:Float32Array.from(pa.array),YH}; } });
       WEHR={scene:g.scene,leg,k:13/h,minY:box.min.y,cx:c.x,cz:c.z}; },e=>{ console.warn('soldado real não carregou',e); WEHR=null; }); };
   if(window.WEHR_B64) return go(); const sc=document.createElement('script'); sc.src='models/wehrmacht-model.js?v=1'; sc.onload=go; sc.onerror=()=>WEHR=null; document.head.appendChild(sc); }
+// GER: soldado com esqueleto Mixamo (CC BY, ver CREDITS.md). Marcha e pose dos braços por ossos (direção alvo no espaço do modelo), fuzil preso à mão direita.
+let GERM=null; const GBN=n=>n.replace(/^mixamorig:?/,'').replace(/_\d+$/,'');
+let GX,GQ,GV;
+function loadGerm(){ if(!window.THREE||!THREE.GLTFLoader||!THREE.SkeletonUtils||GERM) return; GERM={loading:true}; GX=new THREE.Vector3(1,0,0); GQ=[0,1,2,3,4,5].map(()=>new THREE.Quaternion()); GV=new THREE.Vector3();
+  const go=()=>{ const bin=Uint8Array.from(atob(window.GER_B64),c=>c.charCodeAt(0)).buffer;
+    new THREE.GLTFLoader().parse(bin,'',g=>{ const sc=g.scene; sc.updateMatrixWorld(true); const box=new THREE.Box3().setFromObject(sc), h=box.max.y-box.min.y, c=box.getCenter(new THREE.Vector3()), B={};
+      sc.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.frustumCulled=false; } if(o.isBone) B[GBN(o.name)]=o; });
+      const wq=b=>b.getWorldQuaternion(new THREE.Quaternion()), wp=b=>b.getWorldPosition(new THREE.Vector3()), lk=(a,n)=>({r:B[n].position.clone().normalize(),pq:wq(B[a].parent),rq:B[a].quaternion.clone(),d:wp(B[n]).sub(wp(B[a])).normalize()});
+      const sR=Math.sign(wp(B.RightArm).x)||1, leg={}, arm={};
+      for(const S of ['Right','Left']){ leg[S]={up:lk(S+'UpLeg',S+'Leg'),kn:lk(S+'Leg',S+'Foot'),foot:wq(B[S+'Foot']),fr:B[S+'Foot'].quaternion.clone()}; arm[S]={up:lk(S+'Arm',S+'ForeArm'),fo:lk(S+'ForeArm',S+'Hand'),hr:B[S+'Hand'].quaternion.clone(),s:S==='Right'?sR:-sR}; }
+      GERM={scene:sc,k:13/h,minY:box.min.y,cx:c.x,cz:c.z,leg,arm}; },e=>{ console.warn('soldado GER não carregou',e); GERM=null; }); };
+  if(window.GER_B64) return go(); const sc=document.createElement('script'); sc.src='models/ger-model.js?v=1'; sc.onload=go; sc.onerror=()=>GERM=null; document.head.appendChild(sc); }
+function gerSolve(P,dir,pq,out){ GV.copy(dir).applyQuaternion(GQ[5].copy(pq).invert()); return out.setFromUnitVectors(P.r,GV); }
+// pose dos braços: direções (espaço do modelo, frente +Z) para "pronto" e "mirando"; k mistura as duas
+const GARM={Right:{r:[[.22,-.92,.3],[-.45,0,.9]],a:[[.35,-.8,.2],[-.35,.5,.8]]},Left:{r:[[.2,-.8,.5],[-.5,.15,.85]],a:[[.15,-.4,.9],[-.1,.25,.95]]}};
+function gerArms(d,k){ const G=GERM, v=new THREE.Vector3(), qa=new THREE.Quaternion(), qb=new THREE.Quaternion(), aw=new THREE.Quaternion(), fw=new THREE.Quaternion();
+  for(const S of ['Right','Left']){ const A=G.arm[S], P=GARM[S], s=A.s, sd=S==='Right'?1:-1, u=d.b[S+'Arm'], f=d.b[S+'ForeArm'];
+    const dir=(arr,i)=>v.set(arr[i][0]*s*sd,arr[i][1],arr[i][2]).normalize();
+    gerSolve(A.up,dir(P.r,0),A.up.pq,qa); gerSolve(A.up,dir(P.a,0),A.up.pq,qb); u.quaternion.copy(qa).slerp(qb,k); aw.copy(A.up.pq).multiply(u.quaternion);
+    gerSolve(A.fo,v.set(P.r[1][0]*s*sd,P.r[1][1],P.r[1][2]).normalize(),aw,qa); gerSolve(A.fo,v.set(P.a[1][0]*s*sd,P.a[1][1],P.a[1][2]).normalize(),aw,qb); f.quaternion.copy(qa).slerp(qb,k); fw.copy(aw).multiply(f.quaternion);
+    if(S==='Right'){ fw.multiply(A.hr); // fuzil: eixo longo para a frente (+Z do modelo), cano sobe no "pronto"
+      qa.setFromAxisAngle(GX,-(.35*(1-k)+.04*k)).multiply(qb.setFromAxisAngle(new THREE.Vector3(0,1,0),-Math.PI/2)); d.rf.quaternion.copy(fw).invert().multiply(qa); } } }
+function gerLegs(d,ph,amp){ const G=GERM, b=d.b;
+  for(const S of ['Right','Left']){ const L=G.leg[S], t=S==='Right'?ph:ph+Math.PI, a=Math.sin(t)*amp, kb=a-Math.max(0,Math.cos(t))*amp*1.1;
+    if(amp<.01){ if(d.legOn){ b[S+'UpLeg'].quaternion.copy(L.up.rq); b[S+'Leg'].quaternion.copy(L.kn.rq); b[S+'Foot'].quaternion.copy(L.fr); } continue; }
+    const q1=GQ[0], q2=GQ[1], w1=GQ[2], w2=GQ[3];
+    gerSolve(L.up,GV.copy(L.up.d).applyAxisAngle(GX,-a),L.up.pq,q1); b[S+'UpLeg'].quaternion.copy(q1); w1.copy(L.up.pq).multiply(q1);
+    gerSolve(L.kn,GV.copy(L.kn.d).applyAxisAngle(GX,-kb),w1,q2); b[S+'Leg'].quaternion.copy(q2); w2.copy(w1).multiply(q2);
+    b[S+'Foot'].quaternion.copy(w2.invert().multiply(L.foot)); }
+  d.legOn=amp>=.01; }
+function gerAnim(d,moving,i,aim,spd,rc,dt){ dt=Math.min(dt,.05);
+  const run=moving?Math.max(.8,Math.min(1.35,(spd||22)/26)):0; d.acc=(d.acc||0)+dt*(moving?7.5*run:1.4); const ph=d.acc+d.ph+i;
+  d.legAmp+=((moving?.62+.08*run:0)-d.legAmp)*Math.min(1,dt*9); gerLegs(d,ph,d.legAmp);
+  d.aimK=(d.aimK||0)+((aim?1:0)-(d.aimK||0))*Math.min(1,dt*8); if(Math.abs(d.aimK-d.armK)>.004){ gerArms(d,d.aimK); d.armK=d.aimK; }
+  const k=rc||0, by=moving?Math.abs(Math.sin(ph))*.25:Math.sin(ph)*.04; d.pivot.position.y=by-k*.12;
+  d.pivot.rotation.z=moving?Math.sin(ph)*.05:0; d.pivot.rotation.x=(moving?.05:0)-k*.09; }
+function gerSoldier(scale=1){
+  const G=GERM, m=THREE.SkeletonUtils.clone(G.scene), b={}, k=G.k; m.traverse(o=>{ if(o.isBone) b[GBN(o.name)]=o; });
+  const sx=1+(Math.random()-.5)*.08, sy=1+(Math.random()-.5)*.1;
+  m.scale.set(k*sx,k*sy,k*sx); m.position.set(-G.cx*k,-G.minY*k*sy,-G.cz*k);
+  const hold=new THREE.Group(), rf=rifleGroup('GER'); rf.position.set(.1,.45,0); hold.add(rf); hold.scale.setScalar(1/k); b.RightHand.add(hold);
+  const pivot=new THREE.Group(); pivot.add(m); pivot.rotation.y=WFRONT*Math.PI/2;
+  const g=new THREE.Group(); g.add(pivot); g.scale.setScalar(scale); g.userData={real:true,ger:true,pivot,rf:hold,b,legs:null,legAmp:0,legOn:false,armK:-1,ph:Math.random()*6.28};
+  m.updateMatrixWorld(true); gerArms(g.userData,0); g.userData.armK=0; return g; }
 const REALMAT={};
-function realSoldier(own,scale=1){
+function realSoldier(own,scale=1,noGer){
+  if(own==='GER'&&!noGer&&GERM&&GERM.scene&&THREE.SkeletonUtils) return gerSoldier(scale);
   if(!WEHR||!WEHR.scene) return null;
   if(!(own in REALN)){ const c=new THREE.Color(wwPal(own).tu), g=new THREE.Color(wwPal('GER').tu), r=REALN.GER; REALN[own]=[Math.min(2.4,r[0]*c.r/g.r),Math.min(2.4,r[1]*c.g/g.g),Math.min(2.4,r[2]*c.b/g.b)]; }
   const m=WEHR.scene.clone(true), tint=REALN[own]; let legsMesh=null; m.traverse(o=>{ if(o.name==='wLegs'){ o.geometry=o.geometry.clone(); legsMesh=o; } });
@@ -2524,7 +2569,7 @@ function realSoldier(own,scale=1){
   const g=new THREE.Group(); g.add(pivot,rf); g.scale.setScalar(scale); g.userData={real:true,pivot,rf,legs:legsMesh,legAmp:0,ph:Math.random()*6.28}; return g; }
 // general: mesmo corpo e capacete do soldado, mais platinas douradas, golas de oficial e medalhas
 function realGeneral(own,scale=1.2){
-  const g=realSoldier(own,scale); if(!g) return null;
+  const g=realSoldier(own,scale,true); if(!g) return null;
   const d=g.userData, m=d.pivot.children[0], k=WEHR.k, p=wwPal(own), G=wwGeo(); d.rf.visible=false; d.general=true;
   const gold=wwMat('#d4b04a',.35,.7), dark=wwMat('#17120c',.5,.1), tab=wwMat(own==='GER'||own==='URS'||own==='UK'?'#8c2620':'#b08a30',.8);
   const box=(w,h,dd,x,y,z,mat)=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,dd),mat); b.position.set(x,y,z); b.castShadow=true; m.add(b); return b; };
@@ -2539,7 +2584,7 @@ function realLegs(d,ph,amp){ const L=WEHR&&WEHR.leg; if(!L||!d.legs) return; con
   for(let k=0;k<idx.length;k++){ const i=idx[k]*3, f=sn*amp*sd[k]*w[k], c=Math.cos(f), s=Math.sin(f), y=b[i+1]-YH, z=b[i+2]; a[i]=b[i]; a[i+1]=YH+y*c-z*s; a[i+2]=z*c+y*s; }
   pa.needsUpdate=true; }
 // animação única para os dois lados: passo proporcional à velocidade, mira suave, coice do tiro e leve balanço do corpo
-function realAnim(g,t,moving,i,aim,spd,rc){ const d=g.userData, dt=Math.min(.1,Math.max(0,t-(d.lt===undefined?t:d.lt))); d.lt=t;
+function realAnim(g,t,moving,i,aim,spd,rc){ const d=g.userData, dt=Math.min(.1,Math.max(0,t-(d.lt===undefined?t:d.lt))); d.lt=t; if(d.ger) return gerAnim(d,moving,i,aim,spd,rc,dt);
   const run=moving?Math.max(.8,Math.min(1.35,(spd||22)/26)):0; d.acc=(d.acc||0)+dt*(moving?7.5*run:1.4); const ph=d.acc+d.ph+i;
   d.legAmp+=((moving?.46+.06*run:0)-d.legAmp)*Math.min(1,dt*9); realLegs(d,ph,d.legAmp);
   d.aimK=(d.aimK||0)+((aim?1:0)-(d.aimK||0))*Math.min(1,dt*8); const ak=d.aimK, k=rc||0;
@@ -2958,7 +3003,7 @@ function cineLoop(now){ if(!CINE.on||!CINE.R) return; requestAnimationFrame(cine
   C3.R.render(C3.S,C3.cam);
 }
 // abre direto no laboratório/batalha rápida? então não roda a intro
-addEventListener('load',()=>{ loadWehr(); if(document.getElementById('lab')) document.getElementById('start').hidden=true; else if(/batalha/.test(location.hash)) document.getElementById('splash').style.display='none'; });
+addEventListener('load',()=>{ loadWehr(); loadGerm(); if(document.getElementById('lab')) document.getElementById('start').hidden=true; else if(/batalha/.test(location.hash)) document.getElementById('splash').style.display='none'; });
 
 </script>
 </body>
