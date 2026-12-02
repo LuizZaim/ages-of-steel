@@ -90,7 +90,14 @@ GROUPS = [
  ('British Rhodesia',    ['Zimbabwe','Zambia','Malawi'], 4, False),
  ('South Africa',        ['South Africa','Namibia','Botswana','Lesotho','eSwatini'], 8, False),
 ]
-SX, SY, PIV = 0.62, 0.58, (15, 36)
+KX, KY, PIV = 0.62, 0.58, (15, 36)  # encolhe só o sul da África; a costa norte (lat >= 34) fica no lugar real, encostando na Europa e no Oriente Médio
+def tf_xy(a):
+    a = np.asarray(a, dtype=float); lat = a[:, 1]
+    t = np.clip((34 - lat) / 34, 0, 1); t = t * t * (3 - 2 * t)
+    kx = 1 + (KX - 1) * t; ky = 1 + (KY - 1) * t
+    return np.stack([PIV[0] + (a[:, 0] - PIV[0]) * kx, PIV[1] + (lat - PIV[1]) * ky], axis=1)
+def tf_pt(x, y):
+    r = tf_xy([[x, y]])[0]; return float(r[0]), float(r[1])
 AFRICA = {'French Morocco','French Algeria','French Tunisia','Libya','British Egypt','Italian East Africa','British East Africa','French West Africa','French Equatorial Africa','Madagascar','British West Africa','Belgian Congo','Portuguese Africa','British Rhodesia','South Africa'}
 COLONIAL = (AFRICA - {'South Africa'}) | {'British India','Burma','Malaya','Indochina','Dutch East Indies','French Levant','British Mandates','British Guiana','Dutch Guiana','French Guiana','British Caribbean'}
 # A China de 1939: Manchúria e litoral norte ocupados pelo Japão (regra pelo centro da província: lon, lat)
@@ -118,6 +125,8 @@ for f in adm0:
 cities = get('ne_10m_populated_places_simple.geojson')['features']
 CP = [(Point(c['geometry']['coordinates']), c['properties']['name'], c['properties']['pop_max'] or 0) for c in cities]
 ctree = STRtree([p for p, _, _ in CP])
+CPA = [Point(*tf_pt(p.x, p.y)) for p, _, _ in CP]  # cidades no espaço já encolhido (para nomear as províncias da África)
+ctreeA = STRtree(CPA)
 
 def country_geom(names):
     gs = []
@@ -178,7 +187,7 @@ geoms = []
 for label, names, k, clip in GROUPS:
     g = country_geom(names)
     if clip: g = g.difference(old_union)
-    if label in AFRICA: g = affinity.scale(g, SX, SY, origin=PIV)  # África reduzida (era irrealmente grande no mapa)
+    if label in AFRICA: g = shapely.transform(shapely.segmentize(g, 0.4), tf_xy)  # África reduzida só no sul (era irrealmente grande no mapa)
     if label == 'USSR': g = unary_union([q for q in (g.geoms if hasattr(g, 'geoms') else [g]) if q.centroid.x > 0])  # descarta a ponta da Tchukotka além de 180°
     geoms.append(g)
 try:
@@ -197,14 +206,13 @@ for (label, names, k, clip), g in zip(GROUPS, simp):
     for cell in cells:
         cell = clean(cell.buffer(0), 0.02)
         if cell is None: continue
-        isA = label in AFRICA; cellq = affinity.scale(cell, 1 / SX, 1 / SY, origin=PIV) if isA else cell  # busca de cidades no espaço original
-        hits = ctree.query(cellq, predicate='contains')
+        isA = label in AFRICA
+        hits = (ctreeA if isA else ctree).query(cell, predicate='contains')
         best = max(hits, key=lambda i: CP[i][2]) if len(hits) else None
-        if best is not None: nm, ptu = CP[best][1], list(CP[best][0].coords[0])
+        if best is not None: nm, ptu = CP[best][1], list(CP[best][0].coords[0]); pt = list(CPA[best].coords[0]) if isA else ptu
         else:
-            rpq = max(cellq.geoms, key=lambda p: p.area).representative_point() if cellq.geom_type == 'MultiPolygon' else cellq.representative_point()
-            near = ctree.nearest(rpq); nm, ptu = CP[near][1], [rpq.x, rpq.y]
-        pt = [PIV[0] + (ptu[0] - PIV[0]) * SX, PIV[1] + (ptu[1] - PIV[1]) * SY] if isA else ptu
+            rp = max(cell.geoms, key=lambda p: p.area).representative_point() if cell.geom_type == 'MultiPolygon' else cell.representative_point()
+            near = (ctreeA if isA else ctree).nearest(rp); nm = CP[near][1]; ptu = list(CP[near][0].coords[0]); pt = [rp.x, rp.y]
         base_nm = nm; i = 2
         while nm in used: nm = f'{base_nm} {i}'; i += 1
         used.add(nm)
