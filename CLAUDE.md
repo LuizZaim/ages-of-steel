@@ -9,6 +9,7 @@ Publicado via GitHub Pages a partir da branch `main`.
 - Use apenas caminhos relativos (nada de `C:\...` ou `localhost`). Se um dia houver WebSocket/servidor, use `window.location.host`.
 - Respostas curtas e objetivas (leitura no celular): diga o que mudou e avise quando o Pull Request já pode receber merge.
 - Sempre responder em modo caveman (skill `caveman:caveman`): frases curtas e diretas, sem enrolação.
+- Em toda tarefa, aplicar também a skill `ponytail` (`.claude/skills/ponytail/SKILL.md`): diff mínimo, zero regressão, sem ler `provinces.js`/binários. Use `caveman:caveman` e `ponytail` sempre, sem o usuário precisar pedir.
 
 ## Stack e restrições
 - **Linguagem:** HTML5, CSS3 e JavaScript puro (ES6+).
