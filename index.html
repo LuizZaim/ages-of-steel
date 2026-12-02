@@ -2458,11 +2458,32 @@ function loadSoldier(){ if(!window.THREE||!THREE.GLTFLoader||SOLDIER) return;
     g.scene.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.frustumCulled=false; } });
     SOLDIER={scene:g.scene,anims:g.animations,k:13/h,h}; },e=>{ console.warn('modelo do soldado não carregou',e); SOLDIER=null; }); };
   if(window.SOLDIER_B64) return go(); const sc=document.createElement('script'); sc.src='models/soldier-model.js?v=1'; sc.onload=go; sc.onerror=()=>SOLDIER=null; document.head.appendChild(sc); }
+// texturas procedurais 128x128 (cacheadas) no estilo WWII/Company of Heroes: tecido fosco, tinta de capacete com desgaste, couro gasto, madeira escura e aço oxidado
+let SOLTEX=null;
+function soldierTex(){ if(SOLTEX) return SOLTEX; let sd=11; const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const mk=(draw,srgb,rep)=>{ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); draw(x); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rep||1,rep||1); t.anisotropy=2; if(srgb) t.encoding=THREE.sRGBEncoding; return t; };
+  const grey=(x,v)=>{ x.fillStyle='rgb('+v+','+v+','+v+')'; x.fillRect(0,0,128,128); };
+  const weave=(x,lo,hi)=>{ for(let i=0;i<128;i+=2){ x.fillStyle=(i%4)?hi:lo; x.fillRect(i,0,1,128); x.fillStyle=(i%4)?lo:hi; x.globalAlpha=.55; x.fillRect(0,i,128,1); x.globalAlpha=1; } };
+  const speck=(x,n,lo,hi,sz,a)=>{ for(let i=0;i<n;i++){ const g=Math.floor(lo+rnd()*(hi-lo)); x.fillStyle='rgba('+g+','+g+','+g+','+a+')'; x.fillRect(rnd()*128,rnd()*128,sz,sz); } };
+  const cloth=x=>{ grey(x,214); weave(x,'#c6c6c6','#e0e0e0'); speck(x,260,170,235,1,.5); };                       // lã fosca com trama e poeira fina
+  const clothH=x=>{ grey(x,128); weave(x,'#6c6c6c','#949494'); speck(x,200,90,170,1,.5); };
+  const paint=x=>{ grey(x,226); speck(x,1100,170,250,1,.6); for(let i=0;i<22;i++){ x.fillStyle='rgba(255,255,255,'+(.35+rnd()*.4)+')'; x.fillRect(rnd()*128,rnd()*128,1+rnd()*3,1); } };   // tinta fosca granulada + lascas claras de metal
+  const paintH=x=>{ grey(x,120); speck(x,1300,60,200,1,.7); for(let i=0;i<14;i++){ x.fillStyle='rgba(235,235,235,.7)'; x.fillRect(rnd()*128,rnd()*128,2+rnd()*4,1); } };
+  const leather=x=>{ grey(x,190); speck(x,900,120,225,2,.5); x.strokeStyle='rgba(60,60,60,.35)'; for(let i=0;i<9;i++){ x.beginPath(); const x0=rnd()*128,y0=rnd()*128; x.moveTo(x0,y0); x.quadraticCurveTo(x0+rnd()*30-15,y0+rnd()*30-15,x0+rnd()*50-25,y0+rnd()*50-25); x.stroke(); } speck(x,40,235,255,3,.25); };   // couro gasto: grão, vincos e brilho nas dobras
+  const wood=x=>{ grey(x,150); for(let y=0;y<128;y++){ const g=Math.floor(110+rnd()*90); x.fillStyle='rgba('+g+','+Math.floor(g*.75)+','+Math.floor(g*.5)+',.8)'; x.fillRect(0,y,128,1); } speck(x,40,60,110,2,.5); };     // madeira escura com veio
+  const woodH=x=>{ grey(x,128); for(let y=0;y<128;y++){ const g=Math.floor(90+rnd()*90); x.fillStyle='rgb('+g+','+g+','+g+')'; x.fillRect(0,y,128,1); } };
+  const steel=x=>{ grey(x,118); speck(x,1200,60,150,1,.6); for(let i=0;i<46;i++){ x.fillStyle='rgba('+(140+Math.floor(rnd()*60))+','+(70+Math.floor(rnd()*30))+',30,'+(.25+rnd()*.35)+')'; x.beginPath(); x.arc(rnd()*128,rnd()*128,1+rnd()*4,0,7); x.fill(); } };   // aço escuro com manchas de ferrugem
+  const face=x=>{ grey(x,232); const gr=x.createLinearGradient(0,0,0,128); gr.addColorStop(0,'rgba(255,255,255,0)'); gr.addColorStop(1,'rgba(70,60,50,.35)'); x.fillStyle=gr; x.fillRect(0,0,128,128); speck(x,60,120,200,3,.2); };
+  SOLTEX={cloth:mk(cloth,true,4),clothBump:mk(clothH,false,4),paint:mk(paint,true,2),paintBump:mk(paintH,false,2),leather:mk(leather,true,3),leatherBump:mk(leather,false,3),wood:mk(wood,true,1),woodBump:mk(woodH,false,1),steel:mk(steel,true,1),steelBump:mk(steel,false,1),face:mk(face,true,1)};
+  return SOLTEX; }
+// lama/poeira: cor por vértice (mais marrom nos 38% de baixo do modelo), calculada uma vez por geometria compartilhada
+function mudVerts(geo){ if(geo.userData.mud||!geo.attributes.position) return; geo.userData.mud=1; const p=geo.attributes.position, n=p.count; let lo=1e9,hi=-1e9; for(let i=0;i<n;i++){ const y=p.getY(i); if(y<lo) lo=y; if(y>hi) hi=y; }
+  const cut=lo+(hi-lo)*.42, col=new Float32Array(n*3); for(let i=0;i<n;i++){ const t=Math.max(0,Math.min(1,(cut-p.getY(i))/(cut-lo+1e-6)))*.95; col[i*3]=1-.42*t; col[i*3+1]=1-.5*t; col[i*3+2]=1-.62*t; } geo.setAttribute('color',new THREE.BufferAttribute(col,3)); }
 const SOLMAT={};
 function humanSoldier(own,scale=1){
   if(!SOLDIER||!SOLDIER.scene||!THREE.SkeletonUtils) return null;
   const m=THREE.SkeletonUtils.clone(SOLDIER.scene), uni=new THREE.Color(BUNIF[own]||shade(C[own].col,.7));
-  m.traverse(o=>{ if(o.isMesh){ const k=own+o.material.name; if(!SOLMAT[k]){ const mm=o.material.clone(); if(/visor/i.test(o.name)){ mm.map=null; mm.color=new THREE.Color(0xc9a98a); mm.roughness=.8; } else { mm.map=null; mm.color=uni.clone().multiplyScalar(.5); mm.roughness=.95; mm.metalness=0; } SOLMAT[k]=mm; } o.material=SOLMAT[k]; o.castShadow=true; o.frustumCulled=false; } });
+  m.traverse(o=>{ if(o.isMesh){ const k=own+o.material.name; if(!SOLMAT[k]){ const mm=o.material.clone(); const T=soldierTex(); if(/visor/i.test(o.name)){ mm.map=T.face; mm.bumpMap=null; mm.color=new THREE.Color(0xc9a98a); mm.roughness=.8; } else { mm.map=T.cloth; mm.bumpMap=T.clothBump; mm.bumpScale=.05; mm.color=uni.clone().multiplyScalar(.62); mm.roughness=.85; mm.metalness=.05; mm.vertexColors=true; } mm.needsUpdate=true; SOLMAT[k]=mm; } if(!/visor/i.test(o.name)) mudVerts(o.geometry); o.material=SOLMAT[k]; o.castShadow=true; o.frustumCulled=false; } });
   m.scale.setScalar(SOLDIER.k*scale); m.rotation.y=-Math.PI/2;
   const g=new THREE.Group(); g.add(m);
   const mix=new THREE.AnimationMixer(m), act={}; for(const a of SOLDIER.anims) act[a.name]=mix.clipAction(a);
@@ -2471,15 +2492,15 @@ function humanSoldier(own,scale=1){
   gear(b,own,uni);
   const rf=rifle(); m.add(rf); g.userData.rifle=rf; return g; }
 // capacete e mochila: tamanhos em unidades do modelo original (altura = SOLDIER.h)
-const HELM={GER:'stahl',URS:'stahl',POL:'stahl',ITA:'stahl',HUN:'stahl',ROM:'stahl',FIN:'stahl',UK:'brodie',FRA:'adrian'}, GEARMAT={};
+const HELM={GER:'stahl',URS:'stahl',POL:'stahl',ITA:'stahl',HUN:'stahl',ROM:'stahl',FIN:'stahl',UK:'brodie',FRA:'adrian'}, GEARMAT={}, GEARGEO={}; // GEARGEO: geometrias do capacete/mochila/cinto criadas uma vez só
 function gear(b,own,uni){ const H=SOLDIER.h, key=own; if(!b.Head||!b.Spine2) return;
-  if(!GEARMAT[key]){ const dk=uni.clone().multiplyScalar(.72); GEARMAT[key]={helm:new THREE.MeshStandardMaterial({color:dk,roughness:.55,metalness:.25}),pack:new THREE.MeshStandardMaterial({color:0x4a3b28,roughness:.9}),belt:new THREE.MeshStandardMaterial({color:0x2d2418,roughness:.8})}; }
+  if(!GEARMAT[key]){ const dk=uni.clone().multiplyScalar(.72); const T=soldierTex(); GEARMAT[key]={helm:new THREE.MeshStandardMaterial({color:dk,roughness:.46,metalness:.45,map:T.paint,bumpMap:T.paintBump,bumpScale:.05}),pack:new THREE.MeshStandardMaterial({color:0x4a3b28,roughness:.75,metalness:.08,map:T.leather,bumpMap:T.leatherBump,bumpScale:.05}),belt:new THREE.MeshStandardMaterial({color:0x2d2418,roughness:.75,metalness:.08,map:T.leather,bumpMap:T.leatherBump,bumpScale:.05})}; }
   const M=GEARMAT[key], kind=HELM[own]||'stahl', r=H*.062;
-  const helm=new THREE.Mesh(new THREE.SphereGeometry(r,14,10,0,Math.PI*2,0,Math.PI*.58),M.helm); helm.position.set(0,H*.075,H*.004); helm.castShadow=true;
+  const GG=GEARGEO[H]||(GEARGEO[H]={helm:new THREE.SphereGeometry(r,14,10,0,Math.PI*2,0,Math.PI*.58),pack:new THREE.BoxGeometry(H*.11,H*.12,H*.06),belt:new THREE.CylinderGeometry(H*.075,H*.075,H*.022,12)}), helm=new THREE.Mesh(GG.helm,M.helm); helm.position.set(0,H*.075,H*.004); helm.castShadow=true;
   if(kind==='stahl') helm.scale.set(1.05,.9,1.18); else if(kind==='brodie'){ helm.scale.set(1.35,.62,1.35); } else helm.scale.set(1.0,1.0,1.05);
   b.Head.add(helm);
-  const pk=new THREE.Mesh(new THREE.BoxGeometry(H*.11,H*.12,H*.06),M.pack); pk.position.set(0,H*.0,-H*.065); pk.castShadow=true; b.Spine2.add(pk);
-  const bt=new THREE.Mesh(new THREE.CylinderGeometry(H*.075,H*.075,H*.022,12),M.belt); bt.position.set(0,-H*.07,0); if(b.Spine) b.Spine.add(bt); }
+  const pk=new THREE.Mesh(GG.pack,M.pack); pk.position.set(0,H*.0,-H*.065); pk.castShadow=true; b.Spine2.add(pk);
+  const bt=new THREE.Mesh(GG.belt,M.belt); bt.position.set(0,-H*.07,0); if(b.Spine) b.Spine.add(bt); }
 
 
 // =================== SOLDADO REAL (modelo CC BY de Tactical_Gamer, ver models/LICENSE-wehrmacht.txt) ===================
@@ -2644,7 +2665,7 @@ function wwAnim(g,t,moving,i,aim,recoil=0,run=false){ const d=g.userData, P=d.pa
 
 // fuzil (Mauser/Lee-Enfield genérico) em metros; cano ao longo de -Z (frente do modelo)
 let RIFLE=null;
-function rifle(){ if(!RIFLE){ const w=new THREE.MeshStandardMaterial({color:0x2f1d0e,roughness:.75}), st=new THREE.MeshStandardMaterial({color:0x2a2a28,roughness:.4,metalness:.7}), r=new THREE.Group();
+function rifle(){ if(!RIFLE){ const T=soldierTex(), w=new THREE.MeshStandardMaterial({color:0x3a2412,roughness:.65,metalness:.05,map:T.wood,bumpMap:T.woodBump,bumpScale:.05}), st=new THREE.MeshStandardMaterial({color:0x3a3836,roughness:.32,metalness:.8,map:T.steel,bumpMap:T.steelBump,bumpScale:.05}), r=new THREE.Group();
     const stock=new THREE.Mesh(new THREE.BoxGeometry(.04,.06,.7).translate(0,-.02,.05),w), butt=new THREE.Mesh(new THREE.BoxGeometry(.04,.11,.18).translate(0,-.045,.36),w),
       bar=new THREE.Mesh(new THREE.CylinderGeometry(.012,.014,.62,6).rotateX(Math.PI/2).translate(0,.035,-.55),st), bolt=new THREE.Mesh(new THREE.BoxGeometry(.06,.03,.1).translate(.03,.04,.02),st);
     r.add(stock,butt,bar,bolt); r.traverse(o=>{ if(o.isMesh) o.castShadow=true; });
