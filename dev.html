@@ -34,8 +34,7 @@
   #mapWrap{flex:1;min-width:0;position:relative;overflow:hidden}
   #map{width:100%;height:100%;display:block;background:#6f8f95;cursor:grab;touch-action:none}
   #map.drag{cursor:grabbing}
-  #map.mv .ls,#map.mv #provs{filter:none!important}
-  #map.mv .prov{stroke:none}#map.mv #borders,#map.mv #front{visibility:hidden}#map.mv{shape-rendering:optimizeSpeed}
+  #map.mv .ls{filter:none!important} /* em movimento só a sombra da costa sai; fronteiras, linhas e antialiasing ficam iguais (antes tudo piscava) */
   .compass{position:absolute;right:12px;bottom:12px;width:70px;opacity:.85;pointer-events:none}
   .vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 20px #0008}
   aside{width:340px;background:var(--panel);overflow:auto;border-left:2px solid #000;font-family:system-ui,sans-serif;font-size:13px}
@@ -439,7 +438,7 @@ function loadMap(){
   for(const f of g.features) if(d3.geoArea(f)>2*Math.PI){ const gm=f.geometry; (gm.type==='Polygon'?[gm.coordinates]:gm.coordinates).forEach(p=>p.forEach(r=>r.reverse())); }
   proj=d3.geoNaturalEarth1().rotate([-15,0]).fitExtent([[10,10],[W-10,H-10]],{type:'FeatureCollection',features:g.features.filter(f=>f.properties.id<374&&f.properties.c[0]<42)}); // mundo inteiro; o enquadramento inicial é a Europa
   path=d3.geoPath(proj).digits(1);
-  P=g.features.map((f,i)=>{const p=f.properties;return{id:p.id,name:p.name,owner:MAPNAME[p.owner],core:MAPNAME[p.core||p.owner],tier:p.tier,cn:p.cn,col:p.col,u:p.u,nb:[...p.nb],d:path(f),bb:path.bounds(f),xy:proj(p.c),ll:p.c,cap:false,tone:0.955+((i*37)%13)/200};});
+  P=g.features.map((f,i)=>{const p=f.properties;return{id:p.id,name:p.name,owner:MAPNAME[p.owner],core:MAPNAME[p.core||p.owner],tier:p.tier,cn:p.cn,col:p.col,u:p.u,nb:[...p.nb],d:path(f),bb:path.bounds(f),xy:proj(p.c),ll:p.c,cap:false,tone:0.94+((i*37)%13)/200};});
   // segmentos de fronteira compartilhados (para desenhar fronteiras de país e frentes)
   const seg=new Map();
   g.features.forEach((f,i)=>{ const gm=f.geometry; (gm.type==='Polygon'?[gm.coordinates]:gm.coordinates).forEach(poly=>poly.forEach(r=>{
@@ -1068,7 +1067,7 @@ function setupMap(){
     <path d="${P.grat}" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width=".6" vector-effect="non-scaling-stroke"/>
     <g fill="none" stroke="#cfe0dc" stroke-opacity=".35" stroke-width="7" vector-effect="non-scaling-stroke" stroke-linejoin="round">${provPaths}</g>
     <g fill="none" stroke="#cfe0dc" stroke-opacity=".5" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round">${provPaths}</g>
-    <g class="ls" filter="url(#landshadow)"><g id="provs" filter="url(#paper)">${P.map(p=>`<path class="prov" id="p${p.id}" d="${p.d}" onclick="clickProv(${p.id})"/>`).join('')}</g></g>
+    <g class="ls" filter="url(#landshadow)"><g id="provs">${P.map(p=>`<path class="prov" id="p${p.id}" d="${p.d}" onclick="clickProv(${p.id})"/>`).join('')}</g></g>
     <path id="borders" fill="none" stroke="#1f1a12" stroke-width="1.9" stroke-linecap="butt" vector-effect="non-scaling-stroke" pointer-events="none"/>
     <path id="front" fill="none" stroke="#b3261e" stroke-width="2.4" stroke-dasharray="3 3" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
     <path id="roads" fill="none" stroke="#6e4f2c" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
