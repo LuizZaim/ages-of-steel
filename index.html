@@ -35,6 +35,7 @@
   #map{width:100%;height:100%;display:block;background:#6f8f95;cursor:grab;touch-action:none}
   #map.drag{cursor:grabbing}
   #map.mv .ls,#map.mv #provs{filter:none!important}
+  #map.mv .prov,#map.mv #borders,#map.mv #front{visibility:hidden}#map.mv{shape-rendering:optimizeSpeed}
   .compass{position:absolute;right:12px;bottom:12px;width:70px;opacity:.85;pointer-events:none}
   .vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 20px #0008}
   aside{width:340px;background:var(--panel);overflow:auto;border-left:2px solid #000;font-family:system-ui,sans-serif;font-size:13px}
@@ -305,7 +306,7 @@ header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{co
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=3"></script>
 <script src="save.js?v=15"></script>
-<script src="naval.js?v=8"></script>
+<script src="naval.js?v=10"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -436,8 +437,8 @@ function loadMap(){
   const g=window.PROVINCES; if(!g) throw new Error('provinces.js não encontrado');
   for(const f of g.features) if(d3.geoArea(f)>2*Math.PI){ const gm=f.geometry; (gm.type==='Polygon'?[gm.coordinates]:gm.coordinates).forEach(p=>p.forEach(r=>r.reverse())); }
   proj=d3.geoNaturalEarth1().rotate([-15,0]).fitExtent([[10,10],[W-10,H-10]],{type:'FeatureCollection',features:g.features.filter(f=>f.properties.id<374&&f.properties.c[0]<42)}); // mundo inteiro; o enquadramento inicial é a Europa
-  path=d3.geoPath(proj);
-  P=g.features.map((f,i)=>{const p=f.properties;return{id:p.id,name:p.name,owner:MAPNAME[p.owner],core:MAPNAME[p.core||p.owner],tier:p.tier,cn:p.cn,col:p.col,u:p.u,nb:[...p.nb],d:path(f),xy:proj(p.c),ll:p.c,cap:false,tone:0.93+((i*37)%13)/100};});
+  path=d3.geoPath(proj).digits(1);
+  P=g.features.map((f,i)=>{const p=f.properties;return{id:p.id,name:p.name,owner:MAPNAME[p.owner],core:MAPNAME[p.core||p.owner],tier:p.tier,cn:p.cn,col:p.col,u:p.u,nb:[...p.nb],d:path(f),bb:path.bounds(f),xy:proj(p.c),ll:p.c,cap:false,tone:0.93+((i*37)%13)/100};});
   // segmentos de fronteira compartilhados (para desenhar fronteiras de país e frentes)
   const seg=new Map();
   g.features.forEach((f,i)=>{ const gm=f.geometry; (gm.type==='Polygon'?[gm.coordinates]:gm.coordinates).forEach(poly=>poly.forEach(r=>{
@@ -1067,7 +1068,7 @@ function setupMap(){
     <g fill="none" stroke="#cfe0dc" stroke-opacity=".35" stroke-width="7" vector-effect="non-scaling-stroke" stroke-linejoin="round">${provPaths}</g>
     <g fill="none" stroke="#cfe0dc" stroke-opacity=".5" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round">${provPaths}</g>
     <g class="ls" filter="url(#landshadow)"><g id="provs" filter="url(#paper)">${P.map(p=>`<path class="prov" id="p${p.id}" d="${p.d}" onclick="clickProv(${p.id})"/>`).join('')}</g></g>
-    <path id="borders" fill="none" stroke="#2a251c" stroke-width="1.5" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
+    <path id="borders" fill="none" stroke="#2a251c" stroke-width="1.5" stroke-linecap="butt" vector-effect="non-scaling-stroke" pointer-events="none"/>
     <path id="front" fill="none" stroke="#b3261e" stroke-width="2.4" stroke-dasharray="3 3" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
     <path id="roads" fill="none" stroke="#6e4f2c" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
     <path id="rails" fill="none" stroke="#1d1b17" stroke-opacity=".45" stroke-width="2.2" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
@@ -1107,7 +1108,7 @@ function panOn(){ return typeof mode!=='undefined'&&mode==='play'&&document.getE
 function panLoop(t){ const dt=Math.min(.05,(t-panT)/1000||.016); panT=t; if(!PANK.size||!panOn()){ panRaf=0; return; }
   const v=VB.w*dt*.9; let dx=0,dy=0,zm=0; if(PANK.has('a')||PANK.has('arrowleft')) dx-=v; if(PANK.has('d')||PANK.has('arrowright')) dx+=v; if(PANK.has('w')||PANK.has('arrowup')) dy-=v; if(PANK.has('s')||PANK.has('arrowdown')) dy+=v; if(PANK.has('q')||PANK.has('-')) zm=1; if(PANK.has('e')||PANK.has('+')||PANK.has('=')) zm=-1;
   if(zm){ const f=1+zm*dt*1.2, cx=VB.x+VB.w/2, cy=VB.y+VB.h/2; { const nw=Math.max(120,Math.min(6500,VB.w*f)), r=nw/VB.w; VB.w=nw; VB.h*=r; } VB.x=cx-VB.w/2; VB.y=cy-VB.h/2; }
-  VB.x+=dx; VB.y+=dy; setVB(); if(typeof renderMapLayers==='function'&&PANK.size) { clearTimeout(panLoop.rt); panLoop.rt=setTimeout(renderMapLayers,60); } panRaf=requestAnimationFrame(panLoop); }
+  VB.x+=dx; VB.y+=dy; setVB(); mvOn(); if(typeof renderMapLayers==='function'&&PANK.size) { clearTimeout(panLoop.rt); panLoop.rt=setTimeout(renderMapLayers,60); } panRaf=requestAnimationFrame(panLoop); }
 addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey) return; const tg=e.target&&e.target.tagName; if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT') return; const k=e.key.toLowerCase(); if(!'wasdqe-+='.includes(k)&&!k.startsWith('arrow')) return; if(!panOn()) return; e.preventDefault(); PANK.add(k); if(!panRaf){ panT=performance.now(); panRaf=requestAnimationFrame(panLoop); } });
 addEventListener('keyup',e=>PANK.delete(e.key.toLowerCase())); addEventListener('blur',()=>PANK.clear());
 function focus([x,y]){ VB={x:x-250,y:y-175,w:500,h:350}; setVB(); }
@@ -1136,7 +1137,10 @@ function renderPick(){
 }
 function renderMapLayers(){
   const me=S.me, u=findU(sel);
-  for(const p of P) document.getElementById('p'+p.id).setAttribute('fill',shade(C[p.owner].col,p.tone*(mode==='pick'&&pickSel&&p.owner!==pickSel?.7:1)));
+  { const mx=VB.w*.5,my=VB.h*.5,x0=VB.x-mx,x1=VB.x+VB.w+mx,y0=VB.y-my,y1=VB.y+VB.h+my, dim=mode==='pick'&&pickSel; // só desenha/pinta as províncias perto da tela (1164 caminhos SVG pesavam no pan e no zoom)
+    for(const p of P){ const v=!p.bb||(p.bb[1][0]>=x0&&p.bb[0][0]<=x1&&p.bb[1][1]>=y0&&p.bb[0][1]<=y1); if(!p.el||!p.el.isConnected){ p.el=document.getElementById('p'+p.id); p._v=true; p._fc=null; }
+      if(v!==p._v){ p._v=v; p.el.style.display=v?'':'none'; p._fc=null; }
+      if(v){ const c=shade(C[p.owner].col,p.tone*(dim&&p.owner!==pickSel?.7:1)); if(c!==p._fc){ p._fc=c; p.el.setAttribute('fill',c); } } } }
   let b='',fr='';
   for(const k in BORD){ const [i,j]=k.split('-').map(Number); const oi=P[i].owner,oj=P[j].owner;
     if(oi!==oj){ if((oi===me&&atWar(me,oj))||(oj===me&&atWar(me,oi))) fr+=BORD[k]; else b+=BORD[k]; } }
@@ -1885,7 +1889,7 @@ function loop(now){
     else if(T.t>90&&T.t-(T.lastDmg||0)>45&&!(ob&&ob.x!==undefined&&ob.prog>0)){ if(ob&&ob.type!=='kill') endRT(false,'Impasse: sem combate há muito tempo, o defensor manteve a posição.'); else endRT(power('a')>power('d'),'Impasse: sem combate há muito tempo.'); }
     else if(T.t>=TLIM){ if(ob&&ob.type!=='kill') endRT(false,ob.type==='hold'?'Tempo esgotado: o defensor resistiu e manteve a posição.':`Tempo esgotado: o defensor manteve ${ob.type==='city'?'a cidade':'a ponte'}.`); else endRT(power('a')>power('d')); }
     if(Math.floor(T.t*4)!==T.hb){T.hb=Math.floor(T.t*4); hud();} }
-  if(!T.noDraw) draw(); requestAnimationFrame(loop);
+  if(!T.noDraw&&!(T.over&&(T.fo=(T.fo||0)+1)%4)) draw(); requestAnimationFrame(loop); /* resultado na tela: redesenha a cada 4 quadros */
 }
 // ---------- desenho ----------
 function draw(){ if(T.g3) return draw3D();
@@ -2854,7 +2858,7 @@ function cineReplay(){ document.getElementById('start').classList.remove('menu')
 function cineEnd(){ document.getElementById('splash').style.display='none'; document.getElementById('start').classList.add('menu'); CINE.menu=true; CINE.mt0=performance.now(); document.getElementById('cineVid').pause(); }
 function cineStop(){ document.getElementById('cineVid').pause(); CINE.on=false; removeEventListener('keydown',CINE.key); removeEventListener('resize',CINE.rs); if(CINE.R){ CINE.R.dispose(); CINE.R.domElement.remove(); CINE.R=null; } }
 function cineBuild(){
-  const R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(2,devicePixelRatio)); R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFSoftShadowMap;
+  const R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(1.5,devicePixelRatio)); R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFSoftShadowMap;
   R.outputEncoding=THREE.sRGBEncoding; R.toneMapping=THREE.ACESFilmicToneMapping; R.toneMappingExposure=.9; document.getElementById('cine').appendChild(R.domElement);
   const S=new THREE.Scene(); S.background=texCanvas(4,512,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,'#1a2440'); g.addColorStop(.3,'#3a3a62'); g.addColorStop(.5,'#7a4a4a'); g.addColorStop(.62,'#d9783a'); g.addColorStop(.7,'#ffb866'); g.addColorStop(.76,'#7a4a34'); g.addColorStop(1,'#2a1d18'); x.fillStyle=g; x.fillRect(0,0,w,h); });
   S.fog=new THREE.Fog(0x7a5240,260,1700);

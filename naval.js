@@ -49,7 +49,7 @@ function mkShip(type,owner){ const d=SH[type], L=d.len, B=d.beam, g=new THREE.Gr
   T.top=hh+24; g.userData=T; return g; }
 
 // ---------- cena ----------
-function ocean(S3,wx){ const geo=new THREE.PlaneGeometry(9000,9000,140,140); geo.rotateX(-Math.PI/2);
+function ocean(S3,wx){ const geo=new THREE.PlaneGeometry(9000,9000,110,110); geo.rotateX(-Math.PI/2);
   const mat=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uAmp:{value:wx.amp},uSun:{value:new THREE.Vector3(...wx.sun).normalize()},uDeep:{value:new THREE.Vector3(...wx.deep)},uShal:{value:new THREE.Vector3(...wx.shal)},uSky:{value:new THREE.Color(wx.bot)},uFog:{value:new THREE.Color(wx.fog)},uFd:{value:wx.fd},uSunc:{value:new THREE.Color(wx.sunc)}},
     vertexShader:`uniform float uT,uAmp; varying vec3 vW; varying vec3 vN; varying float vH;
       float wv(vec2 p){ return sin(p.x*.012+uT*.9)+.8*sin(p.y*.017-uT*1.1+p.x*.004)+.35*sin((p.x+p.y)*.03+uT*1.7)+.18*sin((p.x-p.y)*.05-uT*2.3); }
@@ -164,7 +164,7 @@ function camUpdate(dt){ const T=ST, c=T.c, act=T.units.filter(alive), K=T.keys||
   const sh=T.shake>0?T.shake:0; T.shake=Math.max(0,T.shake-dt*2.2);
   const wy=wv(c.tx,c.tz,T.time,T.wx.amp), ex=c.tx+Math.sin(c.yaw)*Math.cos(c.pitch)*c.dist, ez=c.tz+Math.cos(c.yaw)*Math.cos(c.pitch)*c.dist, ey=Math.max(6,Math.sin(c.pitch)*c.dist);
   T.cam.position.set(ex+rnd(-sh,sh)*3,ey+rnd(-sh,sh)*3,ez+rnd(-sh,sh)*3); T.cam.lookAt(c.tx,wy+8,c.tz); }
-function frame(now){ const T=ST; if(!T) return; T.raf=requestAnimationFrame(frame); const dt=Math.min(.05,(now-T.last)/1000); T.last=now;
+function frame(now){ const T=ST; if(!T) return; T.raf=requestAnimationFrame(frame); if(T.over&&(T.fo=(T.fo||0)+1)%4) return; /* fim da batalha: poupa GPU/CPU */ const dt=Math.min(.05,(now-T.last)/1000); T.last=now;
   if(!T.paused&&!T.over){ const n=T.speed; for(let i=0;i<n;i++) step(dt); } else T.time+=dt*.2;
   T.ocean.material.uniforms.uT.value=T.time;
   for(const u of T.units){ const g=u.g; if(u.sunk){ const k=Math.min(1,u.sunk/12); g.position.set(u.x,wv(u.x,u.z,T.time,T.wx.amp)-k*28,u.z); g.rotation.set((u.x%2>1?1:-1)*k*.6,-u.h,k*.4,'YXZ'); g.rotation.y=-u.h; g.rotation.z=k*.55; if(u.sunk<10&&Math.random()<.2) puff(u.x+rnd(-10,10),2,u.z+rnd(-10,10),0xe6f2f4,rnd(6,12),1.2,.6,false,rnd(2,6)); continue; }
