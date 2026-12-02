@@ -2364,7 +2364,8 @@ const V3=(x,y,up=0)=>[x-BW/2,hAt(x,y)+up,y-BH/2];
 function gyAt(u,m){ const d=m.userData; if(d.bx===undefined){ d.bx=m.position.x; d.bz=m.position.z; } const th=-u.face, c=Math.cos(th), s=Math.sin(th); return hAt(u.x+d.bx*c+d.bz*s,u.y-d.bx*s+d.bz*c)-hAt(u.x,u.y); }
 function draw3D(){
   const g3=T.g3, c3=g3.cam3, dt=1/60, now=performance.now(), rdt=Math.min(.05,(now-(g3.lt||now))/1000), sdt=T.paused||T.over?0:rdt*T.speed; g3.lt=now;
-  g3.S3.traverseVisible?0:0; for(const [,o] of g3.vis) if(o.root.visible) o.root.traverse(c=>{ if(c.userData.mix) c.userData.mix.update(sdt); });
+  if(sdt>0||!g3.mxInit){ g3.mxInit=1; for(const [,o] of g3.vis) if(o.root.visible){ if(!o.mx||now-(o.mxT||0)>1500){ o.mxT=now; o.mx=[]; o.root.traverse(c=>{ if(c.userData.mix) o.mx.push(c.userData.mix); }); } for(const mx of o.mx) mx.update(sdt); } } // mixers em cache (antes: traverse de todos os nós a cada quadro) e parados quando o tempo está pausado
+  if((T.paused||T.over)&&g3.keys.size===0&&!T.rdrag&&!g3.box&&!g3.pan&&(g3.pf=(g3.pf||0)+1)%2) return; // pausada e sem mexer na câmera: redesenha a cada 2 quadros (30 fps)
   for(const f of T.fx) if(!f.seen&&f.t>=0){ f.seen=1; spawnBoom(f); sfx(f.big?'boom':'small',f.x,f.y); }
   stepParticles(sdt); stepWx(g3,rdt); objFX(g3); stepMist(g3,sdt); updateFow(g3); if(g3.swayU) g3.swayU.value=now/1000;
   if(T.env.wx==='fog'&&g3.S3.fog){ const f=Math.min(1,T.t/90); g3.S3.fog.near=330+f*900; g3.S3.fog.far=1350+f*1500; }
@@ -2382,6 +2383,7 @@ function draw3D(){
   const pitch=c3.pitch-Math.max(0,(900-c3.dist)/2400);
   const shk=Math.max(0,(T.shake||0)-now)/30; c3.sx=rnd2(-shk,shk);
   g3.cam.position.set(c3.sx+c3.x+Math.sin(c3.yaw)*Math.cos(pitch)*c3.dist, Math.sin(pitch)*c3.dist, c3.z+Math.cos(c3.yaw)*Math.cos(pitch)*c3.dist); g3.cam.lookAt(c3.x,0,c3.z);
+  g3.cam.updateMatrixWorld(); if(!g3.fr){ g3.fr=new THREE.Frustum(); g3.pm=new THREE.Matrix4(); g3.sp=new THREE.Sphere(); } g3.fr.setFromProjectionMatrix(g3.pm.multiplyMatrices(g3.cam.projectionMatrix,g3.cam.matrixWorldInverse)); // frustum reaproveitado (sem alocar por quadro)
   // textura do chão (zona de deslocamento, crateras, corpos)
   const key=(T.started?1:0)+'|'+(T.crN||0)+'|'+T.killed.a+'|'+T.killed.d; if(key!==g3.key){ g3.key=key; compose3D(); }
   // unidades
@@ -2391,6 +2393,7 @@ function draw3D(){
     const dying=gone&&T.t-o.deadAt<7.4, sh=shown(u); if(sh) o.seenT=T.t;
     const grace=!sh&&o.seenT!==undefined&&T.t-o.seenT<2.2; // inimigo que sai da visão some aos poucos, não de repente
     o.root.visible=(on||dying)&&(sh||grace); if(!o.root.visible) continue;
+    { const [qx,qy,qz]=V3(u.x,u.y,10); g3.sp.center.set(qx,qy,qz); g3.sp.radius=u.t==='gen'?175:95; if(!g3.fr.intersectsSphere(g3.sp)){ o.root.visible=false; continue; } } // fora da tela: nem anima nem desenha
     o.lab.visible=on; o.lab.material.opacity=sh?1:.55; if(!on) o.ring.visible=false;
     const hp=hpOf(u)/maxOf(u), [X,Y,Z]=V3(u.x,u.y), moving=!!u.moving;
     o.root.position.set(X,Y,Z); o.body.rotation.y=-u.face; o.ring.visible=T.sel.has(u.id);
