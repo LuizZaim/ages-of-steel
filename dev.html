@@ -307,7 +307,7 @@ header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{co
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=3"></script>
 <script src="save.js?v=15"></script>
-<script src="naval.js?v=12"></script>
+<script src="naval.js?v=13"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -1831,7 +1831,9 @@ function aiIdle(u,cmd){ // nada à vista
 // teto de fuga da IA: no máximo 25% das unidades do lado (sem contar generais) podem recuar na batalha
 const retLeft=side=>{ const all=T.us.filter(v=>v.side===side&&v.t!=='gen'); return Math.max(0,Math.ceil(all.length*.25)-all.filter(v=>v.retreat||v.fled).length); }, retCap=side=>retLeft(side)>0;
 function orderRetreat(u){ u.retreat=true; u.tgt=null; u.charge=false; u.moveOnly=true; u.order=true;u.ambush=false; u.tx=u.side==='a'?16:BW-16; u.ty=u.y; }
-function bRetreat(){ const sel=mine().filter(u=>T.sel.size?T.sel.has(u.id):true); sel.forEach(orderRetreat); note(sel.length+' unidade(s) recuando para fora do campo — elas sobrevivem e voltam ao território vizinho.'); }
+function bRetreat(){ const want=mine().filter(u=>!u.retreat&&(T.sel.size?T.sel.has(u.id):true)).sort((a,b)=>hpOf(a)/maxOf(a)-hpOf(b)/maxOf(b)); // limite de 25% das tropas (igual à IA); generais saem livres
+  const sel=[...want.filter(u=>u.t==='gen'),...want.filter(u=>u.t!=='gen').slice(0,retLeft(T.me))]; sel.forEach(orderRetreat);
+  note(sel.length?sel.length+' unidade(s) recuando — elas sobrevivem e voltam ao território vizinho.'+(want.length>sel.length?' Limite: só 25% das tropas podem recuar; '+(want.length-sel.length)+' continuam lutando.':''):'Limite de recuo atingido: no máximo 25% das tropas podem recuar na batalha.'); }
 function puff(x,y,o){ (T.parts=T.parts||[]).push({x,y,vx:o.vx||rnd2(-6,6),vy:o.vy||rnd2(-4,4),up:o.up||12,r:o.r||5,g:o.g||1.8,life:o.life||1.6,t:0,c:o.c||'120,110,95',a:o.a||.35}); if(T.parts.length>700) T.parts.splice(0,100); }
 const angDiff=(a,b)=>{ let d=b-a; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI; return d; };
 function loop(now){

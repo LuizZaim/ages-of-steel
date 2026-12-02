@@ -146,7 +146,8 @@ function hud(){ const el=ST.ui; const T=ST, nm=s=>(typeof C!=='undefined'&&C[T.c
   [1,2,4].forEach(s=>on('#nvS'+s,()=>{ T.speed=s; [1,2,4].forEach(k=>el.querySelector('#nvS'+k).classList.toggle('on',k===s)); }));
   on('#nvCam',()=>{ T.cine=!T.cine; el.querySelector('#nvCam').classList.toggle('on',T.cine); });
   on('#nvAll',()=>{ T.sel=new Set(T.units.filter(u=>u.side===T.me&&alive(u)).map(u=>u.id)); });
-  on('#nvFlee',()=>{ T.units.filter(u=>u.side===T.me&&alive(u)).forEach(u=>u.flee=true); T.log('Frota em retirada!'); });
+  on('#nvFlee',()=>{ const mine=T.units.filter(u=>u.side===T.me&&alive(u)&&!u.flee).sort((x,y)=>x.hp/x.max-y.hp/y.max), tot=T.units.filter(u=>u.side===T.me).length, can=Math.max(0,Math.ceil(tot*.25)-T.units.filter(u=>u.side===T.me&&(u.flee||u.gone)).length), go=mine.slice(0,can); go.forEach(u=>u.flee=true); // limite de 25% da frota (igual à IA)
+    T.log(go.length?go.length+' navio(s) em retirada (limite: 25% da frota).':'Limite de retirada atingido: no máximo 25% da frota pode recuar.'); });
   on('#nvAuto',()=>{ T.paused=false; let n=0; while(!T.over&&n++<20000) step(.1); }); }
 function showEnd(){ const T=ST, r=T.res, me=T.me, won=r.win===me, fled=r.flee===me; const el=document.createElement('div'); el.className='end';
   const sk=T.sunkN; el.innerHTML=`<div><h2 style="color:${won?'#8bd86a':'#ff8a7a'}">${won?'VITÓRIA':fled?'FROTA EM RETIRADA':'DERROTA'}</h2><p>Navios inimigos afundados: <b>${sk[me==='a'?'d':'a']}</b><br>Seus navios perdidos: <b>${sk[me]}</b></p><button id="nvOk">Continuar</button></div>`; T.el.appendChild(el); el.querySelector('#nvOk').onclick=close; }
