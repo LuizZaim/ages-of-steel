@@ -204,7 +204,7 @@ newf = []; nid = len(feats); used = set(f['properties']['name'] for f in feats)
 report = []
 for (label, names, k, clip), g in zip(GROUPS, simp):
     k = k if k <= 1 else (k + 1 if k == 2 else round(k * 2))  # densidade parecida com a da Europa
-    if label in AFRICA and k > 2: k = round(k * 1.3)  # a África tinha províncias maiores que as das outras regiões
+    if label in AFRICA and k > 3: k = round(k * 0.46)  # menos províncias na África (eram 275; agora ~100)
     g = clean(g.buffer(0), 0.4 if clip else 0.05)
     if g is None: print('vazio', label); continue
     cells = split(g, k)
