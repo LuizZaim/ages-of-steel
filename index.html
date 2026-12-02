@@ -69,6 +69,7 @@
   #log div:first-child{color:var(--ink)}
   .prov{stroke:#0000003a;stroke-width:.45;vector-effect:non-scaling-stroke;cursor:pointer}
   .prov:hover{filter:brightness(1.12)}
+  .selp{fill:#ffe27a26;stroke:#ffe27a;stroke-width:2.2;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
   .tgt{fill:#ffffff40;stroke:#fff;stroke-width:1.6;stroke-dasharray:4 2;vector-effect:non-scaling-stroke;pointer-events:none}
   .atk{fill:#ff3a2a40;stroke:#ff4a3a;stroke-width:1.8;stroke-dasharray:4 2;vector-effect:non-scaling-stroke;pointer-events:none}
   .unit{cursor:pointer}
@@ -1068,7 +1069,7 @@ function setupMap(){
     <g fill="none" stroke="#cfe0dc" stroke-opacity=".35" stroke-width="7" vector-effect="non-scaling-stroke" stroke-linejoin="round">${provPaths}</g>
     <g fill="none" stroke="#cfe0dc" stroke-opacity=".5" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round">${provPaths}</g>
     <g class="ls" filter="url(#landshadow)"><g id="provs" filter="url(#paper)">${P.map(p=>`<path class="prov" id="p${p.id}" d="${p.d}" onclick="clickProv(${p.id})"/>`).join('')}</g></g>
-    <path id="borders" fill="none" stroke="#2a251c" stroke-width="1.5" stroke-linecap="butt" vector-effect="non-scaling-stroke" pointer-events="none"/>
+    <path id="borders" fill="none" stroke="#1f1a12" stroke-width="1.9" stroke-linecap="butt" vector-effect="non-scaling-stroke" pointer-events="none"/>
     <path id="front" fill="none" stroke="#b3261e" stroke-width="2.4" stroke-dasharray="3 3" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
     <path id="roads" fill="none" stroke="#6e4f2c" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
     <path id="rails" fill="none" stroke="#1d1b17" stroke-opacity=".45" stroke-width="2.2" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
@@ -1150,7 +1151,7 @@ function renderMapLayers(){
     document.getElementById('roads').setAttribute('d',rd); document.getElementById('rails').setAttribute('d',rl); document.getElementById('railsd').setAttribute('d',rl); }
   const tg=u&&u.mp>0?P[u.prov].nb.filter(j=>canEnter(u.owner,P[j])):[];
   const sfl=S.fleets.find(x=>x.id===selFleet), lt=sfl&&sfl.owner===me?landTargetsF(sfl):[]; // costas onde a frota selecionada pode desembarcar
-  document.getElementById('hl').innerHTML=lt.map(j=>`<path d="${P[j].d}" fill="#3a9ad040" stroke="#5ab4e8" stroke-width="1.8" stroke-dasharray="6 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`).join('')+tg.map(j=>`<path class="${atWar(me,P[j].owner)||armiesAt(j).some(x=>atWar(x.owner,me))?'atk':'tgt'}" d="${P[j].d}"/>`).join('');
+  document.getElementById('hl').innerHTML=(mode==='play'&&selProv!==null&&P[selProv]?`<path class="selp" d="${P[selProv].d}"/>`:'')+lt.map(j=>`<path d="${P[j].d}" fill="#3a9ad040" stroke="#5ab4e8" stroke-width="1.8" stroke-dasharray="6 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`).join('')+tg.map(j=>`<path class="${atWar(me,P[j].owner)||armiesAt(j).some(x=>atWar(x.owner,me))?'atk':'tgt'}" d="${P[j].d}"/>`).join('');
   const z=VB.w/1000, us=Math.max(3.2,9*z); cnLayer(z);
   if(mode==='pick'){ // escolha: nome grande + bandeira em destaque no centro de cada país
     document.getElementById('units').innerHTML='';
