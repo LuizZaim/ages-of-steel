@@ -72,6 +72,11 @@ GROUPS = [
  ('Haiti',               ['Haiti'], 1, False),
  ('Dominican Republic',  ['Dominican Republic'], 1, False),
  ('British Caribbean',   ['Belize','Jamaica','The Bahamas','Trinidad and Tobago','Barbados'], 5, False),
+ ('Greenland',            ['Greenland'], 2, False),
+ ('New Zealand',          ['New Zealand'], 2, False),
+ ('British Arabia',      ['Yemen','Oman','United Arab Emirates','Kuwait','Qatar','Bahrain'], 4, False),
+ ('Cyprus',              ['Cyprus'], 1, False),
+ ('Spanish Guinea',      ['Equatorial Guinea'], 1, False),
  ('Iceland',             ['Iceland'], 1, False),
  # África da Segunda Guerra: Norte da África, Chifre, África Oriental/Ocidental, Madagascar, África do Sul
  ('French Morocco',      ['Morocco','Western Sahara'], 5, False),
@@ -85,12 +90,12 @@ GROUPS = [
  ('French Equatorial Africa', ['Chad','Central African Republic','Gabon','Republic of the Congo','Cameroon'], 8, False),
  ('Madagascar',          ['Madagascar'], 2, False),
  ('British West Africa', ['Nigeria','Ghana','Sierra Leone','Liberia'], 6, False),
- ('Belgian Congo',       ['Democratic Republic of the Congo'], 8, False),
+ ('Belgian Congo',       ['Democratic Republic of the Congo','Rwanda','Burundi'], 8, False),
  ('Portuguese Africa',   ['Angola','Mozambique'], 7, False),
  ('British Rhodesia',    ['Zimbabwe','Zambia','Malawi'], 4, False),
  ('South Africa',        ['South Africa','Namibia','Botswana','Lesotho','eSwatini'], 8, False),
 ]
-KX, KY, PIV = 0.62, 0.58, (15, 36)  # encolhe só o sul da África; a costa norte (lat >= 34) fica no lugar real, encostando na Europa e no Oriente Médio
+KX, KY, PIV = 1.0, 1.0, (15, 36)  # África no tamanho e na posição reais, como num mapa-múndi (use <1 para reduzir só o sul, mantendo a costa norte)
 def tf_xy(a):
     a = np.asarray(a, dtype=float); lat = a[:, 1]
     t = np.clip((34 - lat) / 34, 0, 1); t = t * t * (3 - 2 * t)
@@ -98,8 +103,8 @@ def tf_xy(a):
     return np.stack([PIV[0] + (a[:, 0] - PIV[0]) * kx, PIV[1] + (lat - PIV[1]) * ky], axis=1)
 def tf_pt(x, y):
     r = tf_xy([[x, y]])[0]; return float(r[0]), float(r[1])
-AFRICA = {'French Morocco','French Algeria','French Tunisia','Libya','British Egypt','Italian East Africa','British East Africa','French West Africa','French Equatorial Africa','Madagascar','British West Africa','Belgian Congo','Portuguese Africa','British Rhodesia','South Africa'}
-COLONIAL = (AFRICA - {'South Africa'}) | {'British India','Burma','Malaya','Indochina','Dutch East Indies','French Levant','British Mandates','British Guiana','Dutch Guiana','French Guiana','British Caribbean'}
+AFRICA = {'Spanish Guinea','French Morocco','French Algeria','French Tunisia','Libya','British Egypt','Italian East Africa','British East Africa','French West Africa','French Equatorial Africa','Madagascar','British West Africa','Belgian Congo','Portuguese Africa','British Rhodesia','South Africa'}
+COLONIAL = (AFRICA - {'South Africa'}) | {'British Arabia','Cyprus','British India','Burma','Malaya','Indochina','Dutch East Indies','French Levant','British Mandates','British Guiana','Dutch Guiana','French Guiana','British Caribbean'}
 # A China de 1939: Manchúria e litoral norte ocupados pelo Japão (regra pelo centro da província: lon, lat)
 def china_owner(c):
     lon, lat = c
