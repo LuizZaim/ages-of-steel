@@ -68,7 +68,7 @@
   @keyframes toast{0%{opacity:0;transform:translateY(8px)}8%,80%{opacity:1;transform:none}100%{opacity:0}}
   #log div:first-child{color:var(--ink)}
   .prov{stroke:#0000003a;stroke-width:.45;vector-effect:non-scaling-stroke;cursor:pointer}
-  .prov:hover{filter:brightness(1.12)}
+  .prov:hover{filter:none} /* sem realce no hover: o brilho trocava a cor das províncias e parecia piscar as fronteiras */
   .selp{fill:#ffe27a26;stroke:#ffe27a;stroke-width:2.2;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
   .tgt{fill:#ffffff40;stroke:#fff;stroke-width:1.6;stroke-dasharray:4 2;vector-effect:non-scaling-stroke;pointer-events:none}
   .atk{fill:#ff3a2a40;stroke:#ff4a3a;stroke-width:1.8;stroke-dasharray:4 2;vector-effect:non-scaling-stroke;pointer-events:none}
@@ -1109,7 +1109,7 @@ function panOn(){ return typeof mode!=='undefined'&&mode==='play'&&document.getE
 function panLoop(t){ const dt=Math.min(.05,(t-panT)/1000||.016); panT=t; if(!PANK.size||!panOn()){ panRaf=0; return; }
   const v=VB.w*dt*.9; let dx=0,dy=0,zm=0; if(PANK.has('a')||PANK.has('arrowleft')) dx-=v; if(PANK.has('d')||PANK.has('arrowright')) dx+=v; if(PANK.has('w')||PANK.has('arrowup')) dy-=v; if(PANK.has('s')||PANK.has('arrowdown')) dy+=v; if(PANK.has('q')||PANK.has('-')) zm=1; if(PANK.has('e')||PANK.has('+')||PANK.has('=')) zm=-1;
   if(zm){ const f=1+zm*dt*1.2, cx=VB.x+VB.w/2, cy=VB.y+VB.h/2; { const nw=Math.max(120,Math.min(6500,VB.w*f)), r=nw/VB.w; VB.w=nw; VB.h*=r; } VB.x=cx-VB.w/2; VB.y=cy-VB.h/2; }
-  VB.x+=dx; VB.y+=dy; setVB(); mvOn(); if(typeof renderMapLayers==='function'&&PANK.size) { clearTimeout(panLoop.rt); panLoop.rt=setTimeout(renderMapLayers,60); } panRaf=requestAnimationFrame(panLoop); }
+  VB.x+=dx; VB.y+=dy; setVB(); mvOn(); if(typeof renderMapLayers==='function'&&PANK.size&&!panLoop.rt) panLoop.rt=setTimeout(()=>{ panLoop.rt=0; renderMapLayers(); },100); /* atualiza a cada 100 ms enquanto anda (antes o debounce nunca disparava com a tecla segurada) */ panRaf=requestAnimationFrame(panLoop); }
 addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey) return; const tg=e.target&&e.target.tagName; if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT') return; const k=e.key.toLowerCase(); if(!'wasdqe-+='.includes(k)&&!k.startsWith('arrow')) return; if(!panOn()) return; e.preventDefault(); PANK.add(k); if(!panRaf){ panT=performance.now(); panRaf=requestAnimationFrame(panLoop); } });
 addEventListener('keyup',e=>PANK.delete(e.key.toLowerCase())); addEventListener('blur',()=>PANK.clear());
 function focus([x,y]){ VB={x:x-250,y:y-175,w:500,h:350}; setVB(); }
@@ -1138,7 +1138,7 @@ function renderPick(){
 }
 function renderMapLayers(){
   const me=S.me, u=findU(sel);
-  { const mx=VB.w*.5,my=VB.h*.5,x0=VB.x-mx,x1=VB.x+VB.w+mx,y0=VB.y-my,y1=VB.y+VB.h+my, dim=mode==='pick'&&pickSel; // só desenha/pinta as províncias perto da tela (1164 caminhos SVG pesavam no pan e no zoom)
+  { const mx=VB.w*.8,my=VB.h*.8,x0=VB.x-mx,x1=VB.x+VB.w+mx,y0=VB.y-my,y1=VB.y+VB.h+my, dim=mode==='pick'&&pickSel; // só desenha/pinta as províncias perto da tela (1164 caminhos SVG pesavam no pan e no zoom)
     for(const p of P){ const v=!p.bb||(p.bb[1][0]>=x0&&p.bb[0][0]<=x1&&p.bb[1][1]>=y0&&p.bb[0][1]<=y1); if(!p.el||!p.el.isConnected){ p.el=document.getElementById('p'+p.id); p._v=true; p._fc=null; }
       if(v!==p._v){ p._v=v; p.el.style.display=v?'':'none'; p._fc=null; }
       if(v){ const c=shade(C[p.owner].col,p.tone*(dim&&p.owner!==pickSel?.7:1)); if(c!==p._fc){ p._fc=c; p.el.setAttribute('fill',c); } } } }
