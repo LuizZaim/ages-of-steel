@@ -35,7 +35,7 @@
   #map{width:100%;height:100%;display:block;background:#6f8f95;cursor:grab;touch-action:none}
   #map.drag{cursor:grabbing}
   #map.mv .ls,#map.mv #provs{filter:none!important}
-  #map.mv .prov,#map.mv #borders,#map.mv #front{visibility:hidden}#map.mv{shape-rendering:optimizeSpeed}
+  #map.mv .prov{stroke:none}#map.mv #borders,#map.mv #front{visibility:hidden}#map.mv{shape-rendering:optimizeSpeed}
   .compass{position:absolute;right:12px;bottom:12px;width:70px;opacity:.85;pointer-events:none}
   .vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 20px #0008}
   aside{width:340px;background:var(--panel);overflow:auto;border-left:2px solid #000;font-family:system-ui,sans-serif;font-size:13px}
@@ -69,6 +69,7 @@
   #log div:first-child{color:var(--ink)}
   .prov{stroke:#0000003a;stroke-width:.45;vector-effect:non-scaling-stroke;cursor:pointer}
   .prov:hover{filter:brightness(1.12)}
+  .selp{fill:#ffe27a26;stroke:#ffe27a;stroke-width:2.2;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
   .tgt{fill:#ffffff40;stroke:#fff;stroke-width:1.6;stroke-dasharray:4 2;vector-effect:non-scaling-stroke;pointer-events:none}
   .atk{fill:#ff3a2a40;stroke:#ff4a3a;stroke-width:1.8;stroke-dasharray:4 2;vector-effect:non-scaling-stroke;pointer-events:none}
   .unit{cursor:pointer}
@@ -306,7 +307,7 @@ header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{co
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=3"></script>
 <script src="save.js?v=15"></script>
-<script src="naval.js?v=10"></script>
+<script src="naval.js?v=11"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -1068,7 +1069,7 @@ function setupMap(){
     <g fill="none" stroke="#cfe0dc" stroke-opacity=".35" stroke-width="7" vector-effect="non-scaling-stroke" stroke-linejoin="round">${provPaths}</g>
     <g fill="none" stroke="#cfe0dc" stroke-opacity=".5" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round">${provPaths}</g>
     <g class="ls" filter="url(#landshadow)"><g id="provs" filter="url(#paper)">${P.map(p=>`<path class="prov" id="p${p.id}" d="${p.d}" onclick="clickProv(${p.id})"/>`).join('')}</g></g>
-    <path id="borders" fill="none" stroke="#2a251c" stroke-width="1.5" stroke-linecap="butt" vector-effect="non-scaling-stroke" pointer-events="none"/>
+    <path id="borders" fill="none" stroke="#1f1a12" stroke-width="1.9" stroke-linecap="butt" vector-effect="non-scaling-stroke" pointer-events="none"/>
     <path id="front" fill="none" stroke="#b3261e" stroke-width="2.4" stroke-dasharray="3 3" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
     <path id="roads" fill="none" stroke="#6e4f2c" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
     <path id="rails" fill="none" stroke="#1d1b17" stroke-opacity=".45" stroke-width="2.2" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>
@@ -1150,7 +1151,7 @@ function renderMapLayers(){
     document.getElementById('roads').setAttribute('d',rd); document.getElementById('rails').setAttribute('d',rl); document.getElementById('railsd').setAttribute('d',rl); }
   const tg=u&&u.mp>0?P[u.prov].nb.filter(j=>canEnter(u.owner,P[j])):[];
   const sfl=S.fleets.find(x=>x.id===selFleet), lt=sfl&&sfl.owner===me?landTargetsF(sfl):[]; // costas onde a frota selecionada pode desembarcar
-  document.getElementById('hl').innerHTML=lt.map(j=>`<path d="${P[j].d}" fill="#3a9ad040" stroke="#5ab4e8" stroke-width="1.8" stroke-dasharray="6 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`).join('')+tg.map(j=>`<path class="${atWar(me,P[j].owner)||armiesAt(j).some(x=>atWar(x.owner,me))?'atk':'tgt'}" d="${P[j].d}"/>`).join('');
+  document.getElementById('hl').innerHTML=(mode==='play'&&selProv!==null&&P[selProv]?`<path class="selp" d="${P[selProv].d}"/>`:'')+lt.map(j=>`<path d="${P[j].d}" fill="#3a9ad040" stroke="#5ab4e8" stroke-width="1.8" stroke-dasharray="6 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`).join('')+tg.map(j=>`<path class="${atWar(me,P[j].owner)||armiesAt(j).some(x=>atWar(x.owner,me))?'atk':'tgt'}" d="${P[j].d}"/>`).join('');
   const z=VB.w/1000, us=Math.max(3.2,9*z); cnLayer(z);
   if(mode==='pick'){ // escolha: nome grande + bandeira em destaque no centro de cada país
     document.getElementById('units').innerHTML='';
@@ -2237,15 +2238,15 @@ function objFX(g3){ const o=g3.objM, ob=T.obj; if(!o||!ob) return; const oc=ob.o
 function init3D(){
   const old=document.getElementById('bcv'), R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   R.setPixelRatio(Math.min(1.5,devicePixelRatio)); R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFShadowMap; R.shadowMap.autoUpdate=false; // sombras atualizadas em quadros alternados
-  R.outputEncoding=THREE.sRGBEncoding; R.toneMapping=THREE.ACESFilmicToneMapping; R.toneMappingExposure=.82;
+  R.outputEncoding=THREE.sRGBEncoding; R.toneMapping=THREE.ACESFilmicToneMapping; R.toneMappingExposure=.86;
   R.domElement.id='bcv'; R.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;transform:none;border:0;box-shadow:none;cursor:crosshair';
   old.replaceWith(R.domElement);
   const S3=new THREE.Scene(), G=geos();
   S3.background=texCanvas(4,256,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,'#5f86ad'); g.addColorStop(.55,'#b9cbd3'); g.addColorStop(1,'#dcd4b6'); x.fillStyle=g; x.fillRect(0,0,w,h); });
   S3.fog=new THREE.Fog(0x9aa58a,900,2300);
   const cam=new THREE.PerspectiveCamera(40,1,5,8000);
-  const hemi=new THREE.HemisphereLight(0xd6e6f0,0x3f4428,.55); S3.add(hemi);
-  const sun=new THREE.DirectionalLight(0xfff0d2,1.35); sun.position.set(-520,760,380); sun.castShadow=true; sun.shadow.mapSize.set(1536,1536);
+  const hemi=new THREE.HemisphereLight(0xd6e6f0,0x353a20,.46); S3.add(hemi);
+  const sun=new THREE.DirectionalLight(0xffe9c4,1.55); sun.position.set(-560,650,400); sun.castShadow=true; sun.shadow.mapSize.set(1536,1536);
   Object.assign(sun.shadow.camera,{left:-720,right:720,top:520,bottom:-520,near:50,far:2400}); sun.shadow.bias=-.0006; sun.shadow.normalBias=.6; S3.add(sun); skyEnv(S3,hemi,sun,R);
   const flash=new THREE.PointLight(0xffa048,0,320,2); flash.position.y=30; S3.add(flash);
   // chão com relevo e textura pintada

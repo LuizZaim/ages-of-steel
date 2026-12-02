@@ -1,0 +1,26 @@
+{
+  "model": "sonnet",
+  "effortLevel": "medium",
+  "permissions": {
+    "deny": [
+      "Read(provinces.js)",
+      "Edit(provinces.js)",
+      "Edit(models/**)",
+      "Edit(media/**)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 120,
+            "command": "[ -f tests/smoke.js ] || exit 0; node tests/smoke.js >/tmp/smoke-hook.out 2>&1 || { tail -n 8 /tmp/smoke-hook.out >&2; exit 2; }"
+          }
+        ]
+      }
+    ]
+  }
+}
