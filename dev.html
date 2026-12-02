@@ -307,7 +307,7 @@ header #money{font-size:17px;color:#ffe08a;letter-spacing:.2px}header #income{co
 <script src="vis.js?v=1"></script>
 <script src="generals.js?v=3"></script>
 <script src="save.js?v=15"></script>
-<script src="naval.js?v=11"></script>
+<script src="naval.js?v=12"></script>
 <script src="img/gen-photos.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
@@ -1743,7 +1743,7 @@ function aiCommand(s){
     const cand=mine.filter(u=>!c.amb.has(u.id)&&!u.retreat&&hpOf(u)/maxOf(u)>.65&&(u.t==='mot'||u.t==='inf'||u.t==='tank')).sort((a,b)=>(b.t==='mot')-(a.t==='mot')||RT[b.t].v-RT[a.t].v);
     if(cand.length>=2){ c.bait=cand[0].id; cand[0].baitPhase=1; cand[0].baitT=T.t; c.stat.bait++; if(s!==T.me) note?.(null); } }
   // retirada organizada quando a batalha está perdida: os mais feridos saem vivos
-  if(T.t>c.nextWd&&(T.mor[s]<28||ratio<.45)&&mine.length>3){ c.nextWd=T.t+20; const weak=mine.filter(u=>!u.retreat&&hpOf(u)/maxOf(u)<.5).sort((a,b)=>hpOf(a)/maxOf(a)-hpOf(b)/maxOf(b)).slice(0,Math.ceil(mine.length*.3)); weak.forEach(orderRetreat); c.stat.wd+=weak.length; }
+  if(T.t>c.nextWd&&(T.mor[s]<18||ratio<.3)&&mine.length>3){ c.nextWd=T.t+20; const weak=mine.filter(u=>!u.retreat&&hpOf(u)/maxOf(u)<.5).sort((a,b)=>hpOf(a)/maxOf(a)-hpOf(b)/maxOf(b)).slice(0,Math.min(Math.ceil(mine.length*.15),retLeft(s))); weak.forEach(orderRetreat); c.stat.wd+=weak.length; }
 }
 // isca: aproxima até ser visto e perseguido, depois corre para o grupo emboscado
 function aiBait(u,cmd){ const es=u.side==='a'?'d':'a', amb=T.us.filter(v=>cmd.amb.has(v.id)&&uAlive(v)&&v.id!==u.id);
@@ -1768,7 +1768,7 @@ function aiThink(u){
   if(!u.ambush&&u.t!=='art'&&u.t!=='gen'){ // abrigado e ainda não visto: espera o inimigo chegar (vale para os dois lados)
     const ter=terAt(u.x,u.y), cov=ter==='forest'||ter==='city'||ter==='hill', es=u.side==='a'?'d':'a';
     if(cov&&!T.vis[es].has(u.id)&&d(near)>R*.9&&d(near)<R*3.2&&aiAmb(u,.4)){ u.tgt=null; u.tx=u.x; u.ty=u.y; u.moveOnly=true; return; } }
-  if(u.t!=='gen'&&hpOf(u)/maxOf(u)<.3&&allies.length>1&&(power(u.side)<power(u.side==='a'?'d':'a')*1.1||hpOf(u)/maxOf(u)<.18)){ return orderRetreat(u); }
+  if(u.t!=='gen'&&hpOf(u)/maxOf(u)<.2&&allies.length>1&&retCap(u.side)&&(power(u.side)<power(u.side==='a'?'d':'a')*1.1||hpOf(u)/maxOf(u)<.12)){ return orderRetreat(u); }
   if(u.t!=='gen'&&u.t!=='art'&&hpOf(u)/maxOf(u)<.45&&allies.length>3&&d(near)<R*1.6&&!u.rot){ u.rot=T.t+25; const cv=coverToward(u,u.side==='a'?0:BW,u.y,230); u.tgt=null; u.moveOnly=true; u.tx=cv?cv.x+rnd2(-cv.r*.4,cv.r*.4):Math.max(20,Math.min(BW-20,u.x-dir*110)); u.ty=cv?cv.y:u.y; u.ambush=false; return; }
   if(u.rot&&T.t<u.rot&&d(near)>R*.8){ return; } // ferido: continua recuando/abrigado até se recompor
   if(u.t==='art'){ // fica atrás e atira no alvo mais valioso ao alcance
@@ -1828,6 +1828,8 @@ function aiIdle(u,cmd){ // nada à vista
   if(T.cdS[u.side]<=T.t&&T.t>12){ T.scoutUntil[u.side]=T.t+8; T.cdS[u.side]=T.t+40; updateVis(); } // IA também faz reconhecimento
   u.tx=Math.max(20,Math.min(BW-20,u.x+dir*140)); u.ty=u.y; u.moveOnly=true; u.gv=(u.t==='tank'||u.t==='mot')?30:0; // atacante: avança até achar o inimigo (veículos no ritmo da infantaria)
 }
+// teto de fuga da IA: no máximo 25% das unidades do lado (sem contar generais) podem recuar na batalha
+const retLeft=side=>{ const all=T.us.filter(v=>v.side===side&&v.t!=='gen'); return Math.max(0,Math.ceil(all.length*.25)-all.filter(v=>v.retreat||v.fled).length); }, retCap=side=>retLeft(side)>0;
 function orderRetreat(u){ u.retreat=true; u.tgt=null; u.charge=false; u.moveOnly=true; u.order=true;u.ambush=false; u.tx=u.side==='a'?16:BW-16; u.ty=u.y; }
 function bRetreat(){ const sel=mine().filter(u=>T.sel.size?T.sel.has(u.id):true); sel.forEach(orderRetreat); note(sel.length+' unidade(s) recuando para fora do campo — elas sobrevivem e voltam ao território vizinho.'); }
 function puff(x,y,o){ (T.parts=T.parts||[]).push({x,y,vx:o.vx||rnd2(-6,6),vy:o.vy||rnd2(-4,4),up:o.up||12,r:o.r||5,g:o.g||1.8,life:o.life||1.6,t:0,c:o.c||'120,110,95',a:o.a||.35}); if(T.parts.length>700) T.parts.splice(0,100); }
